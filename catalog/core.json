@@ -123,7 +123,8 @@
     "method": "pacman",
     "package": "zed",
     "source": "https://zed.dev",
-    "notes": "GUI multiplayer code editor; Arch extra repo (pacman pulls in a matching vulkan-driver automatically, a hard dependency). zed is both the CLI and desktop launcher. Zed's Agent terminal sandboxing additionally wants a non-setuid bwrap on PATH and working unprivileged user namespaces; without it Zed may warn and run agent commands unsandboxed. This setup does not install host packages or disable sandboxing.",
+    "notes": "GUI multiplayer code editor; Arch extra repo (pacman pulls in a matching vulkan-driver automatically, a hard dependency). The Arch package's binary and CLI/desktop launcher is zeditor, not zed. Zed's Agent terminal sandboxing additionally wants a non-setuid bwrap on PATH and working unprivileged user namespaces; without it Zed may warn and run agent commands unsandboxed. This setup does not install host packages or disable sandboxing.",
+    "aliases": ["zeditor"],
     "third_party": false
   },
   {
