@@ -115,25 +115,25 @@ class ConfigDiff(unittest.TestCase):
         self.assertIn("-private local setting\n\\ No newline at end of file\n+", result.stdout)
 
     def test_selected_launchers_and_theme_scope_exclude_other_files(self):
-        name = ".local/share/applications/vixygrey-kitty.desktop"
-        allowed = self.cli("--apps-only", "--only", "kitty", "--diff", name)
+        name = ".local/bin/libreoffice"
+        allowed = self.cli("--apps-only", "--only", "libreoffice", "--diff", name)
         self.assertEqual(allowed.returncode, 0, allowed.stderr)
         self.assertIn("MISSING (new) " + name, allowed.stdout)
         for flags, disallowed in [
             (("--theme-only",), name),
             (("--apps-only", "--only", "git"), name),
-            (("--apps-only", "--only", "kitty"), KITTY),
-            (("--apps-only", "--only", "kitty", "--skip", "kitty"), name),
+            (("--apps-only", "--only", "libreoffice"), KITTY),
+            (("--apps-only", "--only", "libreoffice", "--skip", "libreoffice"), name),
             (("--theme-only",), ".local/state/vixygrey-setup/receipts.json"),
         ]:
             with self.subTest(flags=flags, name=disallowed):
                 result = self.cli(*flags, "--diff", disallowed)
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, "")
-        kitty = next(entry for entry in setup.catalog() if entry["id"] == "kitty")
+        libreoffice = next(entry for entry in setup.catalog() if entry["id"] == "libreoffice")
         self.assertIn(
             "MISSING (new) " + name,
-            self.local_diff([name], apps_only=True, selected=[kitty]),
+            self.local_diff([name], apps_only=True, selected=[libreoffice]),
         )
 
     def test_incompatible_modes_fail_before_catalog_or_home_effects(self):
@@ -279,11 +279,11 @@ class ConfigDiff(unittest.TestCase):
                 )
                 self.assertEqual((result.returncode, result.stdout), (2, ""))
                 self.assertIn("nonstandard", result.stderr)
-        launcher = ".local/share/applications/vixygrey-kitty.desktop"
+        launcher = ".local/bin/libreoffice"
         result = self.cli(
             "--apps-only",
             "--only",
-            "kitty",
+            "libreoffice",
             "--diff",
             launcher,
             environment={"XDG_DATA_HOME": str(self.home / "other")},

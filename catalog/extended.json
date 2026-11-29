@@ -407,30 +407,6 @@
     "third_party": true
   },
   {
-    "id": "kitty",
-    "name": "kitty",
-    "method": "archive",
-    "package": "kitty",
-    "source": "https://sw.kovidgoyal.net/kitty/binary/",
-    "notes": "Official checksum-pinned Linux binary bundle; extraction preserves Kitty's required directory layout and exposes kitty and kitten through wrappers.",
-    "version": "0.49.2",
-    "artifacts": {
-      "x86_64": {
-        "url": "https://github.com/kovidgoyal/kitty/releases/download/v0.49.2/kitty-0.49.2-x86_64.txz",
-        "sha256": "d573618b911e9c461bd421b96c13c74c7f1cb2f1ac9c327818d4ff84366cf5c6"
-      },
-      "aarch64": {
-        "url": "https://github.com/kovidgoyal/kitty/releases/download/v0.49.2/kitty-0.49.2-arm64.txz",
-        "sha256": "0c81a995614426cccf0fecaf7d104d47cd63bbccf173d14976e9f92e3d60fce6"
-      }
-    },
-    "commands": {
-      "kitty": "bin/kitty",
-      "kitten": "bin/kitten"
-    },
-    "third_party": true
-  },
-  {
     "id": "bitwarden",
     "name": "bitwarden",
     "method": "flatpak",
@@ -649,15 +625,6 @@
     "package": "d2-bin",
     "source": "https://github.com/terrastruct/d2",
     "notes": "Declarative diagram scripting language; no official Arch package, AUR d2-bin is an actively maintained prebuilt binary.",
-    "third_party": true
-  },
-  {
-    "id": "gcalcli",
-    "name": "gcalcli",
-    "method": "aur",
-    "package": "gcalcli",
-    "source": "https://github.com/insanum/gcalcli",
-    "notes": "Google Calendar command-line interface; no official Arch package, AUR gcalcli is actively maintained. First run requires your own Google OAuth setup; no credentials are configured by this setup.",
     "third_party": true
   }
 ]

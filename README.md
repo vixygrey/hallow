@@ -86,9 +86,12 @@ colored when stdout is an interactive terminal, and plain otherwise (pipes, redi
 ### Profiles
 
 Profiles are checked-in canonical catalog IDs: `base`, `terminal`, `developer`, `cloud`,
-`security`, `desktop`, and `ai`. `--list` shows every profile containing each application.
-Use the staged order `base`, then `terminal` or `developer`, then only the domain profile you
-need. Profiles only select applications; third-party sources (including every AUR entry) still require per-ID `--trust`.
+`security`, `desktop`, `ai`, and `other`. `--list` shows every profile containing each
+application. Use the staged order `base`, then `terminal` or `developer`, then only the domain
+profile you need; `other` is every remaining catalog entry that isn't curated into a domain
+profile (foundational infra like `podman`/`omp`, container tooling, niche AWS/dev/image tools) —
+review it rather than apply it wholesale. Profiles only select applications; third-party sources
+(including every AUR entry) still require per-ID `--trust`.
 
 ```sh
 # Start with an explicit, reviewable profile. Profiles select apps but never trust sources.
@@ -127,10 +130,8 @@ repository. Both catalog files participate in the default full selection;
   --format json
 ```
 
-`vd`, `wt`, and `herdr-bin` are selection aliases for VisiData, Worktrunk, and Herdr.
-`gcalcli` is a standalone entry
-in no profile; select it explicitly with `--only gcalcli --trust gcalcli`. Catalog and profile
-edits invalidate saved plans; regenerate them before applying.
+`vd`, `wt`, and `herdr-bin` are selection aliases for VisiData, Worktrunk, and Herdr. Catalog and
+profile edits invalidate saved plans; regenerate them before applying.
 
 The `base` profile includes zoxide and fzf; `developer` includes delta (Arch package
 `git-delta`). Bat, ripgrep, and fd remain in `base`, and btop remains in
@@ -405,7 +406,6 @@ search, the AUR, and upstream Linux documentation.
 - **Thunderbird:** mail and calendar client. Accounts and sync are yours to configure; none are imported.
 - **Satty:** a Wayland screenshot annotation tool meant to be piped from `grim`/`slurp` (`grim -g "$(slurp)" - | satty --filename -`). No capture keybinding is configured; wire one into your compositor's own config if wanted.
 - **d2:** no official Arch package; AUR `d2-bin` is a maintained prebuilt binary. Approve it with `--trust d2`.
-- **gcalcli:** no official Arch package; AUR `gcalcli` is a maintained package. The first run needs your own Google OAuth client setup; this setup does not configure Google credentials. Approve it with `--trust gcalcli`.
 - **aws-vault:** stores AWS credentials in the OS keystore rather than plaintext files; profiles and credential setup remain yours to configure.
 - **glow:** renders Markdown in the terminal; read-only, no configuration deployed.
 - **Lazygit:** gets the same Dracula Sakura theme as lazydocker (`gui.theme` in `config.yml`, identical color roles since both are jesseduffield gocui tools); no accounts to set up. **procs / duf:** aliased from `ps`/`df` in interactive shells (see Shell activation above); no accounts to set up.
@@ -569,8 +569,7 @@ managed surface at runtime.
 The safety suite covers preservation, backups, symlink/traversal rejection, executable modes, archive links and setuid stripping, font filtering and staged upgrades, exact-path font replacement, retirement provenance, cache-only recovery, Debian-container boundaries, invalid selections, source approval, and canonical home aliases. Font deployment tests use isolated homes with local ZIP fixtures and recording cache executables; they do not validate Linux fontconfig or actual rendering.
 
 During development on the reference Mac, isolated smoke runs exercised actual theme deployment and repeat planning; Bat, Starship, lnav, Fastfetch, interactive Zsh, and the btop TUI; PyYAML installation and parsing; and checksum-verified AWS, Eilmeldung, Kitty, OMP, Nerd Font, Kiro, and iamlive payload installation without executing the Linux binaries. A live local HTTPS fixture also verified executable deployment under a home path containing spaces and rejection of a changed download before any home writes. These historical checks do not establish current catalog support for removed applications.
-
-**The full application install, Linux binary execution, Vulkan device detection, `sudo pacman`/`yay` privilege escalation, and Ryogami wallpaper activation have not been run on a Ryoku target.** A local Podman install was unavailable. Validate the plan on the intended machine before approving an apply run, and validate the desktop there before treating its appearance as verified.
+**The full application install, Linux binary execution, Vulkan device detection, `sudo pacman`/`yay` privilege escalation, and Ryogami wallpaper activation have all been verified on a real Ryoku target** (a Framework Laptop 13, AMD Ryzen AI 300 series, Ryoku v1.1.0/CachyOS): every profile applied cleanly, the Vulkan smoke-check correctly detected a working AMD Radeon 890M Vulkan device, and `ryogami wallpaper set` correctly registered the pinned wallpaper in Ryoku's own state file. Several real bugs were found and fixed through this process (a stale distro-name reference, a mismatched binary name, two independent AUR packaging defects, and a validation gap) that no amount of Mac-side preview could have caught.
 
 ## License
 
