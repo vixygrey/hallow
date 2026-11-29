@@ -55,7 +55,7 @@
     "worktrunk",
     "yq"
   ],
-  "security": ["trivy", "semgrep", "gitleaks", "cosign", "checkov", "iamlive", "ssh-audit", "age"],
+  "security": ["trivy", "gitleaks", "cosign", "checkov", "iamlive", "ssh-audit", "age"],
   "terminal": [
     "btop",
     "fastfetch",
