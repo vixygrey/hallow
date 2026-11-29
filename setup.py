@@ -656,7 +656,7 @@ class Setup:
                     return {"id": identifier, "method": method, "state": "installed"}
             except (OSError, ValueError, SafetyError, subprocess.SubprocessError):
                 return {"id": identifier, "method": method, "state": "blocked"}
-        paths = {name: data for name, data, _ in launchers(entry, self.files.home)}
+        paths = {name: data for name, data, _ in launchers(entry)}
         if method == "archive":
             paths.update(archives.wrappers(entry, self.files.home))
         if method == "python-helper":
@@ -682,7 +682,7 @@ class Setup:
     def file_status(self) -> list[dict]:
         records = {}
         for entry in self.selected:
-            for name, data, mode in launchers(entry, self.files.home):
+            for name, data, mode in launchers(entry):
                 records[name] = (data, mode)
         if not self.args.apps_only:
             for name, source in dotfile_sources():
@@ -919,7 +919,7 @@ class Setup:
 
         inventory: dict[str, bytes | Path] = {}
         for entry in self.selected:
-            for name, data, _ in launchers(entry, self.files.home):
+            for name, data, _ in launchers(entry):
                 inventory[name] = data
         if not self.args.apps_only:
             inventory.update(dotfile_sources())
@@ -1129,7 +1129,7 @@ class Setup:
             print("PROFILES " + ", ".join(self.args.profile))
         for entry in self.selected:
             self.plan_app(entry)
-            for name, data, mode in launchers(entry, self.files.home):
+            for name, data, mode in launchers(entry):
                 self.plan_file(name, data, mode)
         if not self.args.apps_only:
             self.plan_theme()
