@@ -82,7 +82,7 @@
     "method": "aur",
     "package": "stu",
     "source": "https://github.com/lusingander/stu",
-    "notes": "Terminal UI explorer for Amazon S3: browse buckets/objects, preview, and download. No official Arch package; AUR package stu, maintained by orhun (same maintainer as the existing oxker entry). Uses whatever AWS credentials are already configured.",
+    "notes": "Terminal UI explorer for Amazon S3: browse buckets/objects, preview, and download. No official Arch package; AUR package stu, maintained by orhun (same maintainer as the existing oxker entry). Uses whatever AWS credentials are already configured. Known build break as of Rust 1.100 (Nov 2026): a transitive dependency, wl-clipboard-rs 0.9.0 (pinned in stu's own Cargo.lock), fails under Rust 1.100's never-type-fallback change (rust-lang/rust#148922); wl-clipboard-rs 0.9.5 already fixes it upstream, but stu's lockfile has not picked it up yet. Not fixable from this catalog; retry once stu's Cargo.lock updates.",
     "third_party": true
   },
   {
