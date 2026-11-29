@@ -220,7 +220,7 @@ def validate_catalog(entries: list[dict]) -> None:
                 commands[architecture].add(command)
                 relative_path(member)
         for formula in entry.get("runtime_libs", []):
-            if entry["method"] not in {"archive", "pacman"} or not re.fullmatch(
+            if entry["method"] not in {"archive", "pacman", "aur"} or not re.fullmatch(
                 r"[a-z0-9][a-z0-9@+._-]*", formula
             ):
                 raise SafetyError(f"{identifier}: invalid runtime_libs entry")
@@ -840,7 +840,7 @@ class Setup:
             self.manager("npm", "npm")
         if method in {"uv", "python-helper"}:
             self.manager("uv", "uv")
-        if method in {"archive", "pacman"}:
+        if method in {"archive", "pacman", "aur"}:
             for formula in entry.get("runtime_libs", []):
                 self.dependency(formula)
         if method == "python-helper":

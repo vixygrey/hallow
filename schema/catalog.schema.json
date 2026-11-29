@@ -70,7 +70,7 @@
         },
         "runtime_libs": {
           "type": "array",
-          "description": "Extra pacman formulas to install alongside an archive or pacman entry.",
+          "description": "Extra pacman formulas to install alongside an archive, pacman, or aur entry.",
           "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9@+._-]*$" }
         },
         "python": {
@@ -107,7 +107,7 @@
           "else": { "not": { "required": ["artifacts"] } }
         },
         {
-          "if": { "properties": { "method": { "enum": ["archive", "pacman"] } } },
+          "if": { "properties": { "method": { "enum": ["archive", "pacman", "aur"] } } },
           "else": { "not": { "required": ["runtime_libs"] } }
         }
       ]
