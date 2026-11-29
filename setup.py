@@ -510,7 +510,10 @@ class Setup:
         if method == "python-helper":
             return self.helper_installed(entry)
         if method in {"pacman", "aur"}:
-            if package not in self.pacman_installed():
+            installed_packages = self.pacman_installed()
+            if package not in installed_packages:
+                return False
+            if any(formula not in installed_packages for formula in entry.get("runtime_libs", [])):
                 return False
             if entry["id"] == "llama-cpp-vulkan":
                 # Package presence alone doesn't prove the GPU backend works; pacman has no
