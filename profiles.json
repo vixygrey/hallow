@@ -1,18 +1,6 @@
 {
   "ai": ["llama-cpp-vulkan", "llmfit"],
-  "base": [
-    "micro",
-    "helix",
-    "bat",
-    "eza",
-    "git",
-    "starship",
-    "ripgrep",
-    "fd",
-    "jq",
-    "zoxide",
-    "fzf"
-  ],
+  "base": ["micro", "bat", "eza", "git", "starship", "ripgrep", "fd", "jq", "zoxide", "fzf"],
   "cloud": [
     "aws-cli",
     "granted",
@@ -37,6 +25,7 @@
     "syncthing",
     "thunderbird",
     "satty",
+    "zed",
     "dracula-sakura-wallpaper"
   ],
   "developer": [
@@ -56,6 +45,7 @@
     "delta",
     "posting",
     "fresh-editor",
+    "zed",
     "d2",
     "gitlogue",
     "lazygit",
@@ -77,6 +67,8 @@
     "atuin",
     "glow",
     "herdr",
+    "zellij",
+    "aria2",
     "procs",
     "duf",
     "harlequin",

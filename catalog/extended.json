@@ -489,6 +489,15 @@
     "third_party": true
   },
   {
+    "id": "zellij",
+    "name": "Zellij",
+    "method": "pacman",
+    "package": "zellij",
+    "source": "https://github.com/zellij-org/zellij",
+    "notes": "Terminal multiplexer with persistent, detachable sessions; Arch extra repo.",
+    "third_party": false
+  },
+  {
     "id": "aerc",
     "name": "aerc",
     "method": "pacman",

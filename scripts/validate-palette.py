@@ -12,14 +12,12 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent.parent
 CONFIG = Path("dotfiles/.config")
 KITTY = CONFIG / "kitty/kitty.conf"
-KIRO = CONFIG / "Kiro/User/settings.json"
 STARSHIP = CONFIG / "starship.toml"
 BAT = CONFIG / "bat/themes/Dracula-Sakura.tmTheme"
 MICRO = CONFIG / "micro/colorschemes/dracula-sakura.micro"
 BTOP = CONFIG / "btop/themes/dracula-sakura.theme"
 SURFACES = (
     KITTY,
-    KIRO,
     STARSHIP,
     BAT,
     MICRO,
@@ -30,8 +28,6 @@ SURFACES = (
     CONFIG / "fastfetch/config.jsonc",
     CONFIG / "lazydocker/config.yml",
     CONFIG / "lazygit/config.yml",
-    CONFIG / "helix/config.toml",
-    CONFIG / "helix/themes/dracula-sakura.toml",
     CONFIG / "herdr/config.toml",
     CONFIG / "trippy/trippy.toml",
     CONFIG / "yazi/theme.toml",
@@ -65,16 +61,6 @@ CORE = {
         "cursor": "rose",
         "url_color": "cyan",
     },
-    KIRO: {
-        "editor.background": "bg",
-        "editor.foreground": "fg",
-        "editor.selectionBackground": "selection",
-        "editor.lineHighlightBackground": "panel_soft",
-        "editorLineNumber.foreground": "comment",
-        "editorLineNumber.activeForeground": "lilac",
-        "terminal.background": "bg",
-        "terminal.foreground": "fg",
-    },
     BAT: {
         "background": "bg",
         "foreground": "fg",
@@ -99,15 +85,6 @@ CORE = {
         "inactive_fg": "comment",
         "meter_bg": "panel",
     },
-}
-SYNTAX = {
-    "comments": "comment",
-    "keywords": "rose",
-    "strings": "yellow",
-    "numbers": "lilac",
-    "functions": "mint",
-    "types": "cyan",
-    "variables": "fg",
 }
 
 
@@ -249,16 +226,7 @@ def validate(root):
     )
 
     def check(relative, values):
-        colors(
-            values,
-            palette,
-            root / relative,
-            ("color15",)
-            if relative == KITTY
-            else ("terminal.ansiBrightWhite",)
-            if relative == KIRO
-            else (),
-        )
+        colors(values, palette, root / relative, ("color15",) if relative == KITTY else ())
         for key, expected in CORE.get(relative, {}).items():
             role(values, key, expected, palette, root / relative)
 
@@ -294,24 +262,9 @@ def validate(root):
         or k == "cursor"
     }
     check(KITTY, kitty_colors)
-    kiro = mapping(read_json(root / KIRO), root / KIRO, "document")
-    workbench = mapping(
-        kiro.get("workbench.colorCustomizations"), root / KIRO, "workbench.colorCustomizations"
-    )
-    check(KIRO, workbench)
-    syntax = mapping(
-        kiro.get("editor.tokenColorCustomizations"), root / KIRO, "editor.tokenColorCustomizations"
-    )
-    colors(syntax, palette, root / KIRO)
-    for key, expected in SYNTAX.items():
-        role(syntax, key, expected, palette, root / KIRO)
     for index, expected in enumerate(ANSI):
         if expected:
             role(kitty_colors, f"color{index}", expected, palette, root / KITTY)
-        suffix = ("Black", "Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "White")[index % 8]
-        key = "terminal.ansi" + ("Bright" if index >= 8 else "") + suffix
-        if expected:
-            role(workbench, key, expected, palette, root / KIRO)
         else:
             require(
                 kitty_colors.get("color15") == "#ffffff",
@@ -319,7 +272,6 @@ def validate(root):
                 "color15",
                 "expected bright white",
             )
-            require(workbench.get(key) == "#ffffff", root / KIRO, key, "expected bright white")
 
     bat_data = mapping(plistlib.loads((root / BAT).read_bytes()), root / BAT, "plist")
     require(bat_data.get("name") == "Dracula-Sakura", root / BAT, "name", "wrong theme name")
@@ -413,15 +365,6 @@ def validate(root):
     nested_colors(ff, fastfetch, palette)
     check_lazy_gui_theme(root / CONFIG / "lazydocker/config.yml", palette)
     check_lazy_gui_theme(root / CONFIG / "lazygit/config.yml", palette)
-    helix_config = root / CONFIG / "helix/config.toml"
-    helix_theme = root / CONFIG / "helix/themes/dracula-sakura.toml"
-    require(
-        tomllib.loads(helix_config.read_text(encoding="utf-8")).get("theme") == "dracula-sakura",
-        helix_config,
-        "theme",
-        "must select the managed dracula-sakura theme",
-    )
-    nested_colors(tomllib.loads(helix_theme.read_text(encoding="utf-8")), helix_theme, palette)
     herdr_config = root / CONFIG / "herdr/config.toml"
     nested_colors(tomllib.loads(herdr_config.read_text(encoding="utf-8")), herdr_config, palette)
     for relative, table, required in (
