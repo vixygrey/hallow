@@ -530,7 +530,8 @@
     "method": "aur",
     "package": "semgrep-bin",
     "source": "https://semgrep.dev/",
-    "notes": "AUR package semgrep-bin, actively maintained, installs upstream prebuilt binaries; no official repo equivalent exists.",
+    "notes": "AUR package semgrep-bin, actively maintained, installs upstream prebuilt binaries; no official repo equivalent exists. Its PKGBUILD's own dependency list is missing python-opentelemetry-exporter-otlp-proto-http, which semgrep's telemetry module imports unconditionally at startup (ModuleNotFoundError without it, even on a fresh invocation); runtime_libs installs it from Arch's official repo as a workaround for the AUR package's own gap.",
+    "runtime_libs": ["python-opentelemetry-exporter-otlp-proto-http"],
     "third_party": true
   },
   {
