@@ -115,25 +115,25 @@ class ConfigDiff(unittest.TestCase):
         self.assertIn("-private local setting\n\\ No newline at end of file\n+", result.stdout)
 
     def test_selected_launchers_and_theme_scope_exclude_other_files(self):
-        name = ".local/share/applications/vixygrey-kiro.desktop"
-        allowed = self.cli("--apps-only", "--only", "kiro", "--diff", name)
+        name = ".local/share/applications/vixygrey-kitty.desktop"
+        allowed = self.cli("--apps-only", "--only", "kitty", "--diff", name)
         self.assertEqual(allowed.returncode, 0, allowed.stderr)
         self.assertIn("MISSING (new) " + name, allowed.stdout)
         for flags, disallowed in [
             (("--theme-only",), name),
             (("--apps-only", "--only", "git"), name),
-            (("--apps-only", "--only", "kiro"), KITTY),
-            (("--apps-only", "--only", "kiro", "--skip", "kiro"), name),
+            (("--apps-only", "--only", "kitty"), KITTY),
+            (("--apps-only", "--only", "kitty", "--skip", "kitty"), name),
             (("--theme-only",), ".local/state/vixygrey-setup/receipts.json"),
         ]:
             with self.subTest(flags=flags, name=disallowed):
                 result = self.cli(*flags, "--diff", disallowed)
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, "")
-        kiro = next(entry for entry in setup.catalog() if entry["id"] == "kiro")
+        kitty = next(entry for entry in setup.catalog() if entry["id"] == "kitty")
         self.assertIn(
             "MISSING (new) " + name,
-            self.local_diff([name], apps_only=True, selected=[kiro]),
+            self.local_diff([name], apps_only=True, selected=[kitty]),
         )
 
     def test_incompatible_modes_fail_before_catalog_or_home_effects(self):
@@ -279,11 +279,11 @@ class ConfigDiff(unittest.TestCase):
                 )
                 self.assertEqual((result.returncode, result.stdout), (2, ""))
                 self.assertIn("nonstandard", result.stderr)
-        launcher = ".local/share/applications/vixygrey-kiro.desktop"
+        launcher = ".local/share/applications/vixygrey-kitty.desktop"
         result = self.cli(
             "--apps-only",
             "--only",
-            "kiro",
+            "kitty",
             "--diff",
             launcher,
             environment={"XDG_DATA_HOME": str(self.home / "other")},

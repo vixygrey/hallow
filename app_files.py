@@ -25,23 +25,15 @@ def launchers(entry: dict, home: Path):
                 f'#!/bin/sh\nexec flatpak run {entry["package"]} "$@"\n'.encode(),
                 0o755,
             )
-    if identifier not in {"kitty", "kiro"}:
+    if identifier != "kitty":
         return
     base = home / ".local/share/vixygrey/apps" / identifier / entry["version"]
-    if identifier == "kitty":
-        name, command, icon, category = (
-            "kitty",
-            "bin/kitty",
-            "share/icons/hicolor/256x256/apps/kitty.png",
-            "System;TerminalEmulator;",
-        )
-    else:
-        name, command, icon, category = (
-            "Kiro",
-            "Kiro/kiro",
-            "Kiro/resources/app/resources/linux/code.png",
-            "Development;IDE;",
-        )
+    name, command, icon, category = (
+        "kitty",
+        "bin/kitty",
+        "share/icons/hicolor/256x256/apps/kitty.png",
+        "System;TerminalEmulator;",
+    )
     content = (
         "[Desktop Entry]\nType=Application\n"
         f"Name={name}\nExec={desktop_quote(str(base / command))}\n"

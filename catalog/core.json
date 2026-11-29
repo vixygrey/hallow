@@ -91,16 +91,6 @@
     "third_party": false
   },
   {
-    "id": "helix",
-    "name": "Helix",
-    "method": "pacman",
-    "package": "helix",
-    "source": "https://helix-editor.com",
-    "notes": "Modal terminal text editor with built-in LSP, tree-sitter highlighting, and fuzzy pickers; Arch extra repo. Binary is hx. Deploys a Dracula-Sakura theme (~/.config/helix/themes/dracula-sakura.toml, selected by ~/.config/helix/config.toml); Ryoku does not ship its own Helix config the way it does for Neovim, so this is a plain literal path, not a user_edits overlay.",
-    "aliases": ["hx"],
-    "third_party": false
-  },
-  {
     "id": "omp",
     "name": "omp",
     "method": "archive",
@@ -128,28 +118,13 @@
     "third_party": true
   },
   {
-    "id": "kiro",
-    "name": "Kiro",
-    "method": "archive",
-    "package": "Kiro",
-    "version": "1.3.11",
-    "source": "https://kiro.dev/downloads/",
-    "notes": "Official universal Linux tarballs. SHA-256 values were computed from the versioned vendor downloads. Kiro/bin/kiro is the CLI launcher and Kiro/kiro is the Electron desktop executable. The user-local install relies on unprivileged user namespaces for Chromium sandboxing because its chrome-sandbox helper cannot be installed root-owned setuid; --no-sandbox is not used.",
-    "artifacts": {
-      "x86_64": {
-        "url": "https://prod.download.desktop.kiro.dev/releases/stable/linux-x64/signed/1.3.11/tar/kiro-ide-1.3.11-stable-linux-x64.tar.gz",
-        "sha256": "536a03db6df5e1c58ca79be7053d1b240bab0b71d79cd8975e2d5563de08d38f"
-      },
-      "aarch64": {
-        "url": "https://prod.download.desktop.kiro.dev/releases/stable/linux-arm64/signed/1.3.11/tar/kiro-ide-1.3.11-stable-linux-arm64.tar.gz",
-        "sha256": "f08cea2b94ea6010aa217524e33caf46e94b727affdb5e8cc76ec82f028325db"
-      }
-    },
-    "commands": {
-      "kiro": "Kiro/bin/kiro",
-      "kiro-ide": "Kiro/kiro"
-    },
-    "third_party": true
+    "id": "zed",
+    "name": "Zed",
+    "method": "pacman",
+    "package": "zed",
+    "source": "https://zed.dev",
+    "notes": "GUI multiplayer code editor; Arch extra repo (pacman pulls in a matching vulkan-driver automatically, a hard dependency). zed is both the CLI and desktop launcher. Zed's Agent terminal sandboxing additionally wants a non-setuid bwrap on PATH and working unprivileged user namespaces; without it Zed may warn and run agent commands unsandboxed. This setup does not install host packages or disable sandboxing.",
+    "third_party": false
   },
   {
     "id": "dracula-sakura-wallpaper",
