@@ -1,6 +1,6 @@
 # Setup update tasks
 
-Implementation requested. The setup-script changes are implemented and verified; target-machine installations remain opt-in. See the outstanding launch checks and verification evidence below.
+Implementation and x86_64 target installation are complete; target installations remain opt-in on other machines. See the validation evidence and remaining architecture-specific check below.
 
 Route decision: keep Bitwarden on Flatpak for now; do not include a pacman migration in this update. Biometric unlock is not currently required.
 
@@ -24,8 +24,8 @@ Route decision: keep Bitwarden on Flatpak for now; do not include a pacman migra
 
 - [x] Add [Eilmeldung](https://github.com/christo-auer/eilmeldung), a terminal RSS reader, as a selectable `eilmeldung` application in the `terminal` profile. No official pacman package appears in the current repository database; prefer the existing pinned `archive` route using upstream's versioned x86_64 and aarch64 Linux release assets, with reviewed SHA-256 values and explicit `--trust eilmeldung` approval. Confirm the archived executable and runtime compatibility on a target machine. Install the reader only: do not import feeds, configure providers/accounts, or overwrite an existing RSS database; document first-run setup and verify the read-only preview before an explicit apply.
 
-- [ ] Target validation only: the [Libation](https://getlibation.com/) AUR `libation` entry and `desktop` profile membership are implemented, with explicit `--trust libation`; after an approved install, launch the selected package and check optional embedded-browser requirements. Do not sign in to Audible, import credentials, download or decrypt books, select an output library, or modify existing data automatically.
-- [ ] Target validation only: the [Calibre](https://calibre-ebook.com/) official `extra` pacman `calibre` entry and `desktop` profile membership are implemented; after an approved install, smoke-check its executable. Do not create/import a library, configure devices/accounts, or modify books automatically.
+- [x] Target validation: the [Libation](https://getlibation.com/) AUR `libation` entry and `desktop` profile membership are installed with reviewed source approval. The GUI launched in a disposable profile; the AUR package declares no optional dependencies. Its embedded Audible sign-in browser was not exercised because no account was connected. Do not sign in to Audible, import credentials, download or decrypt books, select an output library, or modify existing data automatically.
+- [x] Target validation: the [Calibre](https://calibre-ebook.com/) official `extra` pacman `calibre` entry and `desktop` profile membership are installed; its GUI launched in a disposable profile. Do not create/import a library, configure devices/accounts, or modify books automatically.
 
 For each change above: keep default preview read-only, update relevant tests/docs, validate the catalog, preview the affected selection, and run `./scripts/verify` before implementation is considered complete.
 
@@ -33,7 +33,8 @@ For each change above: keep default preview read-only, update relevant tests/doc
 
 - `./setup.sh --validate-catalog`: valid, 116 entries.
 - `./scripts/verify`: passed, including 89 isolated tests, formatting, palette validation, shell checks, and no-write previews.
-- In temporary homes, actual `Setup.apply()` installed pinned Prettier via pnpm and Eilmeldung via its SHA-256-pinned archive; their commands returned `3.9.10` and `eilmeldung 1.10.1`, respectively. No target home was changed.
-- Verified the CachyOS Helix package signature and launched its extracted `hx --version` (`helix 25.07.1`) without installing it. The signed package exposes `/usr/bin/helix` rather than `hx`; an apps-only Helix preview plans a conflict-preserving `~/.local/bin/hx` wrapper, and isolated apply/status tests cover that wrapper. Zsh preferred `hx` only when Helix and the wrapper were available, and kept explicit user `EDITOR`/`VISUAL` values.
-- On this machine, the combined preview blocks pacman `d2` while `d2-bin` is installed and pacman LibreOffice while old `~/.local/bin/libreoffice` and `soffice` wrappers shadow the commands. The setup neither removes them nor changes the existing Flatpaks.
-- No real target-machine `--apply` was run. Libation and Calibre launch checks, and Eilmeldung's aarch64 launch on a supported target, remain unverified.
+- Before target installation, isolated `Setup.apply()` runs installed pinned Prettier via pnpm and Eilmeldung via its SHA-256-pinned archive in temporary homes; their commands returned `3.9.10` and `eilmeldung 1.10.1`, respectively.
+- On this x86_64 CachyOS machine, reviewed legacy AUR packages (`d2-bin`, oxker, Fresh, Herdr, chamber, dnsglobe), the Ghostwriter and DBeaver Flatpaks, and superseded Flameshot and LibreOffice Flatpaks were uninstalled without deleting personal app data. `stu` was not installed. The two old LibreOffice Flatpak CLI wrappers were removed after confirming their exact contents; Bitwarden remains a Flatpak.
+- Official pacman packages for `hf`, pass, d2, Flameshot, LibreOffice, Helix, and Calibre were installed. `Setup.apply()` deployed the Helix `hx` wrapper, pinned Prettier, and Eilmeldung. Libation 14.2.5 was built from the reviewed SHA-256-checked AUR recipe using yay and installed with graphical authorization. The managed shell file was replaced with an explicit backed-up `--replace`; a shell launch resolved `EDITOR`/`VISUAL` to `hx` and found Prettier on `PATH`.
+- The combined `--status` reports all ten updated catalog selections installed. Installed CLI version checks passed; Libation and Calibre GUI windows were observed with isolated temporary profiles and no account/library initialization. Eilmeldung's aarch64 release remains untested on an aarch64 target.
+- The AUR build-only `dotnet-sdk-10.0` and its targeting pack were removed after installation; `libationcli --help` still launched with the required .NET runtime installed.
