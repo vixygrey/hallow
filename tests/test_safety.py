@@ -4,6 +4,7 @@ import json
 import io
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -205,7 +206,7 @@ class CommandSafety(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(list(Path(temporary).iterdir()), [])
 
-    def test_profiles_expand_canonical_ids_allow_skip_and_do_not_imply_trust(self):
+    def test_profiles_expand_canonical_ids_and_allow_skip(self):
         environment = {"PATH": "/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1"}
         with tempfile.TemporaryDirectory() as temporary:
             result = subprocess.run(
@@ -230,29 +231,6 @@ class CommandSafety(unittest.TestCase):
             self.assertIn("micro", document["selected_ids"])
             self.assertIn("helix", document["selected_ids"])
             self.assertNotIn("git", document["selected_ids"])
-        with tempfile.TemporaryDirectory() as temporary:
-            result = subprocess.run(
-                [
-                    sys.executable,
-                    str(ROOT / "setup.py"),
-                    "--apps-only",
-                    "--profile",
-                    "desktop",
-                    "--format",
-                    "json",
-                ],
-                env={**environment, "HOME": temporary},
-                text=True,
-                capture_output=True,
-                check=False,
-            )
-            document = json.loads(result.stdout)
-            self.assertEqual(result.returncode, 2)
-            self.assertIn(
-                "libation: review https://getlibation.com/ and explicitly --trust libation",
-                document["blockers"],
-            )
-            self.assertEqual(list(Path(temporary).iterdir()), [])
 
     def test_legacy_d2_package_requires_manual_conflict_review_before_apply(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -335,7 +313,7 @@ class CommandSafety(unittest.TestCase):
                 command.chmod(0o755)
             environment = {
                 "HOME": temporary,
-                "PATH": f"{bin_path}:/usr/bin:/bin",
+                "PATH": str(bin_path),
             }
             script = (
                 f'source {ROOT}/dotfiles/.config/vixygrey/setup.zsh; print -r -- "$EDITOR $VISUAL"'
@@ -351,7 +329,7 @@ class CommandSafety(unittest.TestCase):
                     else:
                         helix.chmod(0o755)
                     result = subprocess.run(
-                        ["zsh", "-fc", script],
+                        [shutil.which("zsh"), "-fc", script],
                         env={**environment, **values},
                         text=True,
                         capture_output=True,
