@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import configparser
 import contextlib
 import difflib
 import fcntl
@@ -15,12 +16,12 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 
 sys.dont_write_bytecode = True
 
 
 import archives
-from app_files import launchers
 from safe_files import Files, SafetyError, digest, paint, relative_path
 
 ROOT = Path(__file__).resolve().parent
@@ -29,6 +30,7 @@ METHODS = {
     "aur",
     "flatpak",
     "npm",
+    "pnpm",
     "uv",
     "archive",
     "font",
@@ -65,6 +67,11 @@ def dotfile_sources():
         if source.is_file():
             relative = str(source.relative_to(ROOT / "dotfiles"))
             yield theme_destination(relative), source
+
+
+def command_files(entry: dict):
+    if entry["id"] == "helix":
+        yield ".local/bin/hx", b'#!/bin/sh\nexec /usr/bin/helix "$@"\n', 0o755
 
 
 def diff_text(data: bytes, name: str) -> str:
@@ -152,7 +159,7 @@ def catalog() -> list[dict]:
         package = entry["package"]
         if not package or package.startswith("-") or any(c.isspace() for c in package):
             raise SafetyError(f"Invalid package: {identifier}")
-        if entry["method"] in {"npm", "uv", "archive", "font", "python-helper"}:
+        if entry["method"] in {"npm", "pnpm", "uv", "archive", "font", "python-helper"}:
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+_-]*", entry.get("version", "")):
                 raise SafetyError(f"An exact version is required: {identifier}")
         if entry["method"] in {"archive", "font"} or "artifacts" in entry:
@@ -184,7 +191,7 @@ def validate_catalog(entries: list[dict]) -> None:
     aliases = {}
     commands = {architecture: set() for architecture in ("x86_64", "aarch64")}
     required = {"id", "name", "method", "package", "source", "notes", "third_party"}
-    versioned = {"npm", "uv", "archive", "font", "python-helper"}
+    versioned = {"npm", "pnpm", "uv", "archive", "font", "python-helper"}
     for entry in entries:
         identifier = entry.get("id", "")
         missing = required - entry.keys()
@@ -430,10 +437,12 @@ class Setup:
         paths = [
             f"{home}/.local/bin",
             f"{home}/.local/share/vixygrey/npm/bin",
+            f"{home}/.local/share/vixygrey/pnpm/bin",
         ]
         self.env["PATH"] = os.pathsep.join(paths + [self.env.get("PATH", "")])
         self.env.update(
             UV_TOOL_BIN_DIR=f"{home}/.local/bin",
+            PNPM_HOME=f"{home}/.local/share/vixygrey/pnpm",
             npm_config_update_notifier="false",
         )
         self.steps: list[tuple[str, object]] = []
@@ -448,12 +457,16 @@ class Setup:
     def executable(self, name: str) -> str | None:
         return shutil.which(name, path=self.env["PATH"])
 
-    def run(self, argv: list[str], capture=False):
+    def run(self, argv: list[str], capture=False, env: dict[str, str] | None = None):
         executable = self.executable(argv[0])
         if not executable:
             raise SafetyError(f"Required executable is missing: {argv[0]}")
         return subprocess.run(
-            [executable, *argv[1:]], env=self.env, check=False, text=True, capture_output=capture
+            [executable, *argv[1:]],
+            env=self.env if env is None else env,
+            check=False,
+            text=True,
+            capture_output=capture,
         )
 
     def command(self, argv: list[str]):
@@ -505,6 +518,45 @@ class Setup:
         if not self.executable(name):
             self.dependency(formula)
 
+    def pnpm_version(self, package: str) -> str | None:
+        if not self.executable("pnpm"):
+            return None
+        if "pnpm" not in self.manager_packages:
+            result = self.run(["pnpm", "list", "--global", "--depth", "0", "--json"], capture=True)
+            if result.returncode:
+                raise SafetyError("Cannot inspect pnpm global installations")
+            try:
+                packages = json.loads(result.stdout)
+            except json.JSONDecodeError:
+                raise SafetyError("Cannot parse pnpm global installations") from None
+            if not isinstance(packages, list):
+                raise SafetyError("Unexpected pnpm global installation report")
+            self.manager_packages["pnpm"] = packages
+        for item in self.manager_packages["pnpm"]:
+            if isinstance(item, dict) and isinstance(item.get("dependencies"), dict):
+                found = item["dependencies"].get(package)
+                if isinstance(found, dict) and isinstance(found.get("version"), str):
+                    return found["version"]
+        return None
+
+    def flatpak_data(self) -> Path:
+        return Path(self.env.get("XDG_DATA_HOME") or self.files.home / ".local/share") / "flatpak"
+
+    def flatpak_remotes(self) -> dict[str, str]:
+        config = self.flatpak_data() / "repo/config"
+        if not config.exists():
+            return {}
+        try:
+            parser = configparser.ConfigParser(interpolation=None)
+            parser.read_string(Files.read_bounded(config, DIFF_FILE_LIMIT).decode("utf-8"))
+            return {
+                section[len('remote "') : -1]: parser.get(section, "url", fallback="")
+                for section in parser.sections()
+                if section.startswith('remote "') and section.endswith('"')
+            }
+        except (OSError, UnicodeError, ValueError, configparser.Error, SafetyError) as error:
+            raise SafetyError(f"Cannot inspect user Flatpak remotes: {error}") from None
+
     def is_installed(self, entry: dict) -> bool:
         method, package = entry["method"], entry["package"]
         if method == "python-helper":
@@ -524,7 +576,10 @@ class Setup:
         if method == "flatpak":
             if not self.executable("flatpak"):
                 return False
-            return self.run(["flatpak", "info", package], capture=True).returncode == 0
+            return any(
+                (root / "app" / package / "current/active/metadata").is_file()
+                for root in (self.flatpak_data(), Path("/var/lib/flatpak"))
+            )
         if method in {"archive", "font"}:
             return archives.installed(entry, self.files)
         if method == "npm":
@@ -534,6 +589,16 @@ class Setup:
             if metadata.is_file():
                 return json.loads(self.files.read(metadata)).get("version") == entry["version"]
             return False
+        if method == "pnpm":
+            try:
+                command = self.files.target(".local/share/vixygrey/pnpm/bin/prettier")
+            except SafetyError:
+                return False
+            return (
+                command.is_file()
+                and os.access(command, os.X_OK)
+                and self.pnpm_version(package) == entry["version"]
+            )
         if method == "uv" and self.executable("uv"):
             if method not in self.manager_packages:
                 result = self.run(["uv", "tool", "list"], capture=True)
@@ -626,6 +691,13 @@ class Setup:
 
     def app_status(self, entry: dict) -> dict:
         identifier, method = entry["id"], entry["method"]
+        if identifier == "helix":
+            for name, data, mode in command_files(entry):
+                state = self.files.status(name, data, mode)
+                if state in {"preserve", "protected"}:
+                    return {"id": identifier, "method": method, "state": "command-conflict"}
+                if state != "unchanged":
+                    return {"id": identifier, "method": method, "state": "missing"}
         if method in {"archive", "font"}:
             try:
                 if self.is_installed(entry):
@@ -656,7 +728,7 @@ class Setup:
                     return {"id": identifier, "method": method, "state": "installed"}
             except (OSError, ValueError, SafetyError, subprocess.SubprocessError):
                 return {"id": identifier, "method": method, "state": "blocked"}
-        paths = {name: data for name, data, _ in launchers(entry)}
+        paths = {name: data for name, data, _ in command_files(entry)}
         if method == "archive":
             paths.update(archives.wrappers(entry, self.files.home))
         if method == "python-helper":
@@ -665,6 +737,15 @@ class Setup:
         for name, data in paths.items():
             if self.files.status(name, data, 0o755) in {"preserve", "protected"}:
                 return {"id": identifier, "method": method, "state": "command-conflict"}
+        if method == "pnpm":
+            try:
+                command = self.files.target(".local/share/vixygrey/pnpm/bin/prettier")
+                if command.exists() and (
+                    not command.is_file() or self.pnpm_version(entry["package"]) is None
+                ):
+                    return {"id": identifier, "method": method, "state": "command-conflict"}
+            except SafetyError:
+                return {"id": identifier, "method": method, "state": "command-conflict"}
         if entry.get("third_party") and identifier not in self.trust:
             return {"id": identifier, "method": method, "state": "blocked"}
         managers = {
@@ -672,6 +753,7 @@ class Setup:
             "aur": "yay",
             "flatpak": "flatpak",
             "npm": "npm",
+            "pnpm": "pacman",
             "uv": "uv",
             "python-helper": "uv",
         }
@@ -682,7 +764,7 @@ class Setup:
     def file_status(self) -> list[dict]:
         records = {}
         for entry in self.selected:
-            for name, data, mode in launchers(entry):
+            for name, data, mode in command_files(entry):
                 records[name] = (data, mode)
         if not self.args.apps_only:
             for name, source in dotfile_sources():
@@ -741,7 +823,12 @@ class Setup:
         )
         llama = self.executable("llama-cli")
         if llama:
-            result = self.run(["llama-cli", "--list-devices"], capture=True)
+            with tempfile.TemporaryDirectory(prefix="vixygrey-llama-probe-") as cache:
+                result = self.run(
+                    ["llama-cli", "--list-devices"],
+                    capture=True,
+                    env={**self.env, "XDG_CACHE_HOME": cache},
+                )
             vulkan = result.returncode == 0 and bool(
                 re.search(r"(?m)^\s*Vulkan\d+\s*:", result.stdout)
             )
@@ -769,6 +856,29 @@ class Setup:
 
     def plan_app(self, entry: dict):
         identifier, method, package = entry["id"], entry["method"], entry["package"]
+        if identifier == "helix":
+            for name, data, mode in command_files(entry):
+                if self.files.status(name, data, mode) in {"preserve", "protected"}:
+                    self.blocks.append(
+                        f"helix: {name} conflicts; explicitly --replace it or skip helix"
+                    )
+        if identifier == "d2":
+            installed = self.pacman_installed()
+            if "d2-bin" in installed and "d2" not in installed:
+                self.blocks.append(
+                    "d2: existing d2-bin may conflict with pacman d2; review and remove it manually before applying"
+                )
+        if identifier == "libreoffice":
+            for name in ("libreoffice", "soffice"):
+                relative = f".local/bin/{name}"
+                try:
+                    command = self.files.target(relative)
+                    if command.exists() or command.is_symlink():
+                        self.blocks.append(
+                            f"libreoffice: {relative} shadows the pacman command; review it manually before applying"
+                        )
+                except SafetyError as error:
+                    self.blocks.append(f"libreoffice: {error}")
         if identifier == "delta":
             self.steps.append(("git-delta-config", None))
         if method in {"archive", "font"}:
@@ -822,15 +932,11 @@ class Setup:
             if not self.executable("flatpak"):
                 self.blocks.append(f"{identifier}: Flatpak is missing")
             else:
-                result = self.run(
-                    ["flatpak", "remotes", "--user", "--columns=name,url"], capture=True
-                )
-                if result.returncode:
-                    self.blocks.append("Cannot inspect user Flatpak remotes")
+                try:
+                    remotes = self.flatpak_remotes()
+                except SafetyError as error:
+                    self.blocks.append(str(error))
                 else:
-                    remotes = dict(
-                        line.split(None, 1) for line in result.stdout.splitlines() if line.strip()
-                    )
                     if "flathub" not in remotes:
                         if "flathub" not in self.dependencies:
                             self.steps.append(("flathub", None))
@@ -841,6 +947,20 @@ class Setup:
                         )
         if method == "npm":
             self.manager("npm", "npm")
+        if method == "pnpm":
+            self.dependency("pnpm")
+            if "pnpm" in self.pacman_installed() and not self.executable("pnpm"):
+                self.blocks.append(f"{identifier}: installed pnpm executable is unavailable")
+            try:
+                command = self.files.target(".local/share/vixygrey/pnpm/bin/prettier")
+                if command.exists() and (
+                    not command.is_file() or self.pnpm_version(package) is None
+                ):
+                    self.blocks.append(
+                        f"{identifier}: unmanaged pnpm command path conflicts: {command}"
+                    )
+            except SafetyError as error:
+                self.blocks.append(f"{identifier}: {error}")
         if method in {"uv", "python-helper"}:
             self.manager("uv", "uv")
         if method in {"archive", "pacman", "aur"}:
@@ -919,7 +1039,7 @@ class Setup:
 
         inventory: dict[str, bytes | Path] = {}
         for entry in self.selected:
-            for name, data, _ in launchers(entry):
+            for name, data, _ in command_files(entry):
                 inventory[name] = data
         if not self.args.apps_only:
             inventory.update(dotfile_sources())
@@ -1012,6 +1132,8 @@ class Setup:
                     f"{package}@{version}",
                 ]
             )
+        elif method == "pnpm":
+            self.command(["pnpm", "add", "--global", f"{package}@{version}"])
         elif method == "uv":
             argv = ["uv", "tool", "install"]
             if entry.get("python"):
@@ -1129,7 +1251,7 @@ class Setup:
             print("PROFILES " + ", ".join(self.args.profile))
         for entry in self.selected:
             self.plan_app(entry)
-            for name, data, mode in launchers(entry):
+            for name, data, mode in command_files(entry):
                 self.plan_file(name, data, mode)
         if not self.args.apps_only:
             self.plan_theme()

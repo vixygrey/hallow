@@ -28,7 +28,6 @@ SURFACES = (
     CONFIG / "fastfetch/config.jsonc",
     CONFIG / "lazydocker/config.yml",
     CONFIG / "lazygit/config.yml",
-    CONFIG / "herdr/config.toml",
     CONFIG / "trippy/trippy.toml",
     CONFIG / "yazi/theme.toml",
     CONFIG / "vixygrey/setup.zsh",
@@ -365,8 +364,6 @@ def validate(root):
     nested_colors(ff, fastfetch, palette)
     check_lazy_gui_theme(root / CONFIG / "lazydocker/config.yml", palette)
     check_lazy_gui_theme(root / CONFIG / "lazygit/config.yml", palette)
-    herdr_config = root / CONFIG / "herdr/config.toml"
-    nested_colors(tomllib.loads(herdr_config.read_text(encoding="utf-8")), herdr_config, palette)
     for relative, table, required in (
         (
             CONFIG / "trippy/trippy.toml",

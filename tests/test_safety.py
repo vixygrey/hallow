@@ -228,6 +228,7 @@ class CommandSafety(unittest.TestCase):
             document = json.loads(result.stdout)
             self.assertEqual(document["intent"]["profiles"], ["base"])
             self.assertIn("micro", document["selected_ids"])
+            self.assertIn("helix", document["selected_ids"])
             self.assertNotIn("git", document["selected_ids"])
         with tempfile.TemporaryDirectory() as temporary:
             result = subprocess.run(
@@ -248,10 +249,176 @@ class CommandSafety(unittest.TestCase):
             document = json.loads(result.stdout)
             self.assertEqual(result.returncode, 2)
             self.assertIn(
-                "flameshot: review https://flathub.org/apps/org.flameshot.Flameshot and explicitly --trust flameshot",
+                "libation: review https://getlibation.com/ and explicitly --trust libation",
                 document["blockers"],
             )
             self.assertEqual(list(Path(temporary).iterdir()), [])
+
+    def test_legacy_d2_package_requires_manual_conflict_review_before_apply(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            with (
+                patch.dict(os.environ, {"HOME": temporary}, clear=False),
+                patch.object(setup.Setup, "pacman_installed", return_value={"d2-bin"}),
+            ):
+                app = setup.Setup(
+                    SimpleNamespace(replace=[], trust=[], profile=[], apps_only=True, quiet=True)
+                )
+                app.selected = [next(entry for entry in setup.catalog() if entry["id"] == "d2")]
+                with contextlib.redirect_stdout(io.StringIO()):
+                    app.plan()
+                self.assertTrue(any("d2-bin" in block for block in app.blocks))
+                with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SafetyError):
+                    app.apply()
+
+    def test_existing_libreoffice_wrapper_is_preserved_and_blocks_apply(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            wrapper = home / ".local/bin/soffice"
+            wrapper.parent.mkdir(parents=True)
+            wrapper.write_text('#!/bin/sh\nexec flatpak run org.libreoffice.LibreOffice "$@"\n')
+            with (
+                patch.dict(os.environ, {"HOME": temporary}, clear=False),
+                patch.object(setup.Setup, "pacman_installed", return_value=set()),
+            ):
+                app = setup.Setup(
+                    SimpleNamespace(replace=[], trust=[], profile=[], apps_only=True, quiet=True)
+                )
+                app.selected = [
+                    next(entry for entry in setup.catalog() if entry["id"] == "libreoffice")
+                ]
+                with contextlib.redirect_stdout(io.StringIO()):
+                    app.plan()
+                self.assertTrue(any("soffice" in block for block in app.blocks))
+                with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SafetyError):
+                    app.apply()
+                self.assertIn("flatpak run", wrapper.read_text())
+
+    def test_helix_selection_adds_hx_without_overwriting_existing_command(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            with (
+                patch.dict(os.environ, {"HOME": temporary}, clear=False),
+                patch.object(setup.Setup, "pacman_installed", return_value={"helix"}),
+            ):
+                app = setup.Setup(
+                    SimpleNamespace(replace=[], trust=[], profile=[], apps_only=True, quiet=True)
+                )
+                entry = next(entry for entry in setup.catalog() if entry["id"] == "helix")
+                app.selected = [entry]
+                with contextlib.redirect_stdout(io.StringIO()):
+                    app.plan()
+                self.assertEqual(app.app_status(entry)["state"], "missing")
+                self.assertEqual([action["kind"] for action in setup.action_records(app)], ["file"])
+                with contextlib.redirect_stdout(io.StringIO()):
+                    app.apply()
+                self.assertEqual(app.app_status(entry)["state"], "installed")
+                command = Path(temporary) / ".local/bin/hx"
+                self.assertTrue(os.access(command, os.X_OK))
+
+                command.write_text("#!/bin/sh\nexit 7\n")
+                with contextlib.redirect_stdout(io.StringIO()):
+                    app.plan()
+                self.assertEqual(app.app_status(entry)["state"], "command-conflict")
+                self.assertTrue(any(".local/bin/hx conflicts" in block for block in app.blocks))
+                with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SafetyError):
+                    app.apply()
+                self.assertEqual(command.read_text(), "#!/bin/sh\nexit 7\n")
+
+    def test_managed_zsh_editor_requires_helix_and_preserves_explicit_values(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            bin_path = home / "bin"
+            bin_path.mkdir()
+            hx = bin_path / "hx"
+            helix = bin_path / "helix"
+            for command in (hx, helix):
+                command.write_text("#!/bin/sh\nexit 0\n")
+                command.chmod(0o755)
+            environment = {
+                "HOME": temporary,
+                "PATH": f"{bin_path}:/usr/bin:/bin",
+            }
+            script = (
+                f'source {ROOT}/dotfiles/.config/vixygrey/setup.zsh; print -r -- "$EDITOR $VISUAL"'
+            )
+            for available, values, expected in [
+                (True, {}, "hx hx"),
+                (False, {}, "micro micro"),
+                (True, {"EDITOR": "vim", "VISUAL": "emacs"}, "vim emacs"),
+            ]:
+                with self.subTest(available=available, values=values):
+                    if not available:
+                        helix.chmod(0o644)
+                    else:
+                        helix.chmod(0o755)
+                    result = subprocess.run(
+                        ["zsh", "-fc", script],
+                        env={**environment, **values},
+                        text=True,
+                        capture_output=True,
+                        check=False,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout.strip(), expected)
+
+    def test_existing_flatpak_install_is_detected_without_running_mutating_cli(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            metadata = (
+                Path(temporary)
+                / ".local/share/flatpak/app/com.bitwarden.desktop/current/active/metadata"
+            )
+            metadata.parent.mkdir(parents=True)
+            metadata.write_text("[Application]\nname=com.bitwarden.desktop\n")
+            with patch.dict(
+                os.environ,
+                {"HOME": temporary, "XDG_DATA_HOME": f"{temporary}/.local/share"},
+                clear=False,
+            ):
+                app = setup.Setup(
+                    SimpleNamespace(replace=[], trust=[], profile=[], apps_only=True, quiet=True)
+                )
+                entry = next(entry for entry in setup.catalog() if entry["id"] == "bitwarden")
+                with (
+                    patch.object(app, "executable", return_value="/usr/bin/flatpak"),
+                    patch.object(
+                        app, "run", side_effect=AssertionError("Flatpak CLI mutates HOME")
+                    ),
+                ):
+                    self.assertTrue(app.is_installed(entry))
+                self.assertEqual(
+                    metadata.read_text(), "[Application]\nname=com.bitwarden.desktop\n"
+                )
+
+    def test_unexpected_user_flatpak_remote_blocks_install_without_cli_probe(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config = Path(temporary) / ".local/share/flatpak/repo/config"
+            config.parent.mkdir(parents=True)
+            config.write_text('[remote "flathub"]\nurl=https://example.invalid/\n')
+            with patch.dict(
+                os.environ,
+                {"HOME": temporary, "XDG_DATA_HOME": f"{temporary}/.local/share"},
+                clear=False,
+            ):
+                app = setup.Setup(
+                    SimpleNamespace(replace=[], trust=[], profile=[], apps_only=True, quiet=True)
+                )
+                app.selected = [
+                    next(entry for entry in setup.catalog() if entry["id"] == "bitwarden")
+                ]
+                with (
+                    patch.object(app, "executable", return_value="/usr/bin/flatpak"),
+                    patch.object(
+                        app, "run", side_effect=AssertionError("Flatpak CLI mutates HOME")
+                    ),
+                    contextlib.redirect_stdout(io.StringIO()),
+                ):
+                    app.plan()
+                self.assertIn(
+                    "User flathub remote has an unexpected URL; refusing to use or replace it",
+                    app.blocks,
+                )
+                self.assertEqual(
+                    config.read_text(), '[remote "flathub"]\nurl=https://example.invalid/\n'
+                )
 
     def test_list_filters_by_profile_and_only_and_supports_json(self):
         environment = {"PATH": "/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1"}
@@ -567,27 +734,33 @@ class CommandSafety(unittest.TestCase):
             home.mkdir()
             binary = home / ".local/bin"
             binary.mkdir(parents=True)
+            remote = home / ".local/share/flatpak/repo/config"
+            remote.parent.mkdir(parents=True)
+            remote.write_text('[remote "flathub"]\nurl=https://dl.flathub.org/repo/\n')
+            metadata = (
+                home / ".local/share/flatpak/app/com.bitwarden.desktop/current/active/metadata"
+            )
+            metadata.parent.mkdir(parents=True)
             flatpak = binary / "flatpak"
             flatpak.write_text(
                 "#!/bin/sh\n"
                 'case "$1" in\n'
-                '  info) [ -f "$FLATPAK_INSTALLED" ] && '
-                'IFS= read -r installed < "$FLATPAK_INSTALLED" && [ "$installed" = "$2" ] ;;\n'
-                '  remotes) printf "flathub https://dl.flathub.org/repo/\\n" ;;\n'
                 "  install) for argument do :; done; "
-                'printf "%s\\n" "$argument" > "$FLATPAK_INSTALLED" ;;\n'
+                'printf "%s\\n" "$argument" > "$FLATPAK_INSTALLED"; '
+                'printf "[Application]\\n" > "$FLATPAK_METADATA" ;;\n'
                 "  *) exit 1 ;;\n"
                 "esac\n"
             )
             flatpak.chmod(0o755)
             installed = Path(temporary) / "flatpak-installed"
             plan = Path(temporary) / "plan.json"
-            excluded = set(setup.profiles(setup.catalog())["desktop"]) - {"libreoffice"}
+            excluded = set(setup.profiles(setup.catalog())["desktop"]) - {"bitwarden"}
             environment = {
                 "HOME": str(home),
                 "PATH": str(binary),
                 "PYTHONDONTWRITEBYTECODE": "1",
                 "FLATPAK_INSTALLED": str(installed),
+                "FLATPAK_METADATA": str(metadata),
             }
             result = subprocess.run(
                 [
@@ -610,10 +783,8 @@ class CommandSafety(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             reviewed = plan.read_bytes()
-            self.assertEqual(json.loads(reviewed)["selected_ids"], ["libreoffice"])
+            self.assertEqual(json.loads(reviewed)["selected_ids"], ["bitwarden"])
             self.assertFalse(installed.exists())
-            launchers = [home / ".local/bin/libreoffice", home / ".local/bin/soffice"]
-            self.assertFalse(any(launcher.exists() for launcher in launchers))
             with (
                 patch.dict(os.environ, environment, clear=True),
                 patch.object(setup, "ryoku_cachyos", return_value=True),
@@ -621,13 +792,11 @@ class CommandSafety(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()),
             ):
                 self.assertEqual(setup.main(["--apply-plan", str(plan)]), 0)
-            self.assertEqual(installed.read_text(), "org.libreoffice.LibreOffice\n")
+            self.assertEqual(installed.read_text(), "com.bitwarden.desktop\n")
+            self.assertEqual(metadata.read_text(), "[Application]\n")
             self.assertEqual(plan.read_bytes(), reviewed)
             self.assertFalse((home / ".config").exists())
-            self.assertEqual(
-                sorted(path.name for path in binary.iterdir()),
-                ["flatpak", "libreoffice", "soffice"],
-            )
+            self.assertEqual(sorted(path.name for path in binary.iterdir()), ["flatpak"])
 
     def test_json_plan_serialization_and_tamper_rejection(self):
         with tempfile.TemporaryDirectory() as temporary:

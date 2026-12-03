@@ -49,8 +49,8 @@ Rootless mode relies on per-user `/etc/subuid`/`/etc/subgid` ranges, which moder
 package, which is not in this catalog); the latter runs `docker-compose.yml` files against Podman.
 Neither exposes the Docker Engine HTTP API socket.
 
-Some third-party TUIs (lazydocker, oxker) speak that HTTP API directly rather than shelling out to
-a `docker`-named binary, so they need Podman's own compatible socket instead:
+Lazydocker speaks that HTTP API directly rather than shelling out to a `docker`-named
+binary, so it needs Podman's own compatible socket instead:
 
 ```sh
 systemctl --user enable --now podman.socket
@@ -58,8 +58,8 @@ export DOCKER_HOST="unix:///run/user/$(id -u)/podman/podman.sock"
 ```
 
 This is an unprivileged per-user systemd unit, not a root-equivalent group grant the way Docker's
-was, but this setup still never runs `systemctl enable` for you, consistent with every other
-application in the catalog; enable it yourself if you select one of those tools.
+was, but this setup still never runs `systemctl enable` for you; enable it yourself if
+you select Lazydocker.
 
 ## Preview and install
 
@@ -114,24 +114,25 @@ To preview OMP and Posting without deploying the rest of the theme:
 ./setup.sh --apps-only --only omp,posting --trust omp,posting --format json
 ```
 
-The `developer` profile also includes gitlogue, Lazygit, oxker, grex, Kondo, Worktrunk, Rust, xh,
-mkcert, pnpm, Fresh, d2, and the existing Mike Farah yq entry. `terminal` adds VisiData, croc,
-atuin, glow, Herdr, procs, duf, Harlequin, aerc, ncdu, lnav, jless, and bandwhich; `cloud` adds
-dnsglobe, aws-vault, kubectl, Helm, k9s, OpenTofu, and stu; `ai` adds llmfit; `desktop` adds
-Syncthing, Thunderbird, and Satty alongside Obsidian.
-All use Arch's official `extra` repo or an actively-maintained AUR package (flagged `third_party`
-where AUR-sourced), without a custom
-repository. Both catalog files participate in the default full selection;
-`extended` does not mean opt-in. Preview this group without deploying configuration:
+The `developer` profile also includes gitlogue, Lazygit, grex, Kondo, Worktrunk, Rust, xh,
+mkcert, pnpm, d2, and the existing Mike Farah yq entry. `terminal` adds VisiData, croc,
+atuin, glow, procs, duf, Harlequin, aerc, ncdu, lnav, jless, bandwhich, and Eilmeldung;
+`cloud` adds aws-vault, kubectl, Helm, k9s, and OpenTofu; `ai` adds llmfit and the
+Hugging Face `hf` CLI; `security` includes `pass`; `desktop` adds Syncthing, Thunderbird,
+Satty, Calibre, and Libation alongside Obsidian and Bitwarden (still a Flatpak).
+Most use Arch's official `extra` repo; AUR packages and pinned vendor archives are
+flagged `third_party` and need per-ID approval. Both catalog files participate in the
+default full selection; `extended` does not mean opt-in. Preview a narrow group without
+deploying configuration:
 
 ```sh
 ./setup.sh --apps-only \
-  --only gitlogue,visidata,dnsglobe,oxker,llmfit,croc,grex,kondo,worktrunk,rust,xh,mkcert,pnpm,yq,d2,atuin,glow,aws-vault \
-  --format json
+  --only gitlogue,visidata,eilmeldung,llmfit,croc,grex,kondo,worktrunk,rust,xh,mkcert,pnpm,yq,d2,atuin,glow,aws-vault \
+  --trust eilmeldung --format json
 ```
 
-`vd`, `wt`, and `herdr-bin` are selection aliases for VisiData, Worktrunk, and Herdr. Catalog and
-profile edits invalidate saved plans; regenerate them before applying.
+`vd` and `wt` are selection aliases for VisiData and Worktrunk. Catalog and profile edits
+invalidate saved plans; regenerate them before applying.
 
 The `base` profile includes zoxide and fzf; `developer` includes delta (Arch package
 `git-delta`). Bat, ripgrep, and fd remain in `base`, and btop remains in
@@ -139,15 +140,19 @@ The `base` profile includes zoxide and fzf; `developer` includes delta (Arch pac
 per-ID source approval. Several of them (bat, eza, fd, fzf, ripgrep, zoxide, starship, fastfetch,
 btop, yazi) already ship by default on a fresh Ryoku install; selecting them here is still
 explicit and reviewable, and `pacman -S --needed` is a harmless no-op when a package is already
-present. Ryoku also ships `neovim` as one of its own base-OS defaults; this catalog does not
-select or theme a terminal text editor beyond `micro` (Helix was tried and removed again), but
-Ryoku's own provisioning keeps installing `neovim` regardless of what this catalog does
-(`pacman -R neovim` or editing `~/.local/state/ryoku/provisioned` yourself is the only way to
-actually remove it; see [Theme and existing machines](#theme-and-existing-machines)). `zed`
-(Arch extra, GUI) is the catalog's graphical code editor instead, in `desktop`/`developer`.
+present. Ryoku also ships `neovim` as one of its own base-OS defaults; this catalog does
+not uninstall or manage it. Arch's `helix` package ships `/usr/bin/helix`; this setup
+adds a conflict-preserving `~/.local/bin/hx` wrapper when Helix is selected, so `hx`
+works in `--apps-only` installs too. Helix is the primary terminal editor selected
+by `base`; Micro remains independently selectable. Managed Zsh defaults to `hx`
+for `EDITOR` and `VISUAL` only when Helix and the wrapper are available and the
+user has not supplied those variables. Language servers and clipboard tools are optional
+external Helix integrations, not installed or configured here. `zed` (Arch extra, GUI)
+is the catalog's graphical code editor in `desktop`/`developer`.
 
 ```sh
-./setup.sh --apps-only --only zoxide,fzf,bat,btop,ripgrep,fd,delta,micro --format json
+./setup.sh --apps-only --only helix,zoxide,fzf,bat,btop,ripgrep,fd,delta --format json
+./setup.sh --apps-only --only micro --format json
 ```
 
 A preview can run on this Mac; `--apply` requires Ryoku (CachyOS edition) and a non-root user. Read-only package
@@ -196,8 +201,8 @@ tier; use profiles, `--only`, and `--skip` to choose applications.
 Third-party AUR packages, vendor artifacts, and catalog-marked Flatpaks need explicit source approval. Approval is per application and per invocation:
 
 ```sh
-./setup.sh --apps-only --only omp,fresh-editor --trust omp,fresh-editor
-./setup.sh --apps-only --only omp,fresh-editor --trust omp,fresh-editor --apply
+./setup.sh --apps-only --only eilmeldung,libation --trust eilmeldung,libation
+./setup.sh --apps-only --only eilmeldung,libation --trust eilmeldung,libation --apply
 ```
 
 For the full catalog, omit `--only` and approve each reported third-party ID with `--trust`. Flags accept comma-separated IDs and can be repeated. There is no implicit trust-all or ignore-errors mode. **Any blocker prevents installation from starting.** Use `--skip` only for applications you intentionally exclude:
@@ -233,21 +238,10 @@ Appearance files use the local Mac palette, with Linux-specific adaptations.
   shipped API for dropping in an arbitrary fixed palette the way KDE's `plasma-apply-colorscheme`
   did on Aurora. `--desktop` requires the wallpaper entry to already be selected, trusted, and
   installed, and requires `ryogami` to be available (an active Ryoku desktop session).
-- Herdr gets a custom Dracula-Sakura color override (`~/.config/herdr/config.toml`'s
-  `theme.custom.*` hex overrides on top of Herdr's built-in catppuccin base). It is not a
-  Ryoku-owned path, so it deploys to its literal location and is never touched by `ryoku update`.
-  Fresh already ships a built-in Dracula theme and its own philosophy is settings through its UI
-  rather than dotfiles (press `/` to search every setting), so this setup selects neither for you
-  and does not author a separate Dracula-Sakura variant for it.
-- Ryoku still ships `neovim` as one of its own base-OS defaults, separately from this catalog (see
-  [Profiles](#profiles)); this repository does not select, theme, or manage it (Helix was tried as
-  a replacement and removed again; `micro` is the catalog's terminal editor now). The
-  Neovim-specific bridges this setup used to deploy (`l3aro/omp.nvim` for live cursor/selection
-  context, `obsidian-nvim/obsidian.nvim` for editing an Obsidian vault from the editor) have **no
-  Fresh equivalent today**; its plugin ecosystem has no comparable bridge yet. The side-by-side
-  terminal-pane workflow (OMP in one pane, Micro or Fresh in another, with Herdr or Fresh's own
-  panes/splits holding them together) replaces the cursor-tracking bridge functionally, if not
-  exactly.
+- Ryoku still ships `neovim` as one of its own base-OS defaults, separately from this
+  catalog; Helix is the primary selected terminal editor, with Micro available separately.
+  Neither setup nor Ryoku removes existing editors automatically. The managed Zsh
+  `EDITOR`/`VISUAL` defaults prefer `hx` only if installed and if you did not set your own.
 - Btop, Bat, Micro, Lazydocker, Lazygit, and Trippy are not Ryoku-owned paths, so they deploy to their
   literal `~/.config/<app>/...` location unchanged and are never touched by `ryoku update`.
 - OMP gets its own theme file at `~/.omp/agent/themes/dracula-sakura.json`, authored against OMP's
@@ -363,24 +357,23 @@ The complete source of truth is [`catalog/core.json`](catalog/core.json),
 the Mac Brewfile, installed configuration, existing Mac setup implementation, Arch's official package
 search, the AUR, and upstream Linux documentation.
 
-| Route           | Behavior                                                                                                                                                                                                                               |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| pacman          | Official Arch `core`/`extra`/`multilib` or CachyOS repo packages, via `sudo pacman -S --needed <package>`. Existing packages are skipped (`--needed`). No automatic `-Syu`, cleanup, or orphan removal.                                |
-| aur             | AUR packages via `yay -S --needed <package>`, run as your own user (yay escalates to `sudo pacman -U` internally for the final install step only). Always flagged `third_party`; community PKGBUILDs are not maintainer-reviewed.      |
-| Flatpak         | Missing apps install per user from Flathub. An existing system installation is left in place. A conflicting user `flathub` URL blocks installation. `soffice`/LibreOffice receives a conflict-preserving CLI wrapper.                  |
-| Vendor archives | Versioned HTTPS downloads with catalog SHA256 checks. Payloads stay in versioned user directories, with executable wrappers and GUI launchers. No archive install hooks, device nodes, escaping paths, escaping links, or setuid bits. |
-| uv / npm        | Exact top-level package versions in user-owned locations. Cheznav requests Python 3.14 through uv. Python tools may download a compatible managed interpreter.                                                                         |
-| `yaml-py`       | A private uv environment containing PyYAML, exposed as a Python interpreter command, matching the Mac helper rather than substituting a different YAML CLI.                                                                            |
+| Route           | Behavior                                                                                                                                                                                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pacman          | Official Arch `core`/`extra`/`multilib` or CachyOS repo packages, via `sudo pacman -S --needed <package>`. Existing packages are skipped (`--needed`). No automatic `-Syu`, cleanup, or orphan removal.                                                  |
+| aur             | AUR packages via `yay -S --needed <package>`, run as your own user (yay escalates to `sudo pacman -U` internally for the final install step only). Always flagged `third_party`; community PKGBUILDs are not maintainer-reviewed.                        |
+| Flatpak         | Missing apps (including Bitwarden) install per user from Flathub. An existing system installation is left in place. A conflicting user `flathub` URL blocks installation. No LibreOffice CLI wrapper is created.                                         |
+| Vendor archives | Versioned HTTPS downloads with catalog SHA256 checks. Payloads stay in versioned user directories, with executable wrappers and GUI launchers where appropriate. No archive install hooks, device nodes, escaping paths, escaping links, or setuid bits. |
+| uv / npm / pnpm | Exact top-level package versions in user-owned locations. Cheznav requests Python 3.14 through uv. Python tools may download a compatible managed interpreter. Prettier uses pnpm, not this repository's `npm ci` development dependency.                |
+| `yaml-py`       | A private uv environment containing PyYAML, exposed as a Python interpreter command, matching the Mac helper rather than substituting a different YAML CLI.                                                                                              |
 
 ### Special applications
 
-- **llama.cpp:** Arch's official `extra`-repo build is used (natively compiled against Arch's current `openssl`, no Ubuntu-binary OpenSSL 3/4 mismatch to work around). `runtime_libs` installs the optional `ggml-vulkan` backend package alongside it. Installation must still detect a Vulkan device with `llama-cli --list-devices`; a working host Vulkan driver is required, and this does not substitute a CPU-only build. No model downloads or server services are configured, though the package itself ships `llama-server.service` systemd units (system and user) you can enable yourself.
+- **llama.cpp / Hugging Face CLI:** Arch's official `extra`-repo `llama.cpp` build uses Arch's current `openssl`; `runtime_libs` installs the optional `ggml-vulkan` backend package alongside it. Check for a Vulkan device with `llama-cli --list-devices` on the target; a working host Vulkan driver is required for Vulkan inference. The optional `hf` CLI comes from official `python-huggingface-hub` and can help manage Hugging Face assets, but llama.cpp's `-hf` download option does not require it. Setup downloads no models, configures no providers, and starts no server services; llama.cpp ships `llama-server.service` systemd units you may enable yourself.
 - **Zed:** Arch's official `extra` package pulls in a matching `vulkan-driver` automatically (a hard dependency, so a working Vulkan driver is required). Its Agent terminal sandboxing wants a non-setuid `bwrap` on PATH and working unprivileged user namespaces; without them Zed may warn and run agent commands unsandboxed. The setup never adds `--no-sandbox`, installs `bwrap`, or disables OS security policy.
 - **AWS Session Manager Plugin:** the official versioned Debian payload is unpacked into a private application directory. No Debian maintainer scripts run and nothing is written to host `/usr` or `/etc`.
 - **iamlive:** no official Arch or AUR package exists, so this pins the upstream project's own GitHub release Linux tarballs directly, the same pattern used for OMP.
-- **DBeaver Community:** the desktop profile selects the publisher-listed Flathub package, with explicit `--trust dbeaver` approval. Configure a DuckDB connection and download its JDBC driver inside DBeaver. Dataset access may require Flatpak permissions, especially on additional drives. Harlequin (below) covers the same ground from the terminal instead.
 - **Obsidian:** Arch's official `extra` repo packages Obsidian directly (not an AppImage wrapper), so it installs via `pacman` with explicit `--trust obsidian` approval, since it is a proprietary vendor application. Sync, plugins, and vault location remain yours to configure; no vault data is imported. **Excalidraw** (and every other Obsidian community plugin) cannot be installed by this setup: Obsidian plugins are fetched from inside the app into a specific vault's `.obsidian/plugins/` directory, and this setup never creates or locates a vault. Once you have one, install Excalidraw from Settings → Community plugins → Browse inside Obsidian itself.
-- **Removed applications:** Todoist, Discord, Google Chrome, Bruno, draw.io, Neovim, Helix, Kiro, and semgrep are no longer in the catalog or profiles. Chrome is redundant with Chromium, which Ryoku can already install as its selected default browser during setup. Bruno was replaced by Posting; draw.io was replaced by the Excalidraw Obsidian plugin (see the Obsidian entry above); Neovim and then Helix were tried as the catalog's terminal editor and both removed, leaving `micro`; Kiro was removed outright, with Zed and Fresh as the catalog's remaining GUI and terminal code editors. Zed and Zellij, removed in an earlier pass, are back. semgrep was removed after the AUR `semgrep-bin` package proved broken on a current Arch install: it needs `mcp<2`, Arch ships `python-mcp` 2.x, and semgrep's own maintainers closed the request to support mcp 2.x as not planned ([semgrep/semgrep#12069](https://github.com/semgrep/semgrep/issues/12069)); this catalog has no mechanism to pin an older version of an existing system package. Existing installations and personal data are untouched; Ryoku still ships `neovim` itself as one of its own base-OS defaults regardless of this catalog (see Profiles). Regenerate saved plans after this catalog change; the removed IDs are no longer valid selection or approval arguments.
+- **Removed applications:** Retired catalog IDs are not valid selection or approval arguments. No existing package, Flatpak installation, personal configuration, credentials, database, or other user data is uninstalled or deleted automatically. Review any installed retired applications and their user data manually before deciding whether to remove them. Chrome is redundant with Chromium, which Ryoku can already install as its selected default browser. Bruno was replaced by Posting; draw.io by the Excalidraw Obsidian plugin. Ryoku still ships Neovim as an OS default, independently of this catalog. Regenerate saved plans after catalog changes.
 - **Retired Notion launcher:** Notion is no longer in the catalog or profiles. Existing files are not automatically removed. If previously installed, review `~/.local/share/applications/vixygrey-notion.desktop` and remove that menu entry manually if no longer wanted. Browser data and accounts are untouched. Regenerate saved plans after this catalog change.
 - **Posting:** a terminal HTTP client installed as a uv tool; no Electron sandbox, desktop portal, or GUI launcher is needed. Collections are plain YAML files you manage yourself; none are imported.
 - **Granted / AWS / Bitwarden / OMP:** credentials, accounts, tokens, profiles, and login flows remain yours to configure. No credentials are imported from the Mac.
@@ -389,8 +382,6 @@ search, the AUR, and upstream Linux documentation.
 - **Network diagnostics / Caligula:** no uinput permissions, network capabilities, or disk writes are enabled by setup. Privileged runtime actions remain explicit user decisions.
 - **gitlogue:** replays local Git history and requires Git plus a repository with commits. Setup does not set its theme or start watch mode.
 - **VisiData:** Arch's official package manages the Python environment and supplies `vd` and `visidata`. Optional formats such as XLSX and Parquet need dependencies in that environment; setup does not add them or promise every upstream format.
-- **dnsglobe:** queries public DNS resolvers, including direct DNS on port 53, which restricted networks may block. Displayed resolver regions are not independent probes physically running in those regions. Setup does not change firewall rules or configure EDNS Client Subnet. Sourced from AUR; approve it with `--trust dnsglobe`.
-- **oxker:** speaks the Docker Engine HTTP API like lazydocker, so it needs Podman's compatible socket (see Podman above) to manage Podman containers; setup does not enable that socket or change groups. Lazydocker remains available. Sourced from AUR; approve it with `--trust oxker`.
 - **llmfit:** recommends models from detected hardware; GPU detection depends on host drivers and probes. Recommendations do not prove Vulkan llama.cpp compatibility. Setup does not download models, configure providers, or start services.
 - **croc:** encrypted transfers can use public relays. Protect transfer codes and use trusted endpoints. Setup does not configure a relay, open firewall ports, or start transfers.
 - **grex:** generates candidate regular expressions from examples. Review unintended matches and compatibility with the intended regex engine.
@@ -398,27 +389,30 @@ search, the AUR, and upstream Linux documentation.
 - **Worktrunk:** installs `wt` for Git worktree management. Directory-changing integration is an optional user step, `wt config shell install`, which modifies shell configuration and is never run by setup. Project hooks, agent plugins, LLM providers, and existing worktrees are not configured or changed.
 - **Rust:** Arch's official `rust` package installs `rustc`, `cargo`, and the bundled `rustfmt`/`clippy` tools as a single stable toolchain, to `/usr`. This is not `rustup`; it does not manage multiple toolchains, channels, or cross-compilation targets. Link it under `rustup` yourself with `rustup toolchain link system /usr` if you also install `rustup`.
 - **mkcert:** installs the CLI only. Running `mkcert -install` changes your local trust store and is never done automatically by this setup.
-- **pnpm / corepack:** Arch's official `pnpm` package has no declared conflict with Node's bundled `corepack`. If you already manage pnpm through `corepack`, skip this entry rather than installing a second copy.
+- **pnpm / Prettier:** Arch's official `pnpm` package is an explicit prerequisite for Prettier, even if another `pnpm` command is on PATH; selecting Prettier alone plans the missing pacman package. The `prettier` catalog entry pins `prettier@3.9.10` with `pnpm add --global` in user-owned `~/.local/share/vixygrey/pnpm/`; its executable is at `~/.local/share/vixygrey/pnpm/bin/prettier` on the managed shell PATH. Prettier requires per-run `--trust prettier` for its registry source. The workstation CLI is separate from the repository's development-only `npm ci` dependency. If you use Node's `corepack` for pnpm, review the pacman prerequisite rather than silently replacing either installation.
 - **yq:** the existing entry is Mike Farah's Go implementation, packaged on Arch as `go-yq` (Arch's own `yq` package is the unrelated Python kislyuk/yq). Installing both registers conflicting `/usr/bin/yq` binaries; pacman will refuse the second one rather than silently overwrite it. The separate `yaml-py` interpreter helper remains available.
-- **Fresh / Herdr:** see [Theme and existing machines](#theme-and-existing-machines) for the Dracula-Sakura theme files, Ryoku's `neovim` default, and the dropped omp.nvim/obsidian.nvim bridges.
 - **atuin:** shell history sync and search. `atuin register`/`atuin login` to sync across machines is a manual, credential-bearing step; this setup only installs the binary.
 - **Syncthing:** peer-to-peer file sync. Pairing devices (including the Android companion app), folder shares, and enabling the `syncthing.service` user unit are manual steps this setup never performs.
 - **Thunderbird:** mail and calendar client. Accounts and sync are yours to configure; none are imported.
 - **Satty:** a Wayland screenshot annotation tool meant to be piped from `grim`/`slurp` (`grim -g "$(slurp)" - | satty --filename -`). No capture keybinding is configured; wire one into your compositor's own config if wanted.
-- **d2:** no official Arch package; AUR `d2-bin` is a maintained prebuilt binary. Approve it with `--trust d2`.
+- **d2:** installs official Arch/CachyOS `extra` package `d2` via pacman, with no AUR source approval. An existing AUR `d2-bin` package is not automatically removed; check for a package conflict before applying on that machine.
 - **aws-vault:** stores AWS credentials in the OS keystore rather than plaintext files; profiles and credential setup remain yours to configure.
 - **glow:** renders Markdown in the terminal; read-only, no configuration deployed.
 - **Lazygit:** gets the same Dracula Sakura theme as lazydocker (`gui.theme` in `config.yml`, identical color roles since both are jesseduffield gocui tools); no accounts to set up. **procs / duf:** aliased from `ps`/`df` in interactive shells (see Shell activation above); no accounts to set up.
-- **Fresh:** AUR package `fresh-editor`, maintained by the upstream author. `fresh FILE` works as a drop-in `$EDITOR`/`git core.editor`; its agent-workspace features can run any terminal command (including OMP) as a pane, but that is a plain terminal pane, not the cursor-tracking bridge `omp.nvim` provided. No account or SSH host is configured by this setup.
-- **Herdr:** AUR package `herdr-bin` (a prebuilt binary; the source-build `herdr` package is unmaintained). Purpose-built for supervising running coding-agent sessions rather than general-purpose terminal multiplexing, so it is not a drop-in Zellij replacement in every use case; both are in the `terminal` profile side by side, pick whichever fits the pane you're opening. No SSH machines or agent CLIs are configured; it only keeps whatever terminal sessions you start inside it alive across detach/reattach.
 - **Zellij:** a standard Arch `extra` terminal multiplexer with no configuration deployed; no theme, no layout, no accounts.
-- **Harlequin:** a terminal SQL IDE; ships with DuckDB and SQLite adapters, other databases need their own adapter package installed separately into the same uv environment (`uv tool install 'harlequin[postgres]'` etc.), which this setup does not do for you. Covers the same use case as DBeaver, from the terminal instead of a GUI.
+- **Harlequin:** a terminal SQL IDE; ships with DuckDB and SQLite adapters. Other databases need their own adapter package installed separately into the same uv environment (`uv tool install 'harlequin[postgres]'` etc.); setup does not add them.
 - **kubectl / Helm / k9s:** none of the three configure a kubeconfig, cluster context, or cloud credentials; they use whatever is already on the system.
 - **OpenTofu:** an open-source Terraform fork; state backends, providers, and cloud credentials remain yours to configure. This setup does not run `init`/`plan`/`apply` for you.
 - **aerc:** a terminal email client; it does not import Thunderbird's accounts, and has no calendar support (keep Thunderbird for that). Accounts and PGP keys are yours to configure.
-- **stu:** browses S3 using whatever AWS credentials/profile are already active in your shell; does not configure credentials itself. Sourced from AUR; approve it with `--trust stu`.
 - **ncdu / lnav / jless / bandwhich:** read-only inspection tools (disk usage, log files, JSON, network bandwidth); none deploy configuration or need source approval.
 - **aria2:** a standard Arch `extra` download utility; the `dl` alias wires it into interactive shells (see Shell activation above). No configuration, accounts, or default download directory are set.
+
+- **Helix:** launch `hx` after selecting `helix` from `base` or with `--only helix`; its managed wrapper executes pacman's `/usr/bin/helix` and preserves existing command conflicts. Managed Zsh uses it for unset `EDITOR`/`VISUAL` only when available; explicit values are respected. Language servers and clipboard tools are optional external integrations; no editor config or integrations are silently installed.
+- **pass:** official `extra` package `pass` in `security` installs only the CLI. Before use, manually create or select a GPG key and initialize your password store (`pass init <GPG-key-ID>`); setup does not initialize keys or stores, import secrets, set up sync, or configure the clipboard. Preview with `./setup.sh --apps-only --only pass` before explicit apply.
+- **Eilmeldung:** pinned upstream Linux release archive for the terminal RSS reader; preview with `./setup.sh --apps-only --only eilmeldung --trust eilmeldung` before explicit apply. On first launch configure feeds yourself; setup does not import feeds, configure accounts or providers, or touch an existing RSS database. Confirm binary/runtime compatibility on the target.
+- **Libation:** AUR `libation` via yay, requiring per-run `--trust libation`. On first launch choose your audiobook library and sign in manually if desired; Audible credentials, book downloads/decryption, and existing library data are untouched by setup. If its embedded sign-in browser cannot open, review the optional browser runtime dependencies for the installed package on the target rather than assuming setup configures them. Verify launch on the target.
+- **Calibre:** official Arch/CachyOS `extra` package `calibre`; launch it on the target and choose/create or import an ebook library manually. Setup does not configure devices or accounts or modify existing books.
+- **Flameshot / LibreOffice:** official Arch/CachyOS `extra` packages `flameshot` and `libreoffice-fresh` (catalog ID `libreoffice`, command alias `soffice`) via pacman. A prior Flameshot or LibreOffice Flatpak is not interpreted as an installed pacman package or silently removed. If this setup previously deployed `~/.local/bin/soffice` or `~/.local/bin/libreoffice` Flatpak CLI wrappers, review those user-owned paths and remove unwanted wrappers yourself so they do not shadow pacman's binaries. Keep existing documents and user data.
 
 ### Repeated runs, changes, and failure
 
@@ -550,7 +544,7 @@ go install mvdan.cc/sh/v3/cmd/shfmt@v3.14.1
 ./scripts/verify  # prepends $(go env GOPATH)/bin to PATH itself to find shfmt
 ```
 
-This canonical check requires Node 24.18.1, uv 0.13.1, Go 1.26+, Python 3.11+, Zsh, and ShellCheck. `mise.toml` pins the Node, uv, and Go versions; `mise install` provisions them without hunting for the right combination. Run `npm ci` and `uv sync --locked --group dev` after cloning or changing their lockfiles. Node, Prettier, uv, Ruff, Go, and shfmt are development-only tooling; the installer runtime remains Python standard library. The check validates Prettier, Ruff, and explicitly-dialected Bash/Zsh shfmt formatting; runs the safety suite; validates the catalog with `--list`; checks managed shell files; and previews a trusted archive selection plus theme deployment in empty temporary homes. It never calls `--apply` or installs missing tools. `scripts/format-python` and `scripts/format-shell` share the same formatting contract in `--write` mode.
+This canonical check requires Node 24.18.1, uv 0.13.1, Go 1.26+, Python 3.11+, Zsh, and ShellCheck. `mise.toml` pins the Node, uv, and Go versions; `mise install` provisions them without hunting for the right combination. Run `npm ci` and `uv sync --locked --group dev` after cloning or changing their lockfiles. Node, uv, Ruff, Go, shfmt, and the `npm ci` copy of Prettier are development-only tooling; the separately selectable pinned pnpm Prettier is a workstation application. The installer runtime remains Python standard library. The check validates Prettier, Ruff, and explicitly-dialected Bash/Zsh shfmt formatting; runs the safety suite; validates the catalog with `--list`; checks managed shell files; and previews a trusted archive selection plus theme deployment in empty temporary homes. It never calls `--apply` or installs missing tools. `scripts/format-python` and `scripts/format-shell` share the same formatting contract in `--write` mode.
 
 The same gate also runs Ruff correctness linting with the explicit `E9` and `F` rule families.
 Linting does not enable auto-fixes, import sorting, or broader modernization rules. Its scope is
@@ -569,7 +563,7 @@ managed surface at runtime.
 The safety suite covers preservation, backups, symlink/traversal rejection, executable modes, archive links and setuid stripping, font filtering and staged upgrades, exact-path font replacement, retirement provenance, cache-only recovery, Debian-container boundaries, invalid selections, source approval, and canonical home aliases. Font deployment tests use isolated homes with local ZIP fixtures and recording cache executables; they do not validate Linux fontconfig or actual rendering.
 
 During development on the reference Mac, isolated smoke runs exercised actual theme deployment and repeat planning; Bat, Starship, lnav, Fastfetch, interactive Zsh, and the btop TUI; PyYAML installation and parsing; and checksum-verified AWS, Eilmeldung, Kitty, OMP, Nerd Font, Kiro, and iamlive payload installation without executing the Linux binaries. A live local HTTPS fixture also verified executable deployment under a home path containing spaces and rejection of a changed download before any home writes. These historical checks do not establish current catalog support for removed applications.
-**The full application install, Linux binary execution, Vulkan device detection, `sudo pacman`/`yay` privilege escalation, and Ryogami wallpaper activation have all been verified on a real Ryoku target** (a Framework Laptop 13, AMD Ryzen AI 300 series, Ryoku v1.1.0/CachyOS): every profile applied cleanly, the Vulkan smoke-check correctly detected a working AMD Radeon 890M Vulkan device, and `ryogami wallpaper set` correctly registered the pinned wallpaper in Ryoku's own state file. Several real bugs were found and fixed through this process (a stale distro-name reference, a mismatched binary name, two independent AUR packaging defects, and a validation gap) that no amount of Mac-side preview could have caught.
+A previous catalog was verified on a real Ryoku target (a Framework Laptop 13, AMD Ryzen AI 300 series, Ryoku v1.1.0/CachyOS): its then-selected profiles applied, a working AMD Radeon 890M Vulkan device was detected, and `ryogami wallpaper set` registered the pinned wallpaper. This historical result does not establish that newly added or changed applications in the current catalog launch or run on the target; confirm them there after a reviewed apply.
 
 ## License
 
