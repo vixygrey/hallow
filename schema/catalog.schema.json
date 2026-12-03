@@ -48,7 +48,17 @@
         "name": { "type": "string", "minLength": 1 },
         "method": {
           "type": "string",
-          "enum": ["pacman", "aur", "flatpak", "npm", "uv", "archive", "font", "python-helper"]
+          "enum": [
+            "pacman",
+            "aur",
+            "flatpak",
+            "npm",
+            "pnpm",
+            "uv",
+            "archive",
+            "font",
+            "python-helper"
+          ]
         },
         "package": { "type": "string", "minLength": 1 },
         "source": {
@@ -61,7 +71,7 @@
         "version": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9.+_-]*$",
-          "description": "Required (and must be an exact pin) for npm/uv/archive/font/python-helper."
+          "description": "Required (and must be an exact pin) for npm/pnpm/uv/archive/font/python-helper."
         },
         "aliases": {
           "type": "array",
@@ -96,7 +106,7 @@
         {
           "if": {
             "properties": {
-              "method": { "enum": ["npm", "uv", "archive", "font", "python-helper"] }
+              "method": { "enum": ["npm", "pnpm", "uv", "archive", "font", "python-helper"] }
             }
           },
           "then": { "required": ["version"] }

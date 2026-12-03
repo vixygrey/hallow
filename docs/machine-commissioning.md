@@ -120,7 +120,7 @@ catalog and Ryoku's own defaults is a manual `pacman`/`yay`/RyoStore decision, n
 
 Podman is installed by the normal catalog/profile flow (a plain `pacman` package, no manual group
 or service setup, unlike Docker Engine). If a selected tool needs Podman's Docker-API-compatible
-socket (lazydocker, oxker), enable it yourself:
+socket (Lazydocker), enable it yourself:
 
 ```sh
 systemctl --user enable --now podman.socket
@@ -157,7 +157,7 @@ After prerequisites are present, use this sequence:
 ./setup.sh --doctor --format json
 
 # Review a narrow catalog selection. No installation or configuration writes.
-./setup.sh --apps-only --only micro,bat,eza,git,starship
+./setup.sh --apps-only --only helix,bat,eza,git,starship
 
 # Save a reviewed selection artifact before an explicit apply.
 ./setup.sh --apps-only --only omp --trust omp --format json --plan-out omp-plan.json
@@ -167,6 +167,38 @@ Run `--apply` only after reviewing the selection and plan. Source approval, conf
 and explicit replacement rules remain in force. `--apply` itself will prompt for your password
 once per `sudo pacman`/`yay`-sourced catalog entry it installs; review the printed command before
 approving each prompt.
+
+The `base` profile selects Helix as the primary terminal editor; Micro remains
+selectable separately. Arch's package exposes `/usr/bin/helix`, so setup adds a
+conflict-preserving `~/.local/bin/hx` wrapper for `hx` when Helix is selected.
+Managed Zsh sets `EDITOR`/`VISUAL` to `hx` only if Helix and the wrapper are available
+and you have not already set those variables. Language servers and clipboard tools
+are optional integrations. Preview any additional selection before approving an apply:
+
+```sh
+./setup.sh --apps-only --only pass,calibre,flameshot,libreoffice,prettier --trust prettier
+./setup.sh --apps-only --only eilmeldung,libation --trust eilmeldung,libation
+```
+
+`pass` installs only its CLI; manually create or choose a GPG key and initialize your
+password store before use. The optional `hf` CLI comes from `python-huggingface-hub`;
+llama.cpp can use `-hf` without it, and setup does not download models. Prettier is pinned
+to `3.9.10` and installed via pacman `pnpm` into user-owned
+`~/.local/share/vixygrey/pnpm/`; its `bin/prettier` is on the managed Zsh PATH. Even a Prettier-only
+selection plans the pacman pnpm prerequisite if missing. This workstation CLI is distinct
+from the repository's `npm ci` developer dependency.
+
+After installing Eilmeldung, configure feeds yourself on first run; the setup does not
+import feeds or touch an existing RSS database. After installing Libation from the AUR,
+choose a library and sign in to Audible manually if desired; check optional embedded-browser
+runtime dependencies if its sign-in browser fails to launch. Start Calibre and choose
+an ebook library manually; no books are imported by setup. Check launch/runtime compatibility
+for these apps on the target, not during a preview. Existing installed apps and personal
+data are never uninstalled automatically. If you previously installed the Flatpak editions
+of Flameshot or LibreOffice, review them manually; LibreOffice now comes from pacman
+`libreoffice-fresh`, and any old user-owned `~/.local/bin/soffice` or
+`~/.local/bin/libreoffice` Flatpak wrappers may shadow pacman's commands. Review and remove
+only unwanted wrappers yourself, without touching documents.
 
 ## 6. Cross-machine dotfile sync (chezmoi)
 
@@ -185,7 +217,7 @@ Keep ownership of every path non-overlapping, so the two tools never fight over 
 - This repository owns everything under `dotfiles/`: `.zshrc`, `~/.config/vixygrey/setup.zsh`,
   the Ryoku-owned overlay files under `~/.config/ryoku/user_edits/` (Kitty, Fastfetch, Yazi,
   Starship), and the remaining Dracula-Sakura app configs (Bat, Micro, btop, Lazydocker, Lazygit,
-  Trippy, Herdr, and the OMP theme file). They are generated from `theme/palette.json` and
+  Trippy, and the OMP theme file). They are generated from `theme/palette.json` and
   reproduced
   identically by `./setup.sh --theme-only --apply` on every workstation; that command already is
   your cross-machine sync for appearance. Do not also put these paths under chezmoi: `chezmoi

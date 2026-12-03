@@ -2,20 +2,11 @@
   {
     "id": "flameshot",
     "name": "flameshot",
-    "method": "flatpak",
-    "package": "org.flameshot.Flameshot",
-    "source": "https://flathub.org/apps/org.flameshot.Flameshot",
-    "notes": "Officially documented distro-agnostic Flatpak; screen capture on Wayland is mediated by the desktop portal.",
-    "third_party": true
-  },
-  {
-    "id": "ghostwriter",
-    "name": "ghostwriter",
-    "method": "flatpak",
-    "package": "org.kde.ghostwriter",
-    "source": "https://flathub.org/apps/org.kde.ghostwriter",
-    "notes": "KDE's Markdown editor is published on Flathub under this application ID.",
-    "third_party": true
+    "method": "pacman",
+    "package": "flameshot",
+    "source": "https://github.com/flameshot-org/flameshot",
+    "notes": "Arch extra repo; Wayland capture requires a working desktop portal. An existing Flatpak remains installed until removed manually.",
+    "third_party": false
   },
   {
     "id": "obsidian",
@@ -88,6 +79,15 @@
     "package": "micro",
     "source": "https://github.com/micro-editor/micro",
     "notes": "Arch extra repo.",
+    "third_party": false
+  },
+  {
+    "id": "helix",
+    "name": "Helix",
+    "method": "pacman",
+    "package": "helix",
+    "source": "https://helix-editor.com/",
+    "notes": "Arch extra repo installs /usr/bin/helix; this setup adds a conflict-preserving ~/.local/bin/hx command wrapper to expose the usual Helix name. Language servers and Wayland/X11 clipboard helpers are optional external integrations. Managed Zsh prefers hx only when Helix and hx are available and EDITOR/VISUAL are unset.",
     "third_party": false
   },
   {
@@ -451,6 +451,15 @@
     "third_party": false
   },
   {
+    "id": "pass",
+    "name": "pass",
+    "method": "pacman",
+    "package": "pass",
+    "source": "https://www.passwordstore.org/",
+    "notes": "Arch extra repo password-store CLI; create a GPG key and initialize your store yourself. No secrets, clipboard integration, or sync are configured by this setup.",
+    "third_party": false
+  },
+  {
     "id": "lazyssh",
     "name": "lazzyssh",
     "method": "aur",
@@ -458,15 +467,6 @@
     "source": "https://github.com/Adembc/lazyssh",
     "notes": "The requested spelling maps to Adembc lazyssh. AUR package lazyssh, actively maintained, no official repo equivalent exists.",
     "aliases": ["lazyssh"],
-    "third_party": true
-  },
-  {
-    "id": "dbeaver",
-    "name": "DBeaver Community",
-    "method": "flatpak",
-    "package": "io.dbeaver.DBeaverCommunity",
-    "source": "https://dbeaver.io/download/",
-    "notes": "The publisher lists this Flathub package for Linux. Graphical database work; configure DuckDB and download its JDBC driver inside DBeaver. Local datasets must be accessible through Flatpak permissions. Explicit source approval is required.",
     "third_party": true
   },
   {

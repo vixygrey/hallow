@@ -114,28 +114,6 @@ class ConfigDiff(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("-private local setting\n\\ No newline at end of file\n+", result.stdout)
 
-    def test_selected_launchers_and_theme_scope_exclude_other_files(self):
-        name = ".local/bin/libreoffice"
-        allowed = self.cli("--apps-only", "--only", "libreoffice", "--diff", name)
-        self.assertEqual(allowed.returncode, 0, allowed.stderr)
-        self.assertIn("MISSING (new) " + name, allowed.stdout)
-        for flags, disallowed in [
-            (("--theme-only",), name),
-            (("--apps-only", "--only", "git"), name),
-            (("--apps-only", "--only", "libreoffice"), KITTY),
-            (("--apps-only", "--only", "libreoffice", "--skip", "libreoffice"), name),
-            (("--theme-only",), ".local/state/vixygrey-setup/receipts.json"),
-        ]:
-            with self.subTest(flags=flags, name=disallowed):
-                result = self.cli(*flags, "--diff", disallowed)
-                self.assertEqual(result.returncode, 2)
-                self.assertEqual(result.stdout, "")
-        libreoffice = next(entry for entry in setup.catalog() if entry["id"] == "libreoffice")
-        self.assertIn(
-            "MISSING (new) " + name,
-            self.local_diff([name], apps_only=True, selected=[libreoffice]),
-        )
-
     def test_incompatible_modes_fail_before_catalog_or_home_effects(self):
         combinations = [
             ("--apply",),
@@ -279,16 +257,6 @@ class ConfigDiff(unittest.TestCase):
                 )
                 self.assertEqual((result.returncode, result.stdout), (2, ""))
                 self.assertIn("nonstandard", result.stderr)
-        launcher = ".local/bin/libreoffice"
-        result = self.cli(
-            "--apps-only",
-            "--only",
-            "libreoffice",
-            "--diff",
-            launcher,
-            environment={"XDG_DATA_HOME": str(self.home / "other")},
-        )
-        self.assertEqual((result.returncode, result.stdout), (2, ""))
 
     def test_default_preview_json_and_saved_plan_are_content_free(self):
         marker = "PRIVATE_MARKER_DO_NOT_PRINT"
