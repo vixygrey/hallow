@@ -189,6 +189,25 @@ class DownloadProgress(unittest.TestCase):
         self.assertEqual(lines[-1], "DOWNLOAD widget: 20.0 MiB")
 
 
+class RyokuFixedThemeSafety(unittest.TestCase):
+    def test_existing_named_palette_is_preserved_instead_of_replaced(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            path = home / setup.RYOKU_THEME_PATH
+            path.mkdir(parents=True)
+            scheme = path / "scheme.json"
+            scheme.write_text('{"dark":{"mPrimary":"#abcdef"}}')
+            with (
+                patch.object(Path, "home", return_value=home),
+                patch.object(setup.Setup, "executable", return_value="/usr/bin/ryoku-shell"),
+            ):
+                instance = setup.Setup(SimpleNamespace(replace=[], trust=[], apply=False))
+                instance.plan_fixed_theme()
+            self.assertEqual(instance.steps, [])
+            self.assertIn("preserving the existing palette", instance.blocks[0])
+            self.assertEqual(scheme.read_text(), '{"dark":{"mPrimary":"#abcdef"}}')
+
+
 class CommandSafety(unittest.TestCase):
     def test_typo_and_empty_selection_do_not_fall_back_to_installing_everything(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -218,7 +218,11 @@ For the full catalog, omit `--only` and approve each reported third-party ID wit
 ./setup.sh --theme-only
 ./setup.sh --theme-only --apply
 
-# Also set the Dracula-Sakura wallpaper via ryogami (requires dracula-sakura-wallpaper selected and trusted).
+# Preview, then save and select the fixed Dracula-Sakura palette in a running Ryoku session.
+./setup.sh --theme-only --fixed-theme
+./setup.sh --theme-only --fixed-theme --apply
+
+# Alternatively, set the pinned wallpaper (requires its catalog entry selected, trusted, installed).
 ./setup.sh --apps-only --only dracula-sakura-wallpaper --trust dracula-sakura-wallpaper --apply
 ./setup.sh --theme-only --desktop --apply
 ```
@@ -228,17 +232,24 @@ Appearance files use the local Mac palette, with Linux-specific adaptations.
 - Kitty, Fastfetch, Yazi, and Starship deploy under Ryoku's `~/.config/ryoku/user_edits/...`
   override overlay, since Ryoku's own package ships a base config at those paths and
   `ryoku materialize`/`ryoku update` would otherwise clobber a direct write on the next update.
-  Ryoku's `matugen` pipeline can recolor Kitty and the default Starship config from the active
-  wallpaper. Managed Zsh uses the preserved `user_edits/starship.toml` directly when it exists and
-  `STARSHIP_CONFIG` is unset, so its prompt keeps Dracula-Sakura even if Ryoku's active
-  `~/.config/starship.toml` differs. Select **Fixed** theme mode in Ryoku Settings for Kitty colors
-  that should remain unchanged.
+  Ryoku's wallpaper mode can recolor Kitty and the default Starship config. Managed Zsh uses the
+  preserved `user_edits/starship.toml` directly when it exists and `STARSHIP_CONFIG` is unset, so
+  its prompt keeps Dracula-Sakura even if Ryoku's active `~/.config/starship.toml` differs.
+- `--fixed-theme` uses Ryogami's Theme Designer API to create a named `Dracula-Sakura` palette
+  under `~/.local/share/ryoku/themes/`, then selects it as Ryoku's fixed theme. It requires a
+  running Ryogami daemon for apply, but preview does not modify settings or contact the daemon.
+  The nine designer roles come from `theme/palette.json` and use the same dark colors for both
+  variants. Ryoku translates those roles into its Material palette and renders enabled app
+  integrations; some roles (including desktop backdrop, elevation, and error colors) are derived,
+  so this is a fixed Sakura-inspired palette, not a lossless 17-color import. An existing
+  same-named palette with different contents blocks apply rather than being overwritten. The
+  default theme-only run never changes your Ryoku theme choice.
 - `--desktop` sets the pinned `dracula-sakura-wallpaper` catalog entry's image via
-  `ryogami wallpaper set --screen '*'`, so matugen derives the live desktop palette from it. This
-  is an approximation of `theme/palette.json`, not an exact static colorscheme: Ryoku has no
-  shipped API for dropping in an arbitrary fixed palette the way KDE's `plasma-apply-colorscheme`
-  did on Aurora. `--desktop` requires the wallpaper entry to already be selected, trusted, and
-  installed, and requires `ryogami` to be available (an active Ryoku desktop session).
+  `ryogami wallpaper set --screen '*'`. In **Follow wallpaper** mode, matugen derives an
+  approximation of `theme/palette.json`; in **Fixed** mode, changing wallpaper does not replace
+  the selected palette. The option requires the wallpaper entry to already be selected, trusted,
+  and installed, plus `ryogami` in an active Ryoku session. It cannot be combined with
+  `--fixed-theme`; choose which behavior you want.
 - Ryoku still ships `neovim` as one of its own base-OS defaults, separately from this
   catalog; Helix is the primary selected terminal editor, with Micro available separately.
   Neither setup nor Ryoku removes existing editors automatically. The managed Zsh
