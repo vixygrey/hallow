@@ -228,10 +228,11 @@ Appearance files use the local Mac palette, with Linux-specific adaptations.
 - Kitty, Fastfetch, Yazi, and Starship deploy under Ryoku's `~/.config/ryoku/user_edits/...`
   override overlay, since Ryoku's own package ships a base config at those paths and
   `ryoku materialize`/`ryoku update` would otherwise clobber a direct write on the next update.
-  **Ryoku's `matugen` pipeline re-renders Kitty's and Starship's colors from the active wallpaper
-  on every theme/wallpaper change**, which can recolor them away from the exact Dracula-Sakura
-  values even after this setup deploys them; select **Fixed** theme mode for those surfaces in
-  Ryoku Settings if you want the shipped files to stick.
+  Ryoku's `matugen` pipeline can recolor Kitty and the default Starship config from the active
+  wallpaper. Managed Zsh uses the preserved `user_edits/starship.toml` directly when it exists and
+  `STARSHIP_CONFIG` is unset, so its prompt keeps Dracula-Sakura even if Ryoku's active
+  `~/.config/starship.toml` differs. Select **Fixed** theme mode in Ryoku Settings for Kitty colors
+  that should remain unchanged.
 - `--desktop` sets the pinned `dracula-sakura-wallpaper` catalog entry's image via
   `ryogami wallpaper set --screen '*'`, so matugen derives the live desktop palette from it. This
   is an approximation of `theme/palette.json`, not an exact static colorscheme: Ryoku has no
@@ -300,7 +301,7 @@ If preserving an existing `.zshrc`, add this line yourself after reviewing the f
 source "$HOME/.config/vixygrey/setup.zsh"
 ```
 
-Start Zsh to use it. The setup does not call `chsh`. Shell integration includes stable user tool paths, the themed prompt, direnv, mise, the Zsh plugins, and Granted's interactive `assume` alias. Interactive hooks require an actual terminal. Existing direnv/mise trust checks remain in force; nothing authorizes project scripts automatically.
+Start Zsh to use it. The setup does not call `chsh`. In an interactive terminal, managed Zsh initializes Starship with the readable Dracula-Sakura override instead of Ryoku's active default config, unless you have already set `STARSHIP_CONFIG`; without the override, Starship retains its usual config. The same terminal session runs Fastfetch with the Dracula-Sakura override on startup when Fastfetch and that file are available; it skips the banner for `AI_AGENT` sessions and non-terminal shells. Shell integration also includes stable user tool paths, direnv, mise, Zsh plugins, and Granted's interactive `assume` alias. Existing direnv/mise trust checks remain in force; nothing authorizes project scripts automatically.
 
 Separately, `./setup.sh --completion {bash,zsh}` prints a completion script for `setup.sh`'s own
 flags, catalog IDs, and profile names, read live from the current catalog. It is a plain stdout

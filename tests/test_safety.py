@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import tomllib
 import unittest
 import venv
 from types import SimpleNamespace
@@ -337,6 +338,40 @@ class CommandSafety(unittest.TestCase):
                     )
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(result.stdout.strip(), expected)
+
+    def test_managed_zsh_selects_the_overlay_palette_and_preserves_user_config(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            overlay = home / ".config/ryoku/user_edits/starship.toml"
+            overlay.parent.mkdir(parents=True)
+            overlay.write_bytes((ROOT / "dotfiles/.config/starship.toml").read_bytes())
+            active = home / ".config/starship.toml"
+            active.write_text('palette = "mythos"\n')
+            script = (
+                f"source {ROOT}/dotfiles/.config/vixygrey/setup.zsh; "
+                'print -r -- "${STARSHIP_CONFIG:-$HOME/.config/starship.toml}"'
+            )
+            for present, user_config, expected in [
+                (True, None, "dracula_sakura"),
+                (True, str(active), "mythos"),
+                (False, None, "mythos"),
+            ]:
+                with self.subTest(present=present, user_config=user_config):
+                    if not present:
+                        overlay.unlink()
+                    environment = {"HOME": temporary, "PATH": "/usr/bin:/bin"}
+                    if user_config is not None:
+                        environment["STARSHIP_CONFIG"] = user_config
+                    result = subprocess.run(
+                        [shutil.which("zsh"), "-fc", script],
+                        env=environment,
+                        text=True,
+                        capture_output=True,
+                        check=False,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    chosen = Path(result.stdout.strip())
+                    self.assertEqual(tomllib.loads(chosen.read_text())["palette"], expected)
 
     def test_existing_flatpak_install_is_detected_without_running_mutating_cli(self):
         with tempfile.TemporaryDirectory() as temporary:

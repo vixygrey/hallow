@@ -15,6 +15,9 @@ export npm_config_prefix="${npm_config_prefix:-$HOME/.local/share/vixygrey/npm}"
 export UV_TOOL_BIN_DIR="${UV_TOOL_BIN_DIR:-$HOME/.local/bin}"
 
 export BAT_THEME="${BAT_THEME:-Dracula-Sakura}"
+if [[ -z "${STARSHIP_CONFIG+x}" && -r "$HOME/.config/ryoku/user_edits/starship.toml" ]]; then
+  export STARSHIP_CONFIG="$HOME/.config/ryoku/user_edits/starship.toml"
+fi
 if command -v helix >/dev/null 2>&1 && command -v hx >/dev/null 2>&1; then
   export EDITOR="${EDITOR:-hx}"
 else
@@ -62,4 +65,8 @@ if [[ -o interactive && -t 0 && -t 1 ]]; then
   fi
   [[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] &&
     source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+  if [[ -z "${AI_AGENT:-}" && -r "$HOME/.config/ryoku/user_edits/fastfetch/config.jsonc" ]] &&
+    command -v fastfetch >/dev/null 2>&1; then
+    fastfetch --config "$HOME/.config/ryoku/user_edits/fastfetch/config.jsonc"
+  fi
 fi
