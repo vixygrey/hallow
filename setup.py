@@ -15,6 +15,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import socket
 import sys
 import tempfile
 
@@ -41,6 +42,91 @@ WALLPAPER_ID = "dracula-sakura-wallpaper"
 PROFILE_PATH = ROOT / "profiles.json"
 DIFF_FILE_LIMIT = 64 * 1024
 DIFF_OUTPUT_LIMIT = 256 * 1024
+
+RYOKU_THEME_NAME = "Dracula-Sakura"
+RYOKU_THEME_PATH = f".local/share/ryoku/themes/{RYOKU_THEME_NAME}"
+
+
+def ryoku_theme_roles() -> dict[str, str]:
+    palette = json.loads((ROOT / "theme/palette.json").read_text())
+    if palette["name"] != RYOKU_THEME_NAME:
+        raise SafetyError("Unexpected Ryoku palette name")
+    colors = palette["colors"]
+    roles = {
+        "primary": colors["lilac"],
+        "primaryText": colors["bg"],
+        "surface": colors["panel"],
+        "surfaceText": colors["fg"],
+        "surfaceVariant": colors["panel_soft"],
+        "surfaceContainer": colors["current"],
+        "background": colors["bg"],
+        "outline": colors["selection"],
+        "tertiary": colors["rose"],
+    }
+    if any(not re.fullmatch(r"#[0-9a-fA-F]{6}", color) for color in roles.values()):
+        raise SafetyError("Invalid Ryoku palette color")
+    return roles
+
+
+def ryogami_call(method: str, params: dict) -> dict:
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    if not runtime:
+        raise SafetyError("Fixed Ryoku theme requires an active desktop session (XDG_RUNTIME_DIR)")
+    with socket.socket(socket.AF_UNIX) as connection:
+        connection.settimeout(15)
+        connection.connect(str(Path(runtime) / "ryogami.sock"))
+        request = {"id": 1, "method": method, "params": params}
+        connection.sendall(json.dumps(request).encode() + b"\n")
+        with connection.makefile("rb") as stream:
+            response = stream.readline(65537)
+    if not response or len(response) > 65536 or not response.endswith(b"\n"):
+        raise SafetyError(f"Invalid Ryogami reply to {method}")
+    result = json.loads(response)
+    if result.get("id") != 1:
+        raise SafetyError(f"Mismatched Ryogami reply to {method}")
+    if result.get("error"):
+        raise SafetyError(f"Ryogami {method}: {result['error'].get('message', result['error'])}")
+    if not isinstance(result.get("result"), dict):
+        raise SafetyError(f"Invalid Ryogami result for {method}")
+    return result["result"]
+
+
+def ryoku_theme_matches(path: Path, roles: dict[str, str]) -> bool:
+    try:
+        meta = json.loads(Files.read_bounded(path / "meta.json", 4096))
+        scheme = json.loads(Files.read_bounded(path / "scheme.json", 16384))
+    except (OSError, SafetyError, ValueError):
+        return False
+    if meta != {"label": RYOKU_THEME_NAME, "provider": "designer"}:
+        return False
+
+    def mix(a: str, b: str, ratio: float) -> str:
+        left = bytes.fromhex(a[1:])
+        right = bytes.fromhex(b[1:])
+        return "#" + "".join(f"{int(x + (y - x) * ratio):02x}" for x, y in zip(left, right))
+
+    def ink(color: str) -> str:
+        red, green, blue = bytes.fromhex(color[1:])
+        return "#000000" if (0.299 * red + 0.587 * green + 0.114 * blue) / 255 > 0.5 else "#ffffff"
+
+    expected = {
+        "mPrimary": roles["primary"],
+        "mOnPrimary": roles["primaryText"],
+        "mSecondary": roles["tertiary"],
+        "mOnSecondary": ink(roles["tertiary"]),
+        "mTertiary": roles["tertiary"],
+        "mOnTertiary": ink(roles["tertiary"]),
+        "mSurface": roles["surface"],
+        "mOnSurface": roles["surfaceText"],
+        "mSurfaceVariant": roles["surfaceVariant"],
+        "mOnSurfaceVariant": mix(roles["surfaceText"], roles["surface"], 0.25),
+        "mOutline": roles["outline"],
+        "mShadow": "#000000",
+    }
+    return scheme == {
+        "dark": {**expected, "mError": "#ffb4ab", "mOnError": "#690005"},
+        "light": {**expected, "mError": "#ba1a1a", "mOnError": "#ffffff"},
+    }
 
 
 # Top-level ~/.config entries Ryoku's own package ships a base config for
@@ -259,7 +345,7 @@ def suggest(unknown: set[str], candidates: dict[str, str]) -> str:
     return "; ".join(hints)
 
 
-PLAN_SCHEMA_VERSION = 3
+PLAN_SCHEMA_VERSION = 4
 
 
 def catalog_digest() -> str:
@@ -275,6 +361,7 @@ def intent(args) -> dict:
     return {
         "apps_only": args.apps_only,
         "desktop": args.desktop,
+        "fixed_theme": args.fixed_theme,
         "only": sorted(set(args.only)),
         "profiles": sorted(set(args.profile)),
         "replace": sorted({str(relative_path(value)) for value in args.replace}),
@@ -395,6 +482,7 @@ def load_plan(path: str) -> dict:
     value = document["intent"]
     fields = {
         "apps_only",
+        "fixed_theme",
         "desktop",
         "only",
         "profiles",
@@ -414,7 +502,7 @@ def load_plan(path: str) -> dict:
     for name in fields:
         expected = (
             isinstance(value[name], bool)
-            if name in {"apps_only", "desktop", "theme_only"}
+            if name in {"apps_only", "desktop", "fixed_theme", "theme_only"}
             else isinstance(value[name], list)
             and value[name] == sorted(set(value[name]))
             and all(isinstance(item, str) for item in value[name])
@@ -1024,6 +1112,78 @@ class Setup:
                 )
             else:
                 self.steps.append(("desktop", str(self.wallpaper_path(wallpaper))))
+        if self.args.fixed_theme:
+            self.plan_fixed_theme()
+
+    def plan_fixed_theme(self):
+        if not self.executable("ryoku-shell"):
+            self.blocks.append("--fixed-theme requires the Ryoku shell")
+            return
+        try:
+            path = self.files.target(RYOKU_THEME_PATH)
+            roles = ryoku_theme_roles()
+            if path.exists() and (not path.is_dir() or not ryoku_theme_matches(path, roles)):
+                self.blocks.append(
+                    f"{RYOKU_THEME_PATH} already exists with different content; "
+                    "preserving the existing palette"
+                )
+                return
+            settings = self.files.target(".config/ryoku/ryogami.json")
+            try:
+                settings_doc = json.loads(Files.read_bounded(settings, 65536))
+                theme = settings_doc.get("theme", {}) if isinstance(settings_doc, dict) else {}
+            except (OSError, ValueError):
+                theme = {}
+            if not isinstance(theme, dict):
+                theme = {}
+            if (
+                path.is_dir()
+                and theme.get("policy") == "fixed"
+                and theme.get("staticTheme") == RYOKU_THEME_NAME
+            ):
+                print(f"{paint('INSTALLED')} Ryoku fixed palette {RYOKU_THEME_NAME}")
+                return
+            if self.args.apply:
+                runtime = os.environ.get("XDG_RUNTIME_DIR")
+                if not runtime or not (Path(runtime) / "ryogami.sock").is_socket():
+                    self.blocks.append("--fixed-theme requires an active Ryogami daemon")
+                    return
+            self.steps.append(("fixed-theme", {"name": RYOKU_THEME_NAME, "roles": roles}))
+        except SafetyError as error:
+            self.blocks.append(f"--fixed-theme: {error}")
+
+    def apply_fixed_theme(self):
+        roles = ryoku_theme_roles()
+        path = self.files.target(RYOKU_THEME_PATH)
+        created = not path.exists()
+        if path.exists():
+            if not path.is_dir() or not ryoku_theme_matches(path, roles):
+                raise SafetyError(f"Ryoku palette changed during apply: {path}")
+        else:
+            saved = ryogami_call(
+                "theme.designer.save",
+                {"name": RYOKU_THEME_NAME, "dark": roles, "light": roles},
+            )
+            if saved.get("id") != RYOKU_THEME_NAME or not ryoku_theme_matches(path, roles):
+                raise SafetyError("Ryogami did not save the requested fixed palette")
+        current = ryogami_call("settings.get", {"keys": ["theme.policy", "theme.staticTheme"]}).get(
+            "values", {}
+        )
+        if (
+            created
+            or current.get("theme.policy") != "fixed"
+            or current.get("theme.staticTheme") != RYOKU_THEME_NAME
+        ):
+            ryogami_call(
+                "settings.set",
+                {
+                    "values": {
+                        "theme.policy": "fixed",
+                        "theme.staticTheme": RYOKU_THEME_NAME,
+                    }
+                },
+            )
+        print(f"{paint('CONFIRMED')} Ryoku fixed palette {RYOKU_THEME_NAME}")
 
     def diff(self, requested: list[str]) -> None:
         names = list(dict.fromkeys(safe_diff_name(name) for name in requested))
@@ -1241,6 +1401,8 @@ class Setup:
                         self.preserved.append(name)
                 elif kind == "desktop":
                     self.command(["ryogami", "wallpaper", "set", "--screen", "*", payload])
+                elif kind == "fixed-theme":
+                    self.apply_fixed_theme()
                 elif kind == "bat-cache":
                     self.command(["bat", "cache", "--build"])
                 elif kind == "git-delta-config":
@@ -1384,10 +1546,16 @@ def main(argv=None) -> int:
         metavar="RELATIVE_PATH",
         help="Back up and replace exactly this conflicting home file; never symlinks",
     )
-    parser.add_argument(
+    desktop_group = parser.add_mutually_exclusive_group()
+    desktop_group.add_argument(
         "--desktop",
         action="store_true",
         help="Set the Dracula-Sakura wallpaper via ryogami; Ryoku's matugen derives the live palette from it",
+    )
+    desktop_group.add_argument(
+        "--fixed-theme",
+        action="store_true",
+        help="Save and select the fixed Dracula-Sakura palette through Ryogami",
     )
     parser.add_argument(
         "--completion",
@@ -1406,6 +1574,7 @@ def main(argv=None) -> int:
             args.list,
             args.validate_catalog,
             args.desktop,
+            args.fixed_theme,
             args.replace,
             args.completion,
         )
@@ -1432,6 +1601,7 @@ def main(argv=None) -> int:
                 args.theme_only,
                 args.replace,
                 args.desktop,
+                args.fixed_theme,
                 args.completion,
             )
         ):
@@ -1454,6 +1624,7 @@ def main(argv=None) -> int:
             args.theme_only,
             args.replace,
             args.desktop,
+            args.fixed_theme,
             args.completion,
         )
     ):
@@ -1467,6 +1638,7 @@ def main(argv=None) -> int:
             args.plan_out,
             args.replace,
             args.desktop,
+            args.fixed_theme,
             args.completion,
         )
     ):
@@ -1488,6 +1660,7 @@ def main(argv=None) -> int:
             args.theme_only,
             args.replace,
             args.desktop,
+            args.fixed_theme,
             args.completion,
         )
     ):
@@ -1504,8 +1677,8 @@ def main(argv=None) -> int:
         parser.error("--only requires at least one application")
     if args.profile and not tokens(args.profile):
         parser.error("--profile requires at least one profile")
-    if args.desktop and args.apps_only:
-        parser.error("--desktop cannot be used with --apps-only")
+    if (args.desktop or args.fixed_theme) and args.apps_only:
+        parser.error("--desktop and --fixed-theme cannot be used with --apps-only")
     if args.theme_only and (args.only or args.profile or args.skip or args.trust):
         parser.error("Application selection flags cannot be used with --theme-only")
     entries = catalog()
