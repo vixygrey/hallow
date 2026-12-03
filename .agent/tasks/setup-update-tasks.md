@@ -26,15 +26,18 @@ Route decision: keep Bitwarden on Flatpak for now; do not include a pacman migra
 
 - [x] Remove Libation from the catalog and `desktop` profile, uninstall it from this machine along with its unused .NET runtime and host, and clear the package's AUR build cache. Preserve any personal audiobook libraries, accounts, or configuration.
 - [x] Target validation: the [Calibre](https://calibre-ebook.com/) official `extra` pacman `calibre` entry and `desktop` profile membership are installed; its GUI launched in a disposable profile. Do not create/import a library, configure devices/accounts, or modify books automatically.
+- [x] Make new managed Zsh sessions use the Dracula-Sakura Starship overlay even when Ryoku's active default Starship config differs. Preserve an explicitly supplied `STARSHIP_CONFIG` and use Starship's default when the overlay is missing.
+- [x] Run Fastfetch at interactive Zsh terminal startup with the Dracula-Sakura override instead of the active Ryoku default config. Skip agent and non-terminal sessions; do not change accounts or other Fastfetch configuration.
 
 For each change above: keep default preview read-only, update relevant tests/docs, validate the catalog, preview the affected selection, and run `./scripts/verify` before implementation is considered complete.
 
 ## Verification evidence
 
 - `./setup.sh --validate-catalog`: valid, 115 entries after removing Libation.
-- `./scripts/verify`: passed, including 89 isolated tests, formatting, palette validation, shell checks, and no-write previews.
+- `./scripts/verify`: passed, including 90 isolated tests, formatting, palette validation, shell checks, and no-write previews.
 - Before target installation, isolated `Setup.apply()` runs installed pinned Prettier via pnpm and Eilmeldung via its SHA-256-pinned archive in temporary homes; their commands returned `3.9.10` and `eilmeldung 1.10.1`, respectively.
 - On this x86_64 CachyOS machine, reviewed legacy AUR packages (`d2-bin`, oxker, Fresh, Herdr, chamber, dnsglobe), the Ghostwriter and DBeaver Flatpaks, and superseded Flameshot and LibreOffice Flatpaks were uninstalled without deleting personal app data. `stu` was not installed. The two old LibreOffice Flatpak CLI wrappers were removed after confirming their exact contents; Bitwarden remains a Flatpak.
 - Official pacman packages for `hf`, pass, d2, Flameshot, LibreOffice, Helix, and Calibre were installed. `Setup.apply()` deployed the Helix `hx` wrapper, pinned Prettier, and Eilmeldung. The managed shell file was replaced with an explicit backed-up `--replace`; a shell launch resolved `EDITOR`/`VISUAL` to `hx` and found Prettier on `PATH`.
 - The current `desktop` profile omits Libation, and a Calibre-only preview reports no actions or blockers. The other nine updated catalog selections remain installed. Installed CLI version checks passed; Calibre's GUI launched with an isolated temporary profile. Eilmeldung's aarch64 release remains untested on an aarch64 target.
 - Libation was initially built from a reviewed SHA-256-checked AUR recipe and smoke-launched with a disposable profile, then removed on request. `pacman -Rs` removed `libation`, `dotnet-runtime-10.0`, and `dotnet-host`; its AUR build cache was cleared. No personal app data was deleted.
+- On this machine, a new interactive Zsh session selected the Dracula-Sakura `user_edits/starship.toml`, rendered its prompt, and printed Fastfetch using the themed `user_edits/fastfetch/config.jsonc`; the active Ryoku defaults remained untouched. An explicit `STARSHIP_CONFIG` was respected, and an `AI_AGENT` session displayed no Fastfetch banner. `--theme-only --replace .config/vixygrey/setup.zsh --apply` backed up and replaced the managed shell file after a read-only diff.
