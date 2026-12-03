@@ -119,7 +119,7 @@ mkcert, pnpm, d2, and the existing Mike Farah yq entry. `terminal` adds VisiData
 atuin, glow, procs, duf, Harlequin, aerc, ncdu, lnav, jless, bandwhich, and Eilmeldung;
 `cloud` adds aws-vault, kubectl, Helm, k9s, and OpenTofu; `ai` adds llmfit and the
 Hugging Face `hf` CLI; `security` includes `pass`; `desktop` adds Syncthing, Thunderbird,
-Satty, Calibre, and Libation alongside Obsidian and Bitwarden (still a Flatpak).
+Satty and Calibre alongside Obsidian and Bitwarden (still a Flatpak).
 Most use Arch's official `extra` repo; AUR packages and pinned vendor archives are
 flagged `third_party` and need per-ID approval. Both catalog files participate in the
 default full selection; `extended` does not mean opt-in. Preview a narrow group without
@@ -201,8 +201,8 @@ tier; use profiles, `--only`, and `--skip` to choose applications.
 Third-party AUR packages, vendor artifacts, and catalog-marked Flatpaks need explicit source approval. Approval is per application and per invocation:
 
 ```sh
-./setup.sh --apps-only --only eilmeldung,libation --trust eilmeldung,libation
-./setup.sh --apps-only --only eilmeldung,libation --trust eilmeldung,libation --apply
+./setup.sh --apps-only --only eilmeldung --trust eilmeldung
+./setup.sh --apps-only --only eilmeldung --trust eilmeldung --apply
 ```
 
 For the full catalog, omit `--only` and approve each reported third-party ID with `--trust`. Flags accept comma-separated IDs and can be repeated. There is no implicit trust-all or ignore-errors mode. **Any blocker prevents installation from starting.** Use `--skip` only for applications you intentionally exclude:
@@ -410,7 +410,6 @@ search, the AUR, and upstream Linux documentation.
 - **Helix:** launch `hx` after selecting `helix` from `base` or with `--only helix`; its managed wrapper executes pacman's `/usr/bin/helix` and preserves existing command conflicts. Managed Zsh uses it for unset `EDITOR`/`VISUAL` only when available; explicit values are respected. Language servers and clipboard tools are optional external integrations; no editor config or integrations are silently installed.
 - **pass:** official `extra` package `pass` in `security` installs only the CLI. Before use, manually create or select a GPG key and initialize your password store (`pass init <GPG-key-ID>`); setup does not initialize keys or stores, import secrets, set up sync, or configure the clipboard. Preview with `./setup.sh --apps-only --only pass` before explicit apply.
 - **Eilmeldung:** pinned upstream Linux release archive for the terminal RSS reader; preview with `./setup.sh --apps-only --only eilmeldung --trust eilmeldung` before explicit apply. On first launch configure feeds yourself; setup does not import feeds, configure accounts or providers, or touch an existing RSS database. Confirm binary/runtime compatibility on the target.
-- **Libation:** AUR `libation` via yay, requiring per-run `--trust libation`. On first launch choose your audiobook library and sign in manually if desired; Audible credentials, book downloads/decryption, and existing library data are untouched by setup. If its embedded sign-in browser cannot open, review the optional browser runtime dependencies for the installed package on the target rather than assuming setup configures them. Verify launch on the target.
 - **Calibre:** official Arch/CachyOS `extra` package `calibre`; launch it on the target and choose/create or import an ebook library manually. Setup does not configure devices or accounts or modify existing books.
 - **Flameshot / LibreOffice:** official Arch/CachyOS `extra` packages `flameshot` and `libreoffice-fresh` (catalog ID `libreoffice`, command alias `soffice`) via pacman. A prior Flameshot or LibreOffice Flatpak is not interpreted as an installed pacman package or silently removed. If this setup previously deployed `~/.local/bin/soffice` or `~/.local/bin/libreoffice` Flatpak CLI wrappers, review those user-owned paths and remove unwanted wrappers yourself so they do not shadow pacman's binaries. Keep existing documents and user data.
 

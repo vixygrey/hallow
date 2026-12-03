@@ -409,15 +409,6 @@
     "third_party": false
   },
   {
-    "id": "libation",
-    "name": "Libation",
-    "method": "aur",
-    "package": "libation",
-    "source": "https://getlibation.com/",
-    "notes": "AUR package for Audible audiobook library management. Explicit source approval required; account sign-in, downloads, decryption, and output library selection remain manual. Embedded login may require an optional browser runtime.",
-    "third_party": true
-  },
-  {
     "id": "calibre",
     "name": "Calibre",
     "method": "pacman",

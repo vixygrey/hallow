@@ -177,7 +177,7 @@ are optional integrations. Preview any additional selection before approving an 
 
 ```sh
 ./setup.sh --apps-only --only pass,calibre,flameshot,libreoffice,prettier --trust prettier
-./setup.sh --apps-only --only eilmeldung,libation --trust eilmeldung,libation
+./setup.sh --apps-only --only eilmeldung --trust eilmeldung
 ```
 
 `pass` installs only its CLI; manually create or choose a GPG key and initialize your
@@ -189,11 +189,9 @@ selection plans the pacman pnpm prerequisite if missing. This workstation CLI is
 from the repository's `npm ci` developer dependency.
 
 After installing Eilmeldung, configure feeds yourself on first run; the setup does not
-import feeds or touch an existing RSS database. After installing Libation from the AUR,
-choose a library and sign in to Audible manually if desired; check optional embedded-browser
-runtime dependencies if its sign-in browser fails to launch. Start Calibre and choose
-an ebook library manually; no books are imported by setup. Check launch/runtime compatibility
-for these apps on the target, not during a preview. Existing installed apps and personal
+import feeds or touch an existing RSS database. Start Calibre and choose an ebook library
+manually; no books are imported by setup. Check launch/runtime compatibility for these
+apps on the target, not during a preview. Existing installed apps and personal
 data are never uninstalled automatically. If you previously installed the Flatpak editions
 of Flameshot or LibreOffice, review them manually; LibreOffice now comes from pacman
 `libreoffice-fresh`, and any old user-owned `~/.local/bin/soffice` or
