@@ -519,15 +519,6 @@
     "third_party": false
   },
   {
-    "id": "llmfit",
-    "name": "llmfit",
-    "method": "pacman",
-    "package": "llmfit",
-    "source": "https://github.com/AlexsJones/llmfit",
-    "notes": "Hardware-aware LLM recommendations; Arch extra repo. GPU detection depends on host drivers and probes; setup does not download models or start services.",
-    "third_party": false
-  },
-  {
     "id": "hf",
     "name": "Hugging Face CLI",
     "method": "pacman",
