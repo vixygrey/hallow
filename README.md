@@ -29,7 +29,7 @@ The catalog explicitly lists the selected applications and their installation so
 - Run `./setup.sh` as your normal user, **never prefixed with `sudo` yourself**. `--apply` shells out to `sudo pacman`/`yay` for individual package installs when a selected entry needs one, prompting for your password per normal Arch convention; the script itself always refuses to run as root (`geteuid() == 0` is rejected outright), so there is no way to make the whole run privileged.
 - Complete Ryoku's normal installation first (the CachyOS edition, with Hyprland, niri, or Wayfire). Python 3.11+, `pacman`, and `yay` ship with every Ryoku CachyOS install; `flatpak` also ships by default. This repository does not bootstrap any of them with downloaded shell scripts.
 - The catalog includes architecture-specific x86_64 and aarch64 vendor artifacts for pinned archive entries. Preview uses the current machine's architecture. Ryoku 1.0 itself ships `x86_64` only; `--apply` is refused on any other architecture.
-- The standard `~/.config` and `~/.local/share` locations are supported. A genuinely different XDG location is blocked rather than written incorrectly. Config paths Ryoku's own package ships a base file for (Kitty, Fastfetch, Yazi, Starship) deploy under `~/.config/ryoku/user_edits/...`, the documented override overlay `ryoku materialize`/`ryoku update` never clobbers or prunes; everything else deploys to its literal home-relative path.
+- The standard `~/.config` and `~/.local/share` locations are supported. A genuinely different XDG location is blocked rather than written incorrectly. Kitty and Yazi forks deploy under `~/.config/ryoku/user_edits/...`; managed Zsh loads its Starship and Fastfetch configs directly from `~/.config/vixygrey/`, outside Ryoku's overlay and active configs. Everything else deploys to its literal home-relative path.
 - Review the catalog and the plan before applying. The setup is not an OS installer or a replacement for system backups.
 
 Before the first apply on any machine, complete the [machine commissioning runbook](docs/machine-commissioning.md). It keeps storage, encryption, backup, power, and optional capability decisions per-machine without changing installer defaults.
@@ -229,12 +229,12 @@ For the full catalog, omit `--only` and approve each reported third-party ID wit
 
 Appearance files use the local Mac palette, with Linux-specific adaptations.
 
-- Kitty, Fastfetch, Yazi, and Starship deploy under Ryoku's `~/.config/ryoku/user_edits/...`
-  override overlay, since Ryoku's own package ships a base config at those paths and
-  `ryoku materialize`/`ryoku update` would otherwise clobber a direct write on the next update.
-  Ryoku's wallpaper mode can recolor Kitty and the default Starship config. Managed Zsh uses the
-  preserved `user_edits/starship.toml` directly when it exists and `STARSHIP_CONFIG` is unset, so
-  its prompt keeps Dracula-Sakura even if Ryoku's active `~/.config/starship.toml` differs.
+- Kitty and Yazi deploy under Ryoku's `~/.config/ryoku/user_edits/...` override
+  overlay. Starship and Fastfetch instead deploy under `~/.config/vixygrey/`: Ryoku
+  doctor removes their overlay forks when they override live user configs, as it
+  does on update. Managed Zsh selects the private Starship config when
+  `STARSHIP_CONFIG` is unset, and runs Fastfetch with its private config in
+  interactive terminals. Ryoku's active configs remain untouched.
 - `--fixed-theme` uses Ryogami's Theme Designer API to create a named `Dracula-Sakura` palette
   under `~/.local/share/ryoku/themes/`, then selects it as Ryoku's fixed theme. It requires a
   running Ryogami daemon for apply, but preview does not modify settings or contact the daemon.
@@ -267,7 +267,7 @@ Inspect an exact managed configuration path before deciding whether to replace i
 
 ```sh
 ./setup.sh --theme-only --diff .config/ryoku/user_edits/kitty/kitty.conf
-./setup.sh --theme-only --diff .zshrc --diff .config/ryoku/user_edits/starship.toml
+./setup.sh --theme-only --diff .zshrc --diff .config/vixygrey/starship.toml
 ```
 
 `--diff` is a dedicated read-only comparison mode. It supports selected managed dotfiles and
@@ -312,7 +312,7 @@ If preserving an existing `.zshrc`, add this line yourself after reviewing the f
 source "$HOME/.config/vixygrey/setup.zsh"
 ```
 
-Start Zsh to use it. The setup does not call `chsh`. In an interactive terminal, managed Zsh initializes Starship with the readable Dracula-Sakura override instead of Ryoku's active default config, unless you have already set `STARSHIP_CONFIG`; without the override, Starship retains its usual config. The same terminal session runs Fastfetch with the Dracula-Sakura override on startup when Fastfetch and that file are available; it skips the banner for `AI_AGENT` sessions and non-terminal shells. Shell integration also includes stable user tool paths, direnv, mise, Zsh plugins, and Granted's interactive `assume` alias. Existing direnv/mise trust checks remain in force; nothing authorizes project scripts automatically.
+Start Zsh to use it. The setup does not call `chsh`. In an interactive terminal, managed Zsh initializes Starship with the readable Dracula-Sakura config at `~/.config/vixygrey/starship.toml` instead of Ryoku's active default config, unless you have already set `STARSHIP_CONFIG`; without the private config, Starship retains its usual config. The same terminal session runs Fastfetch with `~/.config/vixygrey/fastfetch/config.jsonc` when Fastfetch and that file are available; it skips the banner for `AI_AGENT` sessions and non-terminal shells. Shell integration also includes stable user tool paths, direnv, mise, Zsh plugins, and Granted's interactive `assume` alias. Existing direnv/mise trust checks remain in force; nothing authorizes project scripts automatically. On machines that previously used Ryoku overlay forks for Starship/Fastfetch, preview `./setup.sh --theme-only` and review `--diff .config/vixygrey/setup.zsh` before applying `--replace .config/vixygrey/setup.zsh --apply`; the old overlay backups can be left alone.
 
 Separately, `./setup.sh --completion {bash,zsh}` prints a completion script for `setup.sh`'s own
 flags, catalog IDs, and profile names, read live from the current catalog. It is a plain stdout

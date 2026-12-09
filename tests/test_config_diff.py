@@ -108,6 +108,26 @@ class ConfigDiff(unittest.TestCase):
         self.assertIn("MISSING (new) " + KITTY, result.stdout)
         self.assertFalse(original.exists())
 
+    def test_theme_preview_keeps_ryoku_active_configs_and_restores_private_copies(self):
+        active_starship = self.current(".config/starship.toml", b"palette = 'mythos'\n")
+        active_fastfetch = self.current(".config/fastfetch/config.jsonc", b'{"modules":[]}\n')
+        overlay_backup = self.current(
+            ".config/fastfetch/config.jsonc.overlay.bak", b"former overlay"
+        )
+        before = self.home_snapshot()
+        result = self.cli("--theme-only", "--format", "json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        plan = json.loads(result.stdout)
+        planned = {action["path"] for action in plan["actions"] if action["kind"] == "file"}
+        self.assertIn(".config/vixygrey/starship.toml", planned)
+        self.assertIn(".config/vixygrey/fastfetch/config.jsonc", planned)
+        self.assertNotIn(".config/ryoku/user_edits/starship.toml", planned)
+        self.assertNotIn(".config/ryoku/user_edits/fastfetch/config.jsonc", planned)
+        self.assertEqual(active_starship.read_bytes(), b"palette = 'mythos'\n")
+        self.assertEqual(active_fastfetch.read_bytes(), b'{"modules":[]}\n')
+        self.assertEqual(overlay_backup.read_bytes(), b"former overlay")
+        self.assertEqual(self.home_snapshot(), before)
+
     def test_diff_preserves_missing_final_newline_boundary(self):
         self.current(KITTY, b"private local setting")
         result = self.cli("--theme-only", "--diff", KITTY)
