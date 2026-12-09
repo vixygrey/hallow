@@ -117,8 +117,8 @@ To preview OMP and Posting without deploying the rest of the theme:
 The `developer` profile also includes gitlogue, Lazygit, grex, Kondo, Worktrunk, Rust, xh,
 mkcert, pnpm, d2, and the existing Mike Farah yq entry. `terminal` adds VisiData, croc,
 atuin, glow, procs, duf, Harlequin, aerc, ncdu, lnav, jless, bandwhich, and Eilmeldung;
-`cloud` adds aws-vault, kubectl, Helm, k9s, and OpenTofu; `ai` adds llmfit and the
-Hugging Face `hf` CLI; `security` includes `pass`; `desktop` adds Syncthing, Thunderbird,
+`cloud` adds aws-vault, kubectl, Helm, k9s, and OpenTofu; `ai` adds the Hugging Face
+`hf` CLI; `security` includes `pass`; `desktop` adds Syncthing, Thunderbird,
 Satty and Calibre alongside Obsidian and Bitwarden (still a Flatpak).
 Most use Arch's official `extra` repo; AUR packages and pinned vendor archives are
 flagged `third_party` and need per-ID approval. Both catalog files participate in the
@@ -127,7 +127,7 @@ deploying configuration:
 
 ```sh
 ./setup.sh --apps-only \
-  --only gitlogue,visidata,eilmeldung,llmfit,croc,grex,kondo,worktrunk,rust,xh,mkcert,pnpm,yq,d2,atuin,glow,aws-vault \
+  --only gitlogue,visidata,eilmeldung,croc,grex,kondo,worktrunk,rust,xh,mkcert,pnpm,yq,d2,atuin,glow,aws-vault \
   --trust eilmeldung --format json
 ```
 
@@ -394,7 +394,6 @@ search, the AUR, and upstream Linux documentation.
 - **Network diagnostics / Caligula:** no uinput permissions, network capabilities, or disk writes are enabled by setup. Privileged runtime actions remain explicit user decisions.
 - **gitlogue:** replays local Git history and requires Git plus a repository with commits. Setup does not set its theme or start watch mode.
 - **VisiData:** Arch's official package manages the Python environment and supplies `vd` and `visidata`. Optional formats such as XLSX and Parquet need dependencies in that environment; setup does not add them or promise every upstream format.
-- **llmfit:** recommends models from detected hardware; GPU detection depends on host drivers and probes. Recommendations do not prove Vulkan llama.cpp compatibility. Setup does not download models, configure providers, or start services.
 - **croc:** encrypted transfers can use public relays. Protect transfer codes and use trusted endpoints. Setup does not configure a relay, open firewall ports, or start transfers.
 - **grex:** generates candidate regular expressions from examples. Review unintended matches and compatibility with the intended regex engine.
 - **Kondo:** installs only the `kondo` CLI. Cleanup deletes dependencies and build artifacts; upstream describes it as essentially `rm -rf` with a prompt. Back up projects and review targets. Setup never runs cleanup or installs `kondo-ui`.
