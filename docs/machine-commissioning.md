@@ -172,12 +172,13 @@ The `base` profile selects Helix as the primary terminal editor; Micro remains
 selectable separately. Arch's package exposes `/usr/bin/helix`, so setup adds a
 conflict-preserving `~/.local/bin/hx` wrapper for `hx` when Helix is selected.
 Managed Zsh sets `EDITOR`/`VISUAL` to `hx` only if Helix and the wrapper are available
-and you have not already set those variables. It loads the preserved Dracula-Sakura
-Starship config when `STARSHIP_CONFIG` is unset and runs Fastfetch with its themed
-config in new interactive terminals (not in `AI_AGENT` sessions). The active Ryoku
-Starship/Fastfetch configs can differ from these managed overrides. Language servers
-and clipboard tools are optional integrations. Preview any additional selection
-before approving an apply:
+and you have not already set those variables. It loads the Dracula-Sakura
+Starship config from `~/.config/vixygrey/starship.toml` when `STARSHIP_CONFIG`
+is unset and runs Fastfetch with `~/.config/vixygrey/fastfetch/config.jsonc`
+in new interactive terminals (not in `AI_AGENT` sessions). These private
+configs survive Ryoku doctor's overlay-fork cleanup without changing Ryoku's
+active Starship/Fastfetch files. Language servers and clipboard tools are
+optional integrations. Preview any additional selection before approving an apply:
 
 ```sh
 ./setup.sh --apps-only --only pass,calibre,flameshot,libreoffice,prettier --trust prettier

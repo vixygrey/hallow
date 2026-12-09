@@ -358,12 +358,12 @@ class CommandSafety(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(result.stdout.strip(), expected)
 
-    def test_managed_zsh_selects_the_overlay_palette_and_preserves_user_config(self):
+    def test_managed_zsh_selects_the_private_palette_and_preserves_user_config(self):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary)
-            overlay = home / ".config/ryoku/user_edits/starship.toml"
-            overlay.parent.mkdir(parents=True)
-            overlay.write_bytes((ROOT / "dotfiles/.config/starship.toml").read_bytes())
+            managed = home / ".config/vixygrey/starship.toml"
+            managed.parent.mkdir(parents=True)
+            managed.write_bytes((ROOT / "dotfiles/.config/starship.toml").read_bytes())
             active = home / ".config/starship.toml"
             active.write_text('palette = "mythos"\n')
             script = (
@@ -377,7 +377,7 @@ class CommandSafety(unittest.TestCase):
             ]:
                 with self.subTest(present=present, user_config=user_config):
                     if not present:
-                        overlay.unlink()
+                        managed.unlink()
                     environment = {"HOME": temporary, "PATH": "/usr/bin:/bin"}
                     if user_config is not None:
                         environment["STARSHIP_CONFIG"] = user_config
@@ -391,6 +391,53 @@ class CommandSafety(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     chosen = Path(result.stdout.strip())
                     self.assertEqual(tomllib.loads(chosen.read_text())["palette"], expected)
+
+    def test_fastfetch_uses_private_config_in_terminal_not_agent(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            config = home / ".config/vixygrey/fastfetch/config.jsonc"
+            config.parent.mkdir(parents=True)
+            config.write_bytes((ROOT / "dotfiles/.config/fastfetch/config.jsonc").read_bytes())
+            binary = home / "bin/fastfetch"
+            binary.parent.mkdir()
+            binary.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$FASTFETCH_LOG"\n')
+            binary.chmod(0o755)
+            log = home / "fastfetch.log"
+            environment = {
+                "HOME": temporary,
+                "PATH": str(binary.parent),
+                "FASTFETCH_LOG": str(log),
+            }
+            for agent in (False, True):
+                with self.subTest(agent=agent):
+                    master, slave = os.openpty()
+                    try:
+                        process = subprocess.Popen(
+                            [
+                                shutil.which("zsh"),
+                                "-fic",
+                                f"source {ROOT}/dotfiles/.config/vixygrey/setup.zsh",
+                            ],
+                            env=environment | ({"AI_AGENT": "1"} if agent else {}),
+                            stdin=slave,
+                            stdout=slave,
+                            stderr=subprocess.PIPE,
+                        )
+                        os.close(slave)
+                        slave = -1
+                        _, stderr = process.communicate(timeout=10)
+                        self.assertEqual(process.returncode, 0, stderr.decode())
+                        if agent:
+                            self.assertFalse(log.exists())
+                        else:
+                            self.assertEqual(
+                                log.read_text().splitlines(), ["--config", str(config)]
+                            )
+                            log.unlink()
+                    finally:
+                        os.close(master)
+                        if slave >= 0:
+                            os.close(slave)
 
     def test_existing_flatpak_install_is_detected_without_running_mutating_cli(self):
         with tempfile.TemporaryDirectory() as temporary:

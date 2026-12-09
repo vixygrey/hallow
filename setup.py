@@ -129,18 +129,21 @@ def ryoku_theme_matches(path: Path, roles: dict[str, str]) -> bool:
     }
 
 
-# Top-level ~/.config entries Ryoku's own package ships a base config for
-# (docs/structure.md's ryoku/apps/ listing). ryoku materialize/update re-lays
-# those from its own package on every update, so only its documented
-# ~/.config/ryoku/user_edits/... overlay survives; writing the literal path
-# directly would be silently reverted on the next `ryoku update`.
-RYOKU_OWNED_CONFIG = {"kitty", "fastfetch", "yazi", "starship.toml"}
+# Ryoku materializes its own Kitty and Yazi files on updates, so fork those
+# through its user_edits overlay. Ryoku doctor can remove Starship and Fastfetch
+# overlay forks that conflict with live user configs; managed Zsh loads our
+# copies directly from the separate vixygrey directory instead.
+RYOKU_OWNED_CONFIG = {"kitty", "yazi"}
+SHELL_CONFIG = {"fastfetch", "starship.toml"}
 
 
 def theme_destination(relative: str) -> str:
     parts = Path(relative).parts
-    if len(parts) >= 2 and parts[0] == ".config" and parts[1] in RYOKU_OWNED_CONFIG:
-        return str(Path(".config/ryoku/user_edits", *parts[1:]))
+    if len(parts) >= 2 and parts[0] == ".config":
+        if parts[1] in RYOKU_OWNED_CONFIG:
+            return str(Path(".config/ryoku/user_edits", *parts[1:]))
+        if parts[1] in SHELL_CONFIG:
+            return str(Path(".config/vixygrey", *parts[1:]))
     return relative
 
 
