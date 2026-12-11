@@ -20,20 +20,23 @@ class PnpmSetup(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.home = Path(temporary.name) / "home"
+        # macOS puts temp dirs under /var, a symlink to /private/var; resolve it so
+        # paths built here match the resolved paths shutil.which returns.
+        root = Path(temporary.name).resolve()
+        self.home = root / "home"
         self.home.mkdir()
-        self.bin = Path(temporary.name) / "bin"
+        self.bin = root / "bin"
         self.bin.mkdir()
         environment = patch.dict(
             os.environ, {"HOME": str(self.home), "PATH": str(self.bin)}, clear=True
         )
         environment.start()
         self.addCleanup(environment.stop)
-        self.packages = Path(temporary.name) / "pacman-packages"
+        self.packages = root / "pacman-packages"
         self.packages.write_text("")
-        self.calls = Path(temporary.name) / "calls"
+        self.calls = root / "calls"
         self.calls.write_text("")
-        self.pnpm_source = Path(temporary.name) / "pnpm-executable"
+        self.pnpm_source = root / "pnpm-executable"
         self.install_fake(
             "pacman",
             f"""import pathlib, sys
