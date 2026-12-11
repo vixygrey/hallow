@@ -1,4 +1,4 @@
-# 🌸 Hallow
+# 🌸🕯️ Hallow
 
 _Nothing enters uninvited._
 

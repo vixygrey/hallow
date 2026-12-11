@@ -24,8 +24,9 @@ nothing in uninvited. Tagline: _Nothing enters uninvited._
 - **Keep machine-facing text plain.** Status tokens (`INSTALLED`, `PLANNED`, `BLOCKED`,
   `UNCHANGED`, `PRESERVE`, …), JSON keys, exit codes, and `ERROR:` prefixes never change for the
   theme. Scripts and tests depend on them.
-- 🌸 appears where Hallow signs its name: repo description, README title, and the sealed-rite
-  message. Nowhere else.
+- 🌸🕯️ is Hallow's signature: 🌸 is the brand mark shared across every vixygrey repo, and 🕯️ is
+  Hallow's own icon (consecration and vigil). The pair appears where Hallow signs its name: the
+  repo description, the README title, and the sealed-rite message. Nowhere else.
 
 ## Vocabulary
 
