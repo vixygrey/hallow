@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import configparser
 import contextlib
 import difflib
 import fcntl
@@ -14,13 +15,14 @@ import re
 import shlex
 import shutil
 import subprocess
+import socket
 import sys
+import tempfile
 
 sys.dont_write_bytecode = True
 
 
 import archives
-from app_files import launchers
 from safe_files import Files, SafetyError, digest, paint, relative_path
 
 ROOT = Path(__file__).resolve().parent
@@ -29,6 +31,7 @@ METHODS = {
     "aur",
     "flatpak",
     "npm",
+    "pnpm",
     "uv",
     "archive",
     "font",
@@ -40,19 +43,107 @@ PROFILE_PATH = ROOT / "profiles.json"
 DIFF_FILE_LIMIT = 64 * 1024
 DIFF_OUTPUT_LIMIT = 256 * 1024
 
+RYOKU_THEME_NAME = "Dracula-Sakura"
+RYOKU_THEME_PATH = f".local/share/ryoku/themes/{RYOKU_THEME_NAME}"
 
-# Top-level ~/.config entries Ryoku's own package ships a base config for
-# (docs/structure.md's ryoku/apps/ listing). ryoku materialize/update re-lays
-# those from its own package on every update, so only its documented
-# ~/.config/ryoku/user_edits/... overlay survives; writing the literal path
-# directly would be silently reverted on the next `ryoku update`.
-RYOKU_OWNED_CONFIG = {"kitty", "fastfetch", "yazi", "starship.toml"}
+
+def ryoku_theme_roles() -> dict[str, str]:
+    palette = json.loads((ROOT / "theme/palette.json").read_text())
+    if palette["name"] != RYOKU_THEME_NAME:
+        raise SafetyError("Unexpected Ryoku palette name")
+    colors = palette["colors"]
+    roles = {
+        "primary": colors["lilac"],
+        "primaryText": colors["bg"],
+        "surface": colors["panel"],
+        "surfaceText": colors["fg"],
+        "surfaceVariant": colors["panel_soft"],
+        "surfaceContainer": colors["current"],
+        "background": colors["bg"],
+        "outline": colors["selection"],
+        "tertiary": colors["rose"],
+    }
+    if any(not re.fullmatch(r"#[0-9a-fA-F]{6}", color) for color in roles.values()):
+        raise SafetyError("Invalid Ryoku palette color")
+    return roles
+
+
+def ryogami_call(method: str, params: dict) -> dict:
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    if not runtime:
+        raise SafetyError("Fixed Ryoku theme requires an active desktop session (XDG_RUNTIME_DIR)")
+    with socket.socket(socket.AF_UNIX) as connection:
+        connection.settimeout(15)
+        connection.connect(str(Path(runtime) / "ryogami.sock"))
+        request = {"id": 1, "method": method, "params": params}
+        connection.sendall(json.dumps(request).encode() + b"\n")
+        with connection.makefile("rb") as stream:
+            response = stream.readline(65537)
+    if not response or len(response) > 65536 or not response.endswith(b"\n"):
+        raise SafetyError(f"Invalid Ryogami reply to {method}")
+    result = json.loads(response)
+    if result.get("id") != 1:
+        raise SafetyError(f"Mismatched Ryogami reply to {method}")
+    if result.get("error"):
+        raise SafetyError(f"Ryogami {method}: {result['error'].get('message', result['error'])}")
+    if not isinstance(result.get("result"), dict):
+        raise SafetyError(f"Invalid Ryogami result for {method}")
+    return result["result"]
+
+
+def ryoku_theme_matches(path: Path, roles: dict[str, str]) -> bool:
+    try:
+        meta = json.loads(Files.read_bounded(path / "meta.json", 4096))
+        scheme = json.loads(Files.read_bounded(path / "scheme.json", 16384))
+    except (OSError, SafetyError, ValueError):
+        return False
+    if meta != {"label": RYOKU_THEME_NAME, "provider": "designer"}:
+        return False
+
+    def mix(a: str, b: str, ratio: float) -> str:
+        left = bytes.fromhex(a[1:])
+        right = bytes.fromhex(b[1:])
+        return "#" + "".join(f"{int(x + (y - x) * ratio):02x}" for x, y in zip(left, right))
+
+    def ink(color: str) -> str:
+        red, green, blue = bytes.fromhex(color[1:])
+        return "#000000" if (0.299 * red + 0.587 * green + 0.114 * blue) / 255 > 0.5 else "#ffffff"
+
+    expected = {
+        "mPrimary": roles["primary"],
+        "mOnPrimary": roles["primaryText"],
+        "mSecondary": roles["tertiary"],
+        "mOnSecondary": ink(roles["tertiary"]),
+        "mTertiary": roles["tertiary"],
+        "mOnTertiary": ink(roles["tertiary"]),
+        "mSurface": roles["surface"],
+        "mOnSurface": roles["surfaceText"],
+        "mSurfaceVariant": roles["surfaceVariant"],
+        "mOnSurfaceVariant": mix(roles["surfaceText"], roles["surface"], 0.25),
+        "mOutline": roles["outline"],
+        "mShadow": "#000000",
+    }
+    return scheme == {
+        "dark": {**expected, "mError": "#ffb4ab", "mOnError": "#690005"},
+        "light": {**expected, "mError": "#ba1a1a", "mOnError": "#ffffff"},
+    }
+
+
+# Ryoku materializes its own Kitty and Yazi files on updates, so fork those
+# through its user_edits overlay. Ryoku doctor can remove Starship and Fastfetch
+# overlay forks that conflict with live user configs; managed Zsh loads our
+# copies directly from the separate vixygrey directory instead.
+RYOKU_OWNED_CONFIG = {"kitty", "yazi"}
+SHELL_CONFIG = {"fastfetch", "starship.toml"}
 
 
 def theme_destination(relative: str) -> str:
     parts = Path(relative).parts
-    if len(parts) >= 2 and parts[0] == ".config" and parts[1] in RYOKU_OWNED_CONFIG:
-        return str(Path(".config/ryoku/user_edits", *parts[1:]))
+    if len(parts) >= 2 and parts[0] == ".config":
+        if parts[1] in RYOKU_OWNED_CONFIG:
+            return str(Path(".config/ryoku/user_edits", *parts[1:]))
+        if parts[1] in SHELL_CONFIG:
+            return str(Path(".config/vixygrey", *parts[1:]))
     return relative
 
 
@@ -65,6 +156,11 @@ def dotfile_sources():
         if source.is_file():
             relative = str(source.relative_to(ROOT / "dotfiles"))
             yield theme_destination(relative), source
+
+
+def command_files(entry: dict):
+    if entry["id"] == "helix":
+        yield ".local/bin/hx", b'#!/bin/sh\nexec /usr/bin/helix "$@"\n', 0o755
 
 
 def diff_text(data: bytes, name: str) -> str:
@@ -152,7 +248,7 @@ def catalog() -> list[dict]:
         package = entry["package"]
         if not package or package.startswith("-") or any(c.isspace() for c in package):
             raise SafetyError(f"Invalid package: {identifier}")
-        if entry["method"] in {"npm", "uv", "archive", "font", "python-helper"}:
+        if entry["method"] in {"npm", "pnpm", "uv", "archive", "font", "python-helper"}:
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+_-]*", entry.get("version", "")):
                 raise SafetyError(f"An exact version is required: {identifier}")
         if entry["method"] in {"archive", "font"} or "artifacts" in entry:
@@ -184,7 +280,7 @@ def validate_catalog(entries: list[dict]) -> None:
     aliases = {}
     commands = {architecture: set() for architecture in ("x86_64", "aarch64")}
     required = {"id", "name", "method", "package", "source", "notes", "third_party"}
-    versioned = {"npm", "uv", "archive", "font", "python-helper"}
+    versioned = {"npm", "pnpm", "uv", "archive", "font", "python-helper"}
     for entry in entries:
         identifier = entry.get("id", "")
         missing = required - entry.keys()
@@ -252,7 +348,7 @@ def suggest(unknown: set[str], candidates: dict[str, str]) -> str:
     return "; ".join(hints)
 
 
-PLAN_SCHEMA_VERSION = 3
+PLAN_SCHEMA_VERSION = 4
 
 
 def catalog_digest() -> str:
@@ -268,6 +364,7 @@ def intent(args) -> dict:
     return {
         "apps_only": args.apps_only,
         "desktop": args.desktop,
+        "fixed_theme": args.fixed_theme,
         "only": sorted(set(args.only)),
         "profiles": sorted(set(args.profile)),
         "replace": sorted({str(relative_path(value)) for value in args.replace}),
@@ -388,6 +485,7 @@ def load_plan(path: str) -> dict:
     value = document["intent"]
     fields = {
         "apps_only",
+        "fixed_theme",
         "desktop",
         "only",
         "profiles",
@@ -407,7 +505,7 @@ def load_plan(path: str) -> dict:
     for name in fields:
         expected = (
             isinstance(value[name], bool)
-            if name in {"apps_only", "desktop", "theme_only"}
+            if name in {"apps_only", "desktop", "fixed_theme", "theme_only"}
             else isinstance(value[name], list)
             and value[name] == sorted(set(value[name]))
             and all(isinstance(item, str) for item in value[name])
@@ -430,10 +528,12 @@ class Setup:
         paths = [
             f"{home}/.local/bin",
             f"{home}/.local/share/vixygrey/npm/bin",
+            f"{home}/.local/share/vixygrey/pnpm/bin",
         ]
         self.env["PATH"] = os.pathsep.join(paths + [self.env.get("PATH", "")])
         self.env.update(
             UV_TOOL_BIN_DIR=f"{home}/.local/bin",
+            PNPM_HOME=f"{home}/.local/share/vixygrey/pnpm",
             npm_config_update_notifier="false",
         )
         self.steps: list[tuple[str, object]] = []
@@ -448,12 +548,16 @@ class Setup:
     def executable(self, name: str) -> str | None:
         return shutil.which(name, path=self.env["PATH"])
 
-    def run(self, argv: list[str], capture=False):
+    def run(self, argv: list[str], capture=False, env: dict[str, str] | None = None):
         executable = self.executable(argv[0])
         if not executable:
             raise SafetyError(f"Required executable is missing: {argv[0]}")
         return subprocess.run(
-            [executable, *argv[1:]], env=self.env, check=False, text=True, capture_output=capture
+            [executable, *argv[1:]],
+            env=self.env if env is None else env,
+            check=False,
+            text=True,
+            capture_output=capture,
         )
 
     def command(self, argv: list[str]):
@@ -505,6 +609,45 @@ class Setup:
         if not self.executable(name):
             self.dependency(formula)
 
+    def pnpm_version(self, package: str) -> str | None:
+        if not self.executable("pnpm"):
+            return None
+        if "pnpm" not in self.manager_packages:
+            result = self.run(["pnpm", "list", "--global", "--depth", "0", "--json"], capture=True)
+            if result.returncode:
+                raise SafetyError("Cannot inspect pnpm global installations")
+            try:
+                packages = json.loads(result.stdout)
+            except json.JSONDecodeError:
+                raise SafetyError("Cannot parse pnpm global installations") from None
+            if not isinstance(packages, list):
+                raise SafetyError("Unexpected pnpm global installation report")
+            self.manager_packages["pnpm"] = packages
+        for item in self.manager_packages["pnpm"]:
+            if isinstance(item, dict) and isinstance(item.get("dependencies"), dict):
+                found = item["dependencies"].get(package)
+                if isinstance(found, dict) and isinstance(found.get("version"), str):
+                    return found["version"]
+        return None
+
+    def flatpak_data(self) -> Path:
+        return Path(self.env.get("XDG_DATA_HOME") or self.files.home / ".local/share") / "flatpak"
+
+    def flatpak_remotes(self) -> dict[str, str]:
+        config = self.flatpak_data() / "repo/config"
+        if not config.exists():
+            return {}
+        try:
+            parser = configparser.ConfigParser(interpolation=None)
+            parser.read_string(Files.read_bounded(config, DIFF_FILE_LIMIT).decode("utf-8"))
+            return {
+                section[len('remote "') : -1]: parser.get(section, "url", fallback="")
+                for section in parser.sections()
+                if section.startswith('remote "') and section.endswith('"')
+            }
+        except (OSError, UnicodeError, ValueError, configparser.Error, SafetyError) as error:
+            raise SafetyError(f"Cannot inspect user Flatpak remotes: {error}") from None
+
     def is_installed(self, entry: dict) -> bool:
         method, package = entry["method"], entry["package"]
         if method == "python-helper":
@@ -524,7 +667,10 @@ class Setup:
         if method == "flatpak":
             if not self.executable("flatpak"):
                 return False
-            return self.run(["flatpak", "info", package], capture=True).returncode == 0
+            return any(
+                (root / "app" / package / "current/active/metadata").is_file()
+                for root in (self.flatpak_data(), Path("/var/lib/flatpak"))
+            )
         if method in {"archive", "font"}:
             return archives.installed(entry, self.files)
         if method == "npm":
@@ -534,6 +680,16 @@ class Setup:
             if metadata.is_file():
                 return json.loads(self.files.read(metadata)).get("version") == entry["version"]
             return False
+        if method == "pnpm":
+            try:
+                command = self.files.target(".local/share/vixygrey/pnpm/bin/prettier")
+            except SafetyError:
+                return False
+            return (
+                command.is_file()
+                and os.access(command, os.X_OK)
+                and self.pnpm_version(package) == entry["version"]
+            )
         if method == "uv" and self.executable("uv"):
             if method not in self.manager_packages:
                 result = self.run(["uv", "tool", "list"], capture=True)
@@ -626,6 +782,13 @@ class Setup:
 
     def app_status(self, entry: dict) -> dict:
         identifier, method = entry["id"], entry["method"]
+        if identifier == "helix":
+            for name, data, mode in command_files(entry):
+                state = self.files.status(name, data, mode)
+                if state in {"preserve", "protected"}:
+                    return {"id": identifier, "method": method, "state": "command-conflict"}
+                if state != "unchanged":
+                    return {"id": identifier, "method": method, "state": "missing"}
         if method in {"archive", "font"}:
             try:
                 if self.is_installed(entry):
@@ -656,7 +819,7 @@ class Setup:
                     return {"id": identifier, "method": method, "state": "installed"}
             except (OSError, ValueError, SafetyError, subprocess.SubprocessError):
                 return {"id": identifier, "method": method, "state": "blocked"}
-        paths = {name: data for name, data, _ in launchers(entry)}
+        paths = {name: data for name, data, _ in command_files(entry)}
         if method == "archive":
             paths.update(archives.wrappers(entry, self.files.home))
         if method == "python-helper":
@@ -665,6 +828,15 @@ class Setup:
         for name, data in paths.items():
             if self.files.status(name, data, 0o755) in {"preserve", "protected"}:
                 return {"id": identifier, "method": method, "state": "command-conflict"}
+        if method == "pnpm":
+            try:
+                command = self.files.target(".local/share/vixygrey/pnpm/bin/prettier")
+                if command.exists() and (
+                    not command.is_file() or self.pnpm_version(entry["package"]) is None
+                ):
+                    return {"id": identifier, "method": method, "state": "command-conflict"}
+            except SafetyError:
+                return {"id": identifier, "method": method, "state": "command-conflict"}
         if entry.get("third_party") and identifier not in self.trust:
             return {"id": identifier, "method": method, "state": "blocked"}
         managers = {
@@ -672,6 +844,7 @@ class Setup:
             "aur": "yay",
             "flatpak": "flatpak",
             "npm": "npm",
+            "pnpm": "pacman",
             "uv": "uv",
             "python-helper": "uv",
         }
@@ -682,7 +855,7 @@ class Setup:
     def file_status(self) -> list[dict]:
         records = {}
         for entry in self.selected:
-            for name, data, mode in launchers(entry):
+            for name, data, mode in command_files(entry):
                 records[name] = (data, mode)
         if not self.args.apps_only:
             for name, source in dotfile_sources():
@@ -741,7 +914,12 @@ class Setup:
         )
         llama = self.executable("llama-cli")
         if llama:
-            result = self.run(["llama-cli", "--list-devices"], capture=True)
+            with tempfile.TemporaryDirectory(prefix="vixygrey-llama-probe-") as cache:
+                result = self.run(
+                    ["llama-cli", "--list-devices"],
+                    capture=True,
+                    env={**self.env, "XDG_CACHE_HOME": cache},
+                )
             vulkan = result.returncode == 0 and bool(
                 re.search(r"(?m)^\s*Vulkan\d+\s*:", result.stdout)
             )
@@ -769,6 +947,29 @@ class Setup:
 
     def plan_app(self, entry: dict):
         identifier, method, package = entry["id"], entry["method"], entry["package"]
+        if identifier == "helix":
+            for name, data, mode in command_files(entry):
+                if self.files.status(name, data, mode) in {"preserve", "protected"}:
+                    self.blocks.append(
+                        f"helix: {name} conflicts; explicitly --replace it or skip helix"
+                    )
+        if identifier == "d2":
+            installed = self.pacman_installed()
+            if "d2-bin" in installed and "d2" not in installed:
+                self.blocks.append(
+                    "d2: existing d2-bin may conflict with pacman d2; review and remove it manually before applying"
+                )
+        if identifier == "libreoffice":
+            for name in ("libreoffice", "soffice"):
+                relative = f".local/bin/{name}"
+                try:
+                    command = self.files.target(relative)
+                    if command.exists() or command.is_symlink():
+                        self.blocks.append(
+                            f"libreoffice: {relative} shadows the pacman command; review it manually before applying"
+                        )
+                except SafetyError as error:
+                    self.blocks.append(f"libreoffice: {error}")
         if identifier == "delta":
             self.steps.append(("git-delta-config", None))
         if method in {"archive", "font"}:
@@ -822,15 +1023,11 @@ class Setup:
             if not self.executable("flatpak"):
                 self.blocks.append(f"{identifier}: Flatpak is missing")
             else:
-                result = self.run(
-                    ["flatpak", "remotes", "--user", "--columns=name,url"], capture=True
-                )
-                if result.returncode:
-                    self.blocks.append("Cannot inspect user Flatpak remotes")
+                try:
+                    remotes = self.flatpak_remotes()
+                except SafetyError as error:
+                    self.blocks.append(str(error))
                 else:
-                    remotes = dict(
-                        line.split(None, 1) for line in result.stdout.splitlines() if line.strip()
-                    )
                     if "flathub" not in remotes:
                         if "flathub" not in self.dependencies:
                             self.steps.append(("flathub", None))
@@ -841,6 +1038,20 @@ class Setup:
                         )
         if method == "npm":
             self.manager("npm", "npm")
+        if method == "pnpm":
+            self.dependency("pnpm")
+            if "pnpm" in self.pacman_installed() and not self.executable("pnpm"):
+                self.blocks.append(f"{identifier}: installed pnpm executable is unavailable")
+            try:
+                command = self.files.target(".local/share/vixygrey/pnpm/bin/prettier")
+                if command.exists() and (
+                    not command.is_file() or self.pnpm_version(package) is None
+                ):
+                    self.blocks.append(
+                        f"{identifier}: unmanaged pnpm command path conflicts: {command}"
+                    )
+            except SafetyError as error:
+                self.blocks.append(f"{identifier}: {error}")
         if method in {"uv", "python-helper"}:
             self.manager("uv", "uv")
         if method in {"archive", "pacman", "aur"}:
@@ -904,6 +1115,78 @@ class Setup:
                 )
             else:
                 self.steps.append(("desktop", str(self.wallpaper_path(wallpaper))))
+        if self.args.fixed_theme:
+            self.plan_fixed_theme()
+
+    def plan_fixed_theme(self):
+        if not self.executable("ryoku-shell"):
+            self.blocks.append("--fixed-theme requires the Ryoku shell")
+            return
+        try:
+            path = self.files.target(RYOKU_THEME_PATH)
+            roles = ryoku_theme_roles()
+            if path.exists() and (not path.is_dir() or not ryoku_theme_matches(path, roles)):
+                self.blocks.append(
+                    f"{RYOKU_THEME_PATH} already exists with different content; "
+                    "preserving the existing palette"
+                )
+                return
+            settings = self.files.target(".config/ryoku/ryogami.json")
+            try:
+                settings_doc = json.loads(Files.read_bounded(settings, 65536))
+                theme = settings_doc.get("theme", {}) if isinstance(settings_doc, dict) else {}
+            except (OSError, ValueError):
+                theme = {}
+            if not isinstance(theme, dict):
+                theme = {}
+            if (
+                path.is_dir()
+                and theme.get("policy") == "fixed"
+                and theme.get("staticTheme") == RYOKU_THEME_NAME
+            ):
+                print(f"{paint('INSTALLED')} Ryoku fixed palette {RYOKU_THEME_NAME}")
+                return
+            if self.args.apply:
+                runtime = os.environ.get("XDG_RUNTIME_DIR")
+                if not runtime or not (Path(runtime) / "ryogami.sock").is_socket():
+                    self.blocks.append("--fixed-theme requires an active Ryogami daemon")
+                    return
+            self.steps.append(("fixed-theme", {"name": RYOKU_THEME_NAME, "roles": roles}))
+        except SafetyError as error:
+            self.blocks.append(f"--fixed-theme: {error}")
+
+    def apply_fixed_theme(self):
+        roles = ryoku_theme_roles()
+        path = self.files.target(RYOKU_THEME_PATH)
+        created = not path.exists()
+        if path.exists():
+            if not path.is_dir() or not ryoku_theme_matches(path, roles):
+                raise SafetyError(f"Ryoku palette changed during apply: {path}")
+        else:
+            saved = ryogami_call(
+                "theme.designer.save",
+                {"name": RYOKU_THEME_NAME, "dark": roles, "light": roles},
+            )
+            if saved.get("id") != RYOKU_THEME_NAME or not ryoku_theme_matches(path, roles):
+                raise SafetyError("Ryogami did not save the requested fixed palette")
+        current = ryogami_call("settings.get", {"keys": ["theme.policy", "theme.staticTheme"]}).get(
+            "values", {}
+        )
+        if (
+            created
+            or current.get("theme.policy") != "fixed"
+            or current.get("theme.staticTheme") != RYOKU_THEME_NAME
+        ):
+            ryogami_call(
+                "settings.set",
+                {
+                    "values": {
+                        "theme.policy": "fixed",
+                        "theme.staticTheme": RYOKU_THEME_NAME,
+                    }
+                },
+            )
+        print(f"{paint('CONFIRMED')} Ryoku fixed palette {RYOKU_THEME_NAME}")
 
     def diff(self, requested: list[str]) -> None:
         names = list(dict.fromkeys(safe_diff_name(name) for name in requested))
@@ -919,7 +1202,7 @@ class Setup:
 
         inventory: dict[str, bytes | Path] = {}
         for entry in self.selected:
-            for name, data, _ in launchers(entry):
+            for name, data, _ in command_files(entry):
                 inventory[name] = data
         if not self.args.apps_only:
             inventory.update(dotfile_sources())
@@ -1012,6 +1295,8 @@ class Setup:
                     f"{package}@{version}",
                 ]
             )
+        elif method == "pnpm":
+            self.command(["pnpm", "add", "--global", f"{package}@{version}"])
         elif method == "uv":
             argv = ["uv", "tool", "install"]
             if entry.get("python"):
@@ -1119,6 +1404,8 @@ class Setup:
                         self.preserved.append(name)
                 elif kind == "desktop":
                     self.command(["ryogami", "wallpaper", "set", "--screen", "*", payload])
+                elif kind == "fixed-theme":
+                    self.apply_fixed_theme()
                 elif kind == "bat-cache":
                     self.command(["bat", "cache", "--build"])
                 elif kind == "git-delta-config":
@@ -1129,7 +1416,7 @@ class Setup:
             print("PROFILES " + ", ".join(self.args.profile))
         for entry in self.selected:
             self.plan_app(entry)
-            for name, data, mode in launchers(entry):
+            for name, data, mode in command_files(entry):
                 self.plan_file(name, data, mode)
         if not self.args.apps_only:
             self.plan_theme()
@@ -1262,10 +1549,16 @@ def main(argv=None) -> int:
         metavar="RELATIVE_PATH",
         help="Back up and replace exactly this conflicting home file; never symlinks",
     )
-    parser.add_argument(
+    desktop_group = parser.add_mutually_exclusive_group()
+    desktop_group.add_argument(
         "--desktop",
         action="store_true",
         help="Set the Dracula-Sakura wallpaper via ryogami; Ryoku's matugen derives the live palette from it",
+    )
+    desktop_group.add_argument(
+        "--fixed-theme",
+        action="store_true",
+        help="Save and select the fixed Dracula-Sakura palette through Ryogami",
     )
     parser.add_argument(
         "--completion",
@@ -1284,6 +1577,7 @@ def main(argv=None) -> int:
             args.list,
             args.validate_catalog,
             args.desktop,
+            args.fixed_theme,
             args.replace,
             args.completion,
         )
@@ -1310,6 +1604,7 @@ def main(argv=None) -> int:
                 args.theme_only,
                 args.replace,
                 args.desktop,
+                args.fixed_theme,
                 args.completion,
             )
         ):
@@ -1332,6 +1627,7 @@ def main(argv=None) -> int:
             args.theme_only,
             args.replace,
             args.desktop,
+            args.fixed_theme,
             args.completion,
         )
     ):
@@ -1345,6 +1641,7 @@ def main(argv=None) -> int:
             args.plan_out,
             args.replace,
             args.desktop,
+            args.fixed_theme,
             args.completion,
         )
     ):
@@ -1366,6 +1663,7 @@ def main(argv=None) -> int:
             args.theme_only,
             args.replace,
             args.desktop,
+            args.fixed_theme,
             args.completion,
         )
     ):
@@ -1382,8 +1680,8 @@ def main(argv=None) -> int:
         parser.error("--only requires at least one application")
     if args.profile and not tokens(args.profile):
         parser.error("--profile requires at least one profile")
-    if args.desktop and args.apps_only:
-        parser.error("--desktop cannot be used with --apps-only")
+    if (args.desktop or args.fixed_theme) and args.apps_only:
+        parser.error("--desktop and --fixed-theme cannot be used with --apps-only")
     if args.theme_only and (args.only or args.profile or args.skip or args.trust):
         parser.error("Application selection flags cannot be used with --theme-only")
     entries = catalog()

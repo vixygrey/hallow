@@ -2,20 +2,11 @@
   {
     "id": "flameshot",
     "name": "flameshot",
-    "method": "flatpak",
-    "package": "org.flameshot.Flameshot",
-    "source": "https://flathub.org/apps/org.flameshot.Flameshot",
-    "notes": "Officially documented distro-agnostic Flatpak; screen capture on Wayland is mediated by the desktop portal.",
-    "third_party": true
-  },
-  {
-    "id": "ghostwriter",
-    "name": "ghostwriter",
-    "method": "flatpak",
-    "package": "org.kde.ghostwriter",
-    "source": "https://flathub.org/apps/org.kde.ghostwriter",
-    "notes": "KDE's Markdown editor is published on Flathub under this application ID.",
-    "third_party": true
+    "method": "pacman",
+    "package": "flameshot",
+    "source": "https://github.com/flameshot-org/flameshot",
+    "notes": "Arch extra repo; Wayland capture requires a working desktop portal. An existing Flatpak remains installed until removed manually.",
+    "third_party": false
   },
   {
     "id": "obsidian",
@@ -91,6 +82,15 @@
     "third_party": false
   },
   {
+    "id": "helix",
+    "name": "Helix",
+    "method": "pacman",
+    "package": "helix",
+    "source": "https://helix-editor.com/",
+    "notes": "Arch extra repo installs /usr/bin/helix; this setup adds a conflict-preserving ~/.local/bin/hx command wrapper to expose the usual Helix name. Language servers and Wayland/X11 clipboard helpers are optional external integrations. Managed Zsh prefers hx only when Helix and hx are available and EDITOR/VISUAL are unset.",
+    "third_party": false
+  },
+  {
     "id": "omp",
     "name": "omp",
     "method": "archive",
@@ -114,6 +114,30 @@
     },
     "commands": {
       "omp": "omp"
+    },
+    "third_party": true
+  },
+  {
+    "id": "kiro",
+    "name": "Kiro",
+    "method": "archive",
+    "package": "Kiro",
+    "version": "1.3.11",
+    "source": "https://kiro.dev/downloads/",
+    "notes": "Official universal Linux tarballs; SHA-256 values were computed from the versioned vendor downloads. Kiro/bin/kiro is the CLI launcher and Kiro/kiro is the Electron desktop executable. The user-local install relies on unprivileged user namespaces for Chromium sandboxing because its chrome-sandbox helper cannot be installed root-owned setuid; --no-sandbox is not used. This setup deploys no Kiro extensions or configuration.",
+    "artifacts": {
+      "x86_64": {
+        "url": "https://prod.download.desktop.kiro.dev/releases/stable/linux-x64/signed/1.3.11/tar/kiro-ide-1.3.11-stable-linux-x64.tar.gz",
+        "sha256": "536a03db6df5e1c58ca79be7053d1b240bab0b71d79cd8975e2d5563de08d38f"
+      },
+      "aarch64": {
+        "url": "https://prod.download.desktop.kiro.dev/releases/stable/linux-arm64/signed/1.3.11/tar/kiro-ide-1.3.11-stable-linux-arm64.tar.gz",
+        "sha256": "f08cea2b94ea6010aa217524e33caf46e94b727affdb5e8cc76ec82f028325db"
+      }
+    },
+    "commands": {
+      "kiro": "Kiro/bin/kiro",
+      "kiro-ide": "Kiro/kiro"
     },
     "third_party": true
   },
@@ -451,6 +475,15 @@
     "third_party": false
   },
   {
+    "id": "pass",
+    "name": "pass",
+    "method": "pacman",
+    "package": "pass",
+    "source": "https://www.passwordstore.org/",
+    "notes": "Arch extra repo password-store CLI; create a GPG key and initialize your store yourself. No secrets, clipboard integration, or sync are configured by this setup.",
+    "third_party": false
+  },
+  {
     "id": "lazyssh",
     "name": "lazzyssh",
     "method": "aur",
@@ -458,15 +491,6 @@
     "source": "https://github.com/Adembc/lazyssh",
     "notes": "The requested spelling maps to Adembc lazyssh. AUR package lazyssh, actively maintained, no official repo equivalent exists.",
     "aliases": ["lazyssh"],
-    "third_party": true
-  },
-  {
-    "id": "dbeaver",
-    "name": "DBeaver Community",
-    "method": "flatpak",
-    "package": "io.dbeaver.DBeaverCommunity",
-    "source": "https://dbeaver.io/download/",
-    "notes": "The publisher lists this Flathub package for Linux. Graphical database work; configure DuckDB and download its JDBC driver inside DBeaver. Local datasets must be accessible through Flatpak permissions. Explicit source approval is required.",
     "third_party": true
   },
   {
