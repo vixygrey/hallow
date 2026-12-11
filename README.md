@@ -69,7 +69,7 @@ Circles draw from the [core](catalog/core.json) and [extended](catalog/extended.
 | Circle      | Examples                                                                                |
 | ----------- | --------------------------------------------------------------------------------------- |
 | `terminal`  | Micro, Zellij, VisiData, Atuin, glow, aerc, lnav, duf, ncdu, Harlequin                  |
-| `developer` | uv, pnpm, Prettier, Ruff, ShellCheck, delta, Posting, Zed, Kiro, Worktrunk              |
+| `developer` | uv, pnpm, Prettier, Ruff, ShellCheck, delta, Posting, Zed, Worktrunk                    |
 | `cloud`     | AWS CLI v2, Granted, AWS SAM CLI, kubectl, Helm, k9s, OpenTofu                          |
 | `security`  | Trivy, Gitleaks, cosign, iamlive, ssh-audit, age                                        |
 | `desktop`   | LibreOffice, Obsidian, Bitwarden, Thunderbird, Syncthing, Zed, Dracula-Sakura wallpaper |
