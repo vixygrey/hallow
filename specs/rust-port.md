@@ -280,7 +280,7 @@ The port is done when all of these are true:
 - [ ] The differential harness shows zero differences across its matrix before Python is removed.
 - [ ] Golden tests prove byte-identical launchers, receipts, spec digests, and catalog digest.
 - [ ] On a real Ryoku machine set up by the Python version, the Rust rite reports nothing to install, writes nothing, and exits `0`.
-- [ ] A fresh Ryoku machine binds the `base` circle end to end.
+- [ ] A fresh Ryoku machine binds the `terminal` circle end to end.
 - [ ] `./scripts/verify` runs only Rust, shell, and Prettier checks, and passes in CI.
 - [ ] AGENTS.md, CONVENTIONS.md, README, the non-interactive guide, and the consecration runbook describe the Rust version.
 - [ ] The TUI completes the guided rite, falls back to the plain prompts off a TTY or with `--plain`, and declining to bind changes nothing.
