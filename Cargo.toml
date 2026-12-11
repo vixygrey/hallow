@@ -1,0 +1,10 @@
+[package]
+name = "hallow"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "Hallow consecrates a Ryoku workstation: preview-first setup where nothing enters uninvited."
+license = "MIT"
+publish = false
+
+[dependencies]
