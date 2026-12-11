@@ -465,6 +465,33 @@
     "third_party": false
   },
   {
+    "id": "herald",
+    "name": "Herald",
+    "method": "archive",
+    "package": "herald",
+    "source": "https://github.com/herald-email/herald-mail-app/releases/tag/v0.13.0-beta.1",
+    "notes": "Pre-release native Linux archives (SHA-256 pins computed locally from the downloaded artifacts; publisher checksums.txt agrees). Linux archives require glibc 2.39 or newer. The release tarball bundles the primary herald CLI plus herald-mcp-server and herald-ssh-server; only the herald command is deployed (MCP is exposed via `herald mcp`, SSH-friendly app mode via `herald ssh`). Accounts, calendars, AI providers, and MCP configuration are yours to set up; none are imported. Explicit source approval required.",
+    "version": "0.13.0-beta.1",
+    "aliases": ["herald-email"],
+    "artifacts": {
+      "x86_64": {
+        "url": "https://github.com/herald-email/herald-mail-app/releases/download/v0.13.0-beta.1/herald-v0.13.0-beta.1-linux-amd64.tar.gz",
+        "sha256": "9cd9c99f56ab7a977a1be7990275bccf9e2bd2f85e73787cccc4f2ec2cfafaa2",
+        "commands": {
+          "herald": "herald-v0.13.0-beta.1-linux-amd64/herald"
+        }
+      },
+      "aarch64": {
+        "url": "https://github.com/herald-email/herald-mail-app/releases/download/v0.13.0-beta.1/herald-v0.13.0-beta.1-linux-arm64.tar.gz",
+        "sha256": "19a3be51f787e3fc6d3e559a98bbfe022534bd2f01a43a4ef8f855cba10c50d4",
+        "commands": {
+          "herald": "herald-v0.13.0-beta.1-linux-arm64/herald"
+        }
+      }
+    },
+    "third_party": true
+  },
+  {
     "id": "ncdu",
     "name": "ncdu",
     "method": "pacman",

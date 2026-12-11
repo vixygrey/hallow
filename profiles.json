@@ -60,7 +60,8 @@
     "grex",
     "kondo",
     "worktrunk",
-    "yq"
+    "yq",
+    "kiro"
   ],
   "other": [
     "podman",
@@ -113,6 +114,7 @@
     "duf",
     "harlequin",
     "aerc",
+    "herald",
     "ncdu",
     "lnav",
     "jless",
