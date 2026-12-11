@@ -1,3 +1,4 @@
+# Rust is pinned in rust-toolchain.toml; rustup installs it on the first cargo command.
 [tools]
 node = "24.18.1"
 uv = "0.13.1"

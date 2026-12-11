@@ -93,7 +93,7 @@ The guided rite draws sigils but does not activate a Ryogami desktop theme or wa
 
 ## Divining the repository
 
-Install the development tools pinned in [mise.toml](mise.toml) and the project dependencies, then run `./scripts/verify`. It checks formatting, linting, the safety tests, grimoire validation, and read-only scrying.
+Install the development tools pinned in [mise.toml](mise.toml) and the project dependencies, then run `./scripts/verify`. The Rust toolchain is pinned in [rust-toolchain.toml](rust-toolchain.toml): rustup installs it on the first `cargo` command, and Ryoku's own `rust` package works too. `./scripts/verify` checks formatting, linting, and tests for both the Python rite and the Rust port, plus grimoire validation and read-only scrying.
 
 ## License
 
