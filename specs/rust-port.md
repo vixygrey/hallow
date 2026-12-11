@@ -209,7 +209,7 @@ Zero differences is the cutover gate. The harness is deleted along with the Pyth
 
 ## Phases
 
-Each phase is its own issue and its own PR. `./scripts/verify` and CI stay green throughout, and Python remains the shipped rite until Phase 5.
+Each step within a phase is its own issue and its own pull request, made of atomic commits and merged with rebase-merge only (see the Git section of [CONVENTIONS.md](../CONVENTIONS.md)). `./scripts/verify` and CI stay green after every commit, and Python remains the shipped rite until Phase 5.
 
 ### Phase 1: scaffold
 
