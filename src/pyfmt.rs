@@ -1,1 +1,275 @@
 //! Byte-compatible Python JSON and `shlex` quoting (#111).
+//!
+//! Hallow's receipts, spec digests, plans, and launchers were written by Python.
+//! Re-writing them with different bytes would make every receipt look changed and
+//! every launcher look like someone else's file, so these helpers reproduce
+//! Python's output exactly rather than using `serde_json`'s formatter.
+
+use serde_json::Value;
+use std::fmt::{self, Write as _};
+
+/// The `json.dumps(value, sort_keys=True, ...)` styles Hallow writes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Style {
+    /// Python's default separators `", "` and `": "`: receipts and legacy identities.
+    Default,
+    /// `separators=(",", ":")`: deployment spec identities.
+    Compact,
+    /// `indent=2`: plans and reports. Callers add the trailing newline.
+    Indent2,
+}
+
+/// A value Hallow never writes and this module therefore does not format.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnsupportedFloat(pub String);
+
+impl fmt::Display for UnsupportedFloat {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "Cannot write the non-integer number {}", self.0)
+    }
+}
+
+impl std::error::Error for UnsupportedFloat {}
+
+/// `json.dumps(value, sort_keys=True)` in the given style, with Python's default
+/// `ensure_ascii=True`: everything outside printable ASCII is escaped as `\uXXXX`,
+/// using surrogate pairs above U+FFFF.
+///
+/// Hallow's documents never contain floats, and Python formats them differently
+/// from Rust, so a float is refused rather than written in a way Python wouldn't.
+pub fn to_json(value: &Value, style: Style) -> Result<String, UnsupportedFloat> {
+    let mut out = String::new();
+    write_value(&mut out, value, style, 0)?;
+    Ok(out)
+}
+
+fn write_value(
+    out: &mut String,
+    value: &Value,
+    style: Style,
+    depth: usize,
+) -> Result<(), UnsupportedFloat> {
+    match value {
+        Value::Null => out.push_str("null"),
+        Value::Bool(true) => out.push_str("true"),
+        Value::Bool(false) => out.push_str("false"),
+        Value::Number(number) => {
+            if let Some(integer) = number.as_i64() {
+                write!(out, "{integer}").unwrap();
+            } else if let Some(integer) = number.as_u64() {
+                write!(out, "{integer}").unwrap();
+            } else {
+                return Err(UnsupportedFloat(number.to_string()));
+            }
+        }
+        Value::String(text) => write_string(out, text),
+        Value::Array(items) => {
+            write_container(out, style, depth, ('[', ']'), items.iter(), |out, item| {
+                write_value(out, item, style, depth + 1)
+            })?
+        }
+        Value::Object(map) => {
+            // Python sorts keys by code point; Rust's str ordering (UTF-8 bytes)
+            // gives the same order, unlike UTF-16 code units.
+            let mut entries: Vec<_> = map.iter().collect();
+            entries.sort_by_key(|(key, _)| *key);
+            let key_separator = if style == Style::Compact { ":" } else { ": " };
+            write_container(
+                out,
+                style,
+                depth,
+                ('{', '}'),
+                entries.into_iter(),
+                |out, (key, item)| {
+                    write_string(out, key);
+                    out.push_str(key_separator);
+                    write_value(out, item, style, depth + 1)
+                },
+            )?
+        }
+    }
+    Ok(())
+}
+
+fn write_container<T>(
+    out: &mut String,
+    style: Style,
+    depth: usize,
+    (open, close): (char, char),
+    items: impl ExactSizeIterator<Item = T>,
+    mut write_item: impl FnMut(&mut String, T) -> Result<(), UnsupportedFloat>,
+) -> Result<(), UnsupportedFloat> {
+    out.push(open);
+    // Python writes empty containers inline, even with indent=2.
+    if items.len() == 0 {
+        out.push(close);
+        return Ok(());
+    }
+    for (index, item) in items.enumerate() {
+        match (style, index) {
+            (Style::Indent2, 0) => newline(out, depth + 1),
+            (Style::Indent2, _) => {
+                out.push(',');
+                newline(out, depth + 1);
+            }
+            (Style::Default, 0) | (Style::Compact, 0) => {}
+            (Style::Default, _) => out.push_str(", "),
+            (Style::Compact, _) => out.push(','),
+        }
+        write_item(out, item)?;
+    }
+    if style == Style::Indent2 {
+        newline(out, depth);
+    }
+    out.push(close);
+    Ok(())
+}
+
+fn newline(out: &mut String, depth: usize) {
+    out.push('\n');
+    for _ in 0..depth {
+        out.push_str("  ");
+    }
+}
+
+fn write_string(out: &mut String, text: &str) {
+    out.push('"');
+    for character in text.chars() {
+        match character {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{08}' => out.push_str("\\b"),
+            '\u{0c}' => out.push_str("\\f"),
+            ' '..='~' => out.push(character),
+            _ => {
+                let mut units = [0u16; 2];
+                for unit in character.encode_utf16(&mut units) {
+                    write!(out, "\\u{unit:04x}").unwrap();
+                }
+            }
+        }
+    }
+    out.push('"');
+}
+
+/// Python's `shlex.quote`: unchanged when every character is in
+/// `[A-Za-z0-9_@%+=:,./-]`, `''` when empty, otherwise wrapped in single quotes
+/// with each `'` written as `'"'"'`.
+pub fn quote(value: &str) -> String {
+    if value.is_empty() {
+        return "''".to_string();
+    }
+    let safe =
+        |character: char| character.is_ascii_alphanumeric() || "_@%+=:,./-".contains(character);
+    if value.chars().all(safe) {
+        return value.to_string();
+    }
+    format!("'{}'", value.replace('\'', "'\"'\"'"))
+}
+
+/// Python's `shlex.join`: each argument quoted, separated by single spaces.
+pub fn join<I, S>(arguments: I) -> String
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    arguments
+        .into_iter()
+        .map(|argument| quote(argument.as_ref()))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// Every string of up to three characters over an alphabet of quoting and
+    /// escaping hazards: empty strings, quotes, backslashes, control characters,
+    /// non-ASCII, and characters beyond the BMP.
+    fn hazards() -> Vec<String> {
+        let alphabet = ['a', ' ', '\'', '"', '\\', '\n', '\u{7f}', 'é', '🕯', '/'];
+        let mut strings = vec![String::new()];
+        let mut frontier = vec![String::new()];
+        for _ in 0..3 {
+            frontier = frontier
+                .iter()
+                .flat_map(|prefix| {
+                    alphabet
+                        .iter()
+                        .map(move |character| format!("{prefix}{character}"))
+                })
+                .collect();
+            strings.extend(frontier.iter().cloned());
+        }
+        strings
+    }
+
+    /// Undo POSIX single-quote and bare-word quoting, as a shell would.
+    fn unquote(quoted: &str) -> String {
+        let mut out = String::new();
+        let mut characters = quoted.chars();
+        while let Some(character) = characters.next() {
+            match character {
+                '\'' => out.extend(characters.by_ref().take_while(|&c| c != '\'')),
+                '"' => out.extend(characters.by_ref().take_while(|&c| c != '"')),
+                other => out.push(other),
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn quoting_round_trips_through_a_shell_for_every_hazard() {
+        for value in hazards() {
+            let quoted = quote(&value);
+            assert_eq!(unquote(&quoted), value, "quote({value:?}) = {quoted:?}");
+            assert!(!quoted.is_empty());
+        }
+    }
+
+    #[test]
+    fn safe_strings_are_left_alone_and_others_are_wrapped() {
+        assert_eq!(quote("a@b%c+d=e:f,g./h-i_j"), "a@b%c+d=e:f,g./h-i_j");
+        assert_eq!(quote(""), "''");
+        assert_eq!(quote("it's"), "'it'\"'\"'s'");
+        assert_eq!(quote("zoë"), "'zoë'");
+        assert_eq!(join(["echo", "a b", ""]), "echo 'a b' ''");
+        assert_eq!(join(Vec::<&str>::new()), "");
+    }
+
+    #[test]
+    fn every_hazard_writes_ascii_json_that_parses_back() {
+        for value in hazards() {
+            let original = json!({ value.clone(): [value.clone()] });
+            for style in [Style::Default, Style::Compact, Style::Indent2] {
+                let written = to_json(&original, style).unwrap();
+                assert!(
+                    written.is_ascii(),
+                    "{style:?} wrote non-ASCII for {value:?}"
+                );
+                let parsed: Value = serde_json::from_str(&written).unwrap();
+                assert_eq!(parsed, original, "{style:?} round trip for {value:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn escapes_match_python() {
+        let text = json!("\u{7f}é🕯\u{8}\u{c}");
+        assert_eq!(
+            to_json(&text, Style::Default).unwrap(),
+            "\"\\u007f\\u00e9\\ud83d\\udd6f\\b\\f\""
+        );
+    }
+
+    #[test]
+    fn floats_are_refused() {
+        let error = to_json(&json!({ "ratio": 0.5 }), Style::Default).unwrap_err();
+        assert_eq!(error.to_string(), "Cannot write the non-integer number 0.5");
+    }
+}
