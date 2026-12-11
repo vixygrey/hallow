@@ -7,7 +7,6 @@ import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
-import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.dont_write_bytecode = True
@@ -57,21 +56,6 @@ class ReceiptIdentity(unittest.TestCase):
                 },
             },
             "commands": {"app": "bin/app"},
-            "notes": "original",
-            "name": "Original",
-            "aliases": ["original"],
-            "source": "https://example.invalid/docs",
-        }
-
-    def font_entry(self):
-        with zipfile.ZipFile(self.source, "w") as archive:
-            archive.writestr("fonts/Mono.ttf", b"font-data")
-        return {
-            "id": "font",
-            "method": "font",
-            "version": "1",
-            "url": "https://example.invalid/font.zip",
-            "sha256": digest(self.source.read_bytes()),
             "notes": "original",
             "name": "Original",
             "aliases": ["original"],
@@ -177,55 +161,6 @@ class ReceiptIdentity(unittest.TestCase):
         payload.unlink()
         self.assertFalse(archives.installed(entry, self.files))
 
-    def test_font_payload_integrity_and_artifact_pin(self):
-        entry = self.font_entry()
-        receipt = self.install(entry)
-        changed = copy.deepcopy(entry)
-        changed["sha256"] = "f" * 64
-        self.assertFalse(archives.installed(changed, self.files))
-        font = self.files.target(next(iter(receipt["files"])))
-        font.write_bytes(b"damaged-font")
-        self.assertFalse(archives.installed(entry, self.files))
-        font.unlink()
-        self.assertFalse(archives.installed(entry, self.files))
-
-    def test_font_metadata_and_pending_state_survive_legacy_migration(self):
-        entry = self.font_entry()
-        receipt = self.install(entry)
-        retired = f"{archives.FONT_DIRECTORY}/Old.otf"
-        receipt["retired"] = {retired: {"sha256": "1" * 64, "mode": 0o644}}
-        receipt["cache_pending"] = True
-        receipt.pop("spec_version")
-        receipt["spec"] = digest(json.dumps(entry, sort_keys=True).encode())
-        self.save(entry, receipt)
-        before = self.receipt_file(entry).read_bytes()
-        font = self.files.target(next(iter(receipt["files"])))
-        original = font.stat().st_mtime_ns
-        self.assertTrue(archives.installed(entry, self.files))
-        self.assertTrue(archives.needs_receipt_migration(entry, self.files))
-        self.assertEqual(self.receipt_file(entry).read_bytes(), before)
-        archives.migrate_receipt(entry, self.files)
-        migrated = archives.read_receipt(entry, self.files)
-        self.assertEqual(migrated["retired"], receipt["retired"])
-        self.assertTrue(migrated["cache_pending"])
-        self.assertEqual(migrated["files"], receipt["files"])
-        self.assertEqual(font.stat().st_mtime_ns, original)
-        self.assertEqual(len(self.files.backups), 1)
-        self.assertEqual(self.files.backups[0].read_bytes(), before)
-        self.assertEqual(self.files.backups[0].stat().st_mode & 0o777, 0o600)
-        changed = copy.deepcopy(entry)
-        changed.update(
-            notes="edited", name="New", aliases=[], source="https://example.invalid/other"
-        )
-        self.assertTrue(archives.installed(changed, self.files))
-        self.assertFalse(archives.needs_receipt_migration(changed, self.files))
-        with patch.object(archives, "machine_arch", return_value="other-architecture"):
-            self.assertTrue(archives.installed(changed, self.files))
-        archives.migrate_receipt(changed, self.files)
-        self.assertEqual(len(self.files.backups), 1)
-        changed["url"] = "https://example.invalid/other.zip"
-        self.assertFalse(archives.installed(changed, self.files))
-
     def test_legacy_archive_migration_requires_exact_current_entry(self):
         entry = self.entry("tar")
         receipt = self.install(entry)
@@ -268,32 +203,6 @@ class ReceiptIdentity(unittest.TestCase):
         self.assertEqual(archives.read_receipt(entry, self.files)["files"], old["files"])
         self.assertFalse(archives.installed(entry, self.files))
 
-    def test_legacy_font_missing_optional_metadata_keeps_defaults(self):
-        entry = self.font_entry()
-        receipt = self.install(entry)
-        receipt.pop("spec_version")
-        receipt.pop("retired")
-        receipt.pop("cache_pending")
-        receipt["spec"] = digest(json.dumps(entry, sort_keys=True).encode())
-        self.save(entry, receipt)
-        self.assertTrue(archives.needs_receipt_migration(entry, self.files))
-        archives.migrate_receipt(entry, self.files)
-        migrated = archives.read_receipt(entry, self.files)
-        self.assertNotIn("retired", migrated)
-        self.assertNotIn("cache_pending", migrated)
-        self.assertTrue(archives.installed(entry, self.files))
-
-    def test_unsupported_font_receipt_version_blocks_migration(self):
-        entry = self.font_entry()
-        receipt = self.install(entry)
-        for version in (True, 2, None):
-            with self.subTest(version=version):
-                self.save(entry, dict(receipt, spec_version=version))
-                with self.assertRaises(SafetyError):
-                    archives.font_receipt(entry, self.files)
-                with self.assertRaises(SafetyError):
-                    archives.migrate_receipt(entry, self.files)
-
     def test_malformed_unsupported_and_unrelated_receipts_fail_closed(self):
         entry = self.entry()
         receipt = self.install(entry)
@@ -318,6 +227,33 @@ class ReceiptIdentity(unittest.TestCase):
         self.receipt_file(entry).write_text("{broken")
         with self.assertRaises(SafetyError):
             archives.read_receipt(entry, self.files)
+
+    def test_copies_deploy_a_renamed_member_without_changing_other_identities(self):
+        plain = self.entry("tar")
+        spec = archives.deployment_spec(plain)
+        self.assertEqual(archives.deployment_spec({**plain, "copies": {}}), spec)
+        entry = {
+            **plain,
+            "copies": {"bin/alias": "bin/app"},
+            "commands": {"app": "bin/app", "alias": "bin/alias"},
+        }
+        entry["artifacts"][archives.machine_arch()].pop("commands")
+        self.assertNotEqual(archives.deployment_spec(entry), spec)
+        receipt = self.install(entry)
+        base = self.home / ".local/share/hallow/apps/app/1"
+        self.assertEqual((base / "bin/alias").read_bytes(), (base / "bin/app").read_bytes())
+        self.assertTrue((base / "bin/alias").stat().st_mode & 0o111)
+        launcher = (self.home / ".local/bin/alias").read_text()
+        self.assertIn(str(base / "bin/alias"), launcher)
+        self.assertIn(".local/share/hallow/apps/app/1/bin/alias", receipt["files"])
+        self.assertTrue(archives.installed(entry, self.files))
+
+    def test_copies_require_their_source_member_and_a_new_path(self):
+        plain = self.entry("tar")
+        for copies in ({"bin/alias": "bin/missing"}, {"bin/app": "bin/app"}):
+            with self.subTest(copies=copies), self.assertRaises(SafetyError):
+                self.install({**plain, "copies": copies})
+        self.assertFalse((self.home / ".local/bin/app").exists())
 
     def test_symlink_receipt_is_protected_during_read_and_migration(self):
         entry = self.entry()

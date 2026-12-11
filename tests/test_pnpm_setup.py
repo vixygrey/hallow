@@ -211,7 +211,6 @@ else:
         )
         command = self.home / ".local/share/hallow/pnpm/bin/prettier"
         self.assertEqual(app.executable("prettier"), str(command))
-        self.assertFalse((self.home / ".local/share/hallow/npm").exists())
         self.assertEqual(self.preview(self.application(trust=["prettier"])), [])
         (command.parent.parent / "installed-version").write_text("0.0.1")
         self.assertEqual(

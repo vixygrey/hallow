@@ -78,7 +78,7 @@ Circles draw from the [core](catalog/core.json) and [extended](catalog/extended.
 
 Ryoku already installs a comfortable command line (Git, GitHub CLI, Lazygit, Bat, eza, fd, fzf, ripgrep, zoxide, jq, btop, Fastfetch, Yazi, Starship, the Zsh plugins, mise, Rust, and ImageMagick), so the grimoire leaves those to Ryoku. If you uninstall one of them, Hallow won't quietly bring it back.
 
-The grimoire names the exact packages, versions where the route allows pinning, installation routes, and which sources are strangers. Hallow draws from Arch/CachyOS packages, the AUR, Flatpak, pinned vendor archives, and user-owned tool installations. An invitation is not a security audit: look at a stranger before you let it in.
+The grimoire names the exact packages, versions where the route allows pinning, installation routes, and which sources are strangers. Hallow draws from Arch/CachyOS packages, Flatpak, pinned vendor archives with verified checksums, and user-owned uv and pnpm tool installations. Nothing is built from the AUR. An invitation is not a security audit: look at a stranger before you let it in.
 
 ## The sigils
 

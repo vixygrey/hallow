@@ -5,13 +5,11 @@ export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/hallow/pnpm}"
 typeset -U path PATH
 path=(
   "$HOME/.local/bin"
-  "$HOME/.local/share/hallow/npm/bin"
   "$HOME/.local/share/hallow/pnpm/bin"
   "$PNPM_HOME/bin"
   $path
 )
 export PATH
-export npm_config_prefix="${npm_config_prefix:-$HOME/.local/share/hallow/npm}"
 export UV_TOOL_BIN_DIR="${UV_TOOL_BIN_DIR:-$HOME/.local/bin}"
 
 export BAT_THEME="${BAT_THEME:-Dracula-Sakura}"
@@ -45,9 +43,25 @@ if [[ -o interactive && -t 0 && -t 1 ]]; then
   autoload -Uz compinit
   compinit -i -D
   command -v mise >/dev/null 2>&1 && eval "$(mise activate zsh)"
-  if [[ -z "$AI_AGENT" ]] && command -v assume >/dev/null 2>&1; then
-    # Granted must be sourced to update credentials in the user's current shell.
-    alias assume='source assume'
+  if [[ -z "${AI_AGENT:-}" ]]; then
+    # Granted's assume script must be sourced to change credentials in this shell.
+    # Prefer the newest release Hallow installed, then any assume script on PATH.
+    assume() {
+      local -a found=("$HOME"/.local/share/hallow/apps/granted/*/assume(Nn.))
+      local script="${found[-1]-}"
+      if [[ -z "$script" ]]; then
+        script="$(whence -p assume 2>/dev/null)"
+      fi
+      if [[ -z "$script" ]]; then
+        print -u2 -- "assume: Granted's assume script isn't installed. Summon granted with Hallow first."
+        return 127
+      fi
+      # Tell Granted it is sourced, so it returns instead of exiting your shell
+      # and never offers to edit your shell configuration.
+      local GRANTED_RETURN_STATUS=true
+      export GRANTED_ALIAS_CONFIGURED=true
+      source "$script" "$@"
+    }
   fi
   command -v starship >/dev/null 2>&1 && eval "$(starship init zsh)"
   [[ -r /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]] &&

@@ -108,12 +108,12 @@ Keep backup destination details, credentials, passphrases, and restore evidence 
 
 ## 5. Ryoku and developer prerequisites
 
-Complete Ryoku's normal installation first. `pacman`, `yay`, and `flatpak` ship with every Ryoku
-CachyOS install; Hallow does not bootstrap them. Ryoku's own
+Complete Ryoku's normal installation first. `pacman` and `flatpak` ship with every Ryoku
+CachyOS install; Hallow does not bootstrap them, and it never uses `yay` or the AUR. Ryoku's own
 [preinstalled inventory](https://github.com/Ryoku-dev/ryoku/blob/main/docs/preinstalled.md)
 already covers a broad base, developer-toolchain, and CLI/TUI set; the grimoire adds only what is
 not already there, plus the pinned/versioned entries Hallow wants exact control over
-(archive-method apps, uv/npm tools). Unlike Aurora's `ujust bbrew`/`ujust cncf` convenience
+(archive-method apps, uv and pnpm tools). Unlike Aurora's `ujust bbrew`/`ujust cncf` convenience
 bundles, Ryoku has no equivalent single-command extra-bundle installer: anything beyond the
 grimoire and Ryoku's own defaults is a manual `pacman`/`yay`/RyoStore decision, not something
 `./setup.sh` runs or checks for you.
@@ -165,7 +165,7 @@ After prerequisites are present, use this sequence:
 
 Bind (`--bind` / `--apply`) only after reading the selection and the scrying. Invitations, old
 wards, and explicit replacement rules remain in force. Binding itself will prompt for your password
-once per `sudo pacman`/`yay`-sourced catalog entry it installs; review the printed command before
+once per `sudo pacman`-sourced catalog entry it installs; review the printed command before
 approving each prompt.
 
 The `terminal` circle selects Micro as the terminal editor, and Hallow's Zsh sets

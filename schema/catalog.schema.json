@@ -48,17 +48,7 @@
         "name": { "type": "string", "minLength": 1 },
         "method": {
           "type": "string",
-          "enum": [
-            "pacman",
-            "aur",
-            "flatpak",
-            "npm",
-            "pnpm",
-            "uv",
-            "archive",
-            "font",
-            "python-helper"
-          ]
+          "enum": ["pacman", "flatpak", "pnpm", "uv", "archive"]
         },
         "package": { "type": "string", "minLength": 1 },
         "source": {
@@ -71,7 +61,7 @@
         "version": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9.+_-]*$",
-          "description": "Required (and must be an exact pin) for npm/pnpm/uv/archive/font/python-helper."
+          "description": "Required (and must be an exact pin) for pnpm, uv, and archive."
         },
         "aliases": {
           "type": "array",
@@ -80,7 +70,7 @@
         },
         "runtime_libs": {
           "type": "array",
-          "description": "Extra pacman formulas to install alongside an archive, pacman, or aur entry.",
+          "description": "Extra pacman formulas to install alongside an archive or pacman entry.",
           "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9@+._-]*$" }
         },
         "command": {
@@ -90,11 +80,16 @@
         },
         "python": {
           "type": "string",
-          "description": "python-helper only: passed as `uv --python <value>` to pin the interpreter."
+          "description": "uv only: passed as `uv tool install --python <value>` to pin the interpreter."
         },
         "commands": {
           "type": "object",
           "description": "archive only: default command-name to archive-member mapping.",
+          "additionalProperties": { "type": "string" }
+        },
+        "copies": {
+          "type": "object",
+          "description": "archive only: extra payload files that are byte-for-byte copies of another member (new path to source member), for tools that change behavior by the name they run as.",
           "additionalProperties": { "type": "string" }
         },
         "artifacts": {
@@ -111,7 +106,7 @@
         {
           "if": {
             "properties": {
-              "method": { "enum": ["npm", "pnpm", "uv", "archive", "font", "python-helper"] }
+              "method": { "enum": ["pnpm", "uv", "archive"] }
             }
           },
           "then": { "required": ["version"] }
@@ -124,10 +119,12 @@
         {
           "if": { "properties": { "method": { "const": "archive" } } },
           "then": { "required": ["artifacts"] },
-          "else": { "not": { "required": ["artifacts"] } }
+          "else": {
+            "not": { "anyOf": [{ "required": ["artifacts"] }, { "required": ["copies"] }] }
+          }
         },
         {
-          "if": { "properties": { "method": { "enum": ["archive", "pacman", "aur"] } } },
+          "if": { "properties": { "method": { "enum": ["archive", "pacman"] } } },
           "else": { "not": { "required": ["runtime_libs"] } }
         }
       ]
