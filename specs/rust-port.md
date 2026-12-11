@@ -23,15 +23,15 @@ The port is a rewrite of the engine, not of the promises. Every safeguard in [AG
 
 ## The bootstrap problem
 
-Today `setup.sh` needs only `python3`, which Ryoku already ships. Rust is different: the `rust` catalog entry is one of the things Hallow _installs_. Something has to provide a toolchain or a binary before the first rite.
+Today `setup.sh` needs only `python3`, which Ryoku already ships. **Ryoku ships `rust` too**: it is in Ryoku's base package set (`system/packages/base.packages`), because several AUR dependencies of the desktop are Rust programs. So a fresh Ryoku machine can build Hallow with nothing installed first. The catalog no longer lists `rust` for the same reason. The toolchain can still be missing if you removed it, or on a host that isn't Ryoku.
 
 | Option                                                                                                                               | For                                                                                                                           | Against                                                                                                                                                           |
 | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A. Build from source.** `setup.sh` runs `cargo build --release --locked`, then execs it.                                           | Code and data always come from the same commit. Crates are pinned and checksummed by `Cargo.lock`. No release infrastructure. | A fresh machine needs `rust` from pacman before the first rite. The first build takes a minute or two.                                                            |
+| **A. Build from source.** `setup.sh` runs `cargo build --release --locked`, then execs it.                                           | Code and data always come from the same commit. Crates are pinned and checksummed by `Cargo.lock`. No release infrastructure. | The first build takes a minute or two. A machine whose `rust` was removed needs it back first.                                                                    |
 | **B. Download a pinned binary.** `setup.sh` fetches a release asset and checks its SHA-256 against a checksum committed in the repo. | No toolchain needed. Fast first run.                                                                                          | Needs a release pipeline and a follow-up commit to record each checksum. The binary can drift from the checkout unless data is embedded and versions are checked. |
 | **C. Both.** Build when `cargo` exists, otherwise download.                                                                          | Best experience everywhere.                                                                                                   | Two paths to maintain and test.                                                                                                                                   |
 
-**Decision: A now, C later.** If `cargo` is missing, `setup.sh` stops and prints the exact command (`sudo pacman -S --needed rust`), the same way it treats a missing `python3` today. It never installs anything itself. The consecration runbook gains this as a prerequisite. Once the Rust version is the only one, `rust` stays in the `developer` circle and simply shows as `INSTALLED`.
+**Decision: A, with C only if it's ever needed.** Ryoku already provides `cargo`, so building from source costs nothing extra. If `cargo` is missing anyway, `setup.sh` stops and prints the exact command (`sudo pacman -S --needed rust`), the same way it treats a missing `python3` today. It never installs anything itself.
 
 `setup.sh` becomes:
 
@@ -72,9 +72,9 @@ src/
   cli.rs           flags, themed aliases, combination rules, intent
   catalog.rs       load, validate, digest, circles, select, suggest
   files.rs         safe home-file deployment (today's safe_files.py)
-  archives.rs      download, tar/deb/raw extraction, fonts, receipts, spec digest
+  archives.rs      download, tar/deb/raw extraction, renamed copies, receipts, spec digest
   plan.rs          steps, blockers, plan document, inscribe and load
-  managers/        pacman, aur, flatpak, npm, pnpm, uv, python-helper
+  managers/        pacman, flatpak, pnpm, uv
   theme.rs         dotfile destinations, Ryoku fixed theme, ryogami RPC, desktop
   report.rs        vigil, divine, text and JSON printing, label colors
   diff.rs          --scry unified diffs and size limits
@@ -98,21 +98,20 @@ The Python tests patch `subprocess`, `urllib`, and `HOME`. The Rust design makes
 
 The old rule "Python standard library only" becomes **"few, well-known, pinned crates."** Every dependency is locked in `Cargo.lock`, built with `--locked`, and checked in CI by `cargo deny` (advisories, licenses, duplicate versions, and allowed sources: crates.io only).
 
-| Need                     | Crate                                 | Notes                                                                                                                         |
-| ------------------------ | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Argument parsing         | `clap` (derive)                       | Themed aliases via `visible_alias`. See [CLI parity](#cli-parity) for argparse differences.                                   |
-| JSON                     | `serde`, `serde_json`                 | `preserve_order` off. Byte-exact output goes through `pyfmt.rs`, not `serde_json`'s formatter.                                |
-| HTTPS                    | `ureq` with `rustls`                  | Honors `https_proxy` and `HTTPS_PROXY` like urllib does. Redirects that leave HTTPS are refused. 60-second timeout.           |
-| SHA-256                  | `sha2`                                |                                                                                                                               |
-| Tar, gzip                | `tar`, `flate2` (pure-Rust backend)   | All tar artifacts in the catalog today are `.tar.gz`. `.deb` data members may be gz or xz.                                    |
-| xz, bzip2                | `liblzma`, `bzip2`                    | Only for `.deb` data members and `r:*` parity. Can be dropped if no artifact needs them; decided in Phase 3 from the catalog. |
-| Zip (fonts)              | `zip` with only the `deflate` feature |                                                                                                                               |
-| Diffs and "did you mean" | `similar` (`text` feature)            | Unified diffs for `--scry`, and difflib-style close matches (`get_close_matches`) for suggestions.                            |
-| Low-level file safety    | `rustix` (`fs`, `process`)            | `O_NOFOLLOW`, `O_EXCL`, `O_NONBLOCK`, `fstat`, `statvfs`, `geteuid`.                                                          |
-| Temp files               | `tempfile`                            | Same-directory temp files for atomic writes, and temporary download and staging directories.                                  |
-| Executable lookup        | `which`                               | Searches Hallow's augmented `PATH`, like `shutil.which(path=...)`.                                                            |
-| TUI (Phase 6)            | `ratatui`, `crossterm`                |                                                                                                                               |
-| Dev only                 | `assert_cmd`, `predicates`, `insta`   | Black-box CLI tests and TUI snapshot tests.                                                                                   |
+| Need                     | Crate                               | Notes                                                                                                                         |
+| ------------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Argument parsing         | `clap` (derive)                     | Themed aliases via `visible_alias`. See [CLI parity](#cli-parity) for argparse differences.                                   |
+| JSON                     | `serde`, `serde_json`               | `preserve_order` off. Byte-exact output goes through `pyfmt.rs`, not `serde_json`'s formatter.                                |
+| HTTPS                    | `ureq` with `rustls`                | Honors `https_proxy` and `HTTPS_PROXY` like urllib does. Redirects that leave HTTPS are refused. 60-second timeout.           |
+| SHA-256                  | `sha2`                              |                                                                                                                               |
+| Tar, gzip                | `tar`, `flate2` (pure-Rust backend) | All tar artifacts in the catalog today are `.tar.gz`. `.deb` data members may be gz or xz.                                    |
+| xz, bzip2                | `liblzma`, `bzip2`                  | Only for `.deb` data members and `r:*` parity. Can be dropped if no artifact needs them; decided in Phase 3 from the catalog. |
+| Diffs and "did you mean" | `similar` (`text` feature)          | Unified diffs for `--scry`, and difflib-style close matches (`get_close_matches`) for suggestions.                            |
+| Low-level file safety    | `rustix` (`fs`, `process`)          | `O_NOFOLLOW`, `O_EXCL`, `O_NONBLOCK`, `fstat`, `statvfs`, `geteuid`.                                                          |
+| Temp files               | `tempfile`                          | Same-directory temp files for atomic writes, and temporary download and staging directories.                                  |
+| Executable lookup        | `which`                             | Searches Hallow's augmented `PATH`, like `shutil.which(path=...)`.                                                            |
+| TUI (Phase 6)            | `ratatui`, `crossterm`              |                                                                                                                               |
+| Dev only                 | `assert_cmd`, `predicates`, `insta` | Black-box CLI tests and TUI snapshot tests.                                                                                   |
 
 Standard library covers the rest: Unix-socket JSON-RPC to ryogami (`std::os::unix::net`), file locks (`File::try_lock`, stable since Rust 1.89), terminal detection (`IsTerminal`), hard links, renames, and `fsync`. The `.deb` `ar` container and the flatpak `repo/config` keyfile stay hand-parsed, as they are today.
 
@@ -124,14 +123,13 @@ These are the places where "close enough" would cause churn or break safety. Eac
 
 ### Byte-identical files Hallow writes
 
-| Artifact                                          | Today                                                                                      | Rust requirement                                                                                                                                                                                                                                       |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Archive launchers in `~/.local/bin/`              | `#!/bin/sh\nexec <shlex.quote(path)> "$@"\n`                                               | Reproduce Python's `shlex.quote` exactly: leave the value unquoted if it only contains `[A-Za-z0-9_@%+=:,./-]`, otherwise wrap it in `'…'` with `'` written as `'"'"'`. A different quoting style would turn every launcher into a preserved conflict. |
-| Python-helper launcher and `.hallow-owned` marker | Same launcher shape; marker contains the entry ID                                          | Same bytes.                                                                                                                                                                                                                                            |
-| Receipts in `~/.local/state/hallow/receipts/`     | `json.dumps(receipt, sort_keys=True) + "\n"` (separators `", "` and `": "`, ASCII-escaped) | Write the same bytes so re-saving a receipt is a no-op. Parsing accepts any valid JSON.                                                                                                                                                                |
-| Deployment `spec` digest in receipts              | SHA-256 of `json.dumps(identity, sort_keys=True, separators=(",", ":"))`                   | Same canonical form, including `ensure_ascii` escaping (`\uXXXX`, with surrogate pairs above the BMP). If this drifts, every archive app looks out of date.                                                                                            |
-| `catalog_digest`                                  | Length-prefixed (8-byte big-endian) name and content chunks, SHA-256                       | Same algorithm over the embedded bytes.                                                                                                                                                                                                                |
-| Dotfiles and backups                              | Repository bytes; backups under `backups/<uuid4 hex>/`                                     | Same bytes and modes. Any random 32-hex-digit directory name is fine.                                                                                                                                                                                  |
+| Artifact                                      | Today                                                                                      | Rust requirement                                                                                                                                                                                                                                       |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Archive launchers in `~/.local/bin/`          | `#!/bin/sh\nexec <shlex.quote(path)> "$@"\n`                                               | Reproduce Python's `shlex.quote` exactly: leave the value unquoted if it only contains `[A-Za-z0-9_@%+=:,./-]`, otherwise wrap it in `'…'` with `'` written as `'"'"'`. A different quoting style would turn every launcher into a preserved conflict. |
+| Receipts in `~/.local/state/hallow/receipts/` | `json.dumps(receipt, sort_keys=True) + "\n"` (separators `", "` and `": "`, ASCII-escaped) | Write the same bytes so re-saving a receipt is a no-op. Parsing accepts any valid JSON.                                                                                                                                                                |
+| Deployment `spec` digest in receipts          | SHA-256 of `json.dumps(identity, sort_keys=True, separators=(",", ":"))`                   | Same canonical form, including `ensure_ascii` escaping (`\uXXXX`, with surrogate pairs above the BMP). If this drifts, every archive app looks out of date.                                                                                            |
+| `catalog_digest`                              | Length-prefixed (8-byte big-endian) name and content chunks, SHA-256                       | Same algorithm over the embedded bytes.                                                                                                                                                                                                                |
+| Dotfiles and backups                          | Repository bytes; backups under `backups/<uuid4 hex>/`                                     | Same bytes and modes. Any random 32-hex-digit directory name is fine.                                                                                                                                                                                  |
 
 All of this lives in `pyfmt.rs`: a sorted-key JSON writer with both Python separator styles and ASCII escaping, plus `quote` and `join` that match `shlex`.
 
@@ -153,7 +151,7 @@ A line-for-line port of `safe_files.py`:
 - Tar members: relative paths only, no duplicates, only files, directories, symlinks, and hard links. Links must resolve inside the archive and end at a regular file. Cycles and absolute targets are refused. Internal links become regular copies, and the executable bit maps to `0755` or `0600`.
 - `.deb`: hand-parsed `ar` container, only `data.tar*` is used.
 - `raw`: a single file with a checked relative filename.
-- Fonts: zip, `.ttf` and `.otf` only, flattened into `~/.local/share/fonts/JetBrainsMonoNerd/`, with duplicate names refused and retired fonts tracked in the receipt.
+- `copies`: renamed byte-for-byte copies of a payload member (Granted's `assumego`), with a missing source or a duplicate path refused. The deployment identity includes `copies` only for entries that declare it.
 - Receipt identity versions 0 and 1, and the `receipt-migrate` step, work exactly as they do now.
 
 ### Plans
@@ -179,18 +177,18 @@ Completion scripts stay hand-written, as now, so `--summon`, `--invite`, and the
 
 ## Test migration
 
-The 105 Python tests are behavior specifications. Each file maps to a Rust test module, and none are dropped:
+The 80 Python tests are behavior specifications. Each file maps to a Rust test module, and none are dropped:
 
 | Python file                | Tests | Rust home                                                          |
 | -------------------------- | ----- | ------------------------------------------------------------------ |
-| `test_safety.py`           | 41    | `files.rs`, `plan.rs`, `cli.rs` unit tests, plus `tests/safety.rs` |
-| `test_receipt_identity.py` | 13    | `archives.rs` unit tests, with golden digests from Python          |
+| `test_safety.py`           | 36    | `files.rs`, `plan.rs`, `cli.rs` unit tests, plus `tests/safety.rs` |
 | `test_config_diff.py`      | 12    | `tests/scry.rs`                                                    |
 | `test_interactive.py`      | 12    | `prompts.rs` tests, then TUI state tests in Phase 6                |
-| `test_font_archives.py`    | 11    | `archives.rs` font tests                                           |
-| `test_font_setup.py`       | 6     | `tests/fonts.rs`                                                   |
+| `test_receipt_identity.py` | 11    | `archives.rs` unit tests, with golden digests from Python          |
 | `test_pnpm_setup.py`       | 6     | `managers/pnpm.rs` tests                                           |
-| `test_receipt_setup.py`    | 4     | `tests/receipts.rs`                                                |
+| `test_receipt_setup.py`    | 3     | `tests/receipts.rs`                                                |
+
+The font, python-helper, npm and AUR install methods were removed from the Python version before the port (#104), so none of them are ported.
 
 `scripts/validate-palette.py` becomes a Rust integration test (`tests/palette.rs`) using the `toml` and `plist` crates as dev-dependencies, so development needs no Python either.
 
@@ -205,7 +203,7 @@ While both implementations exist, `tests/differential.rs` runs Python and Rust s
 - `--scry` on created, unchanged, differing, and no-trailing-newline files
 - `--inscribe` (the plan bytes, apart from the schema version)
 - every combination error
-- pre-seeded homes: existing receipts (v0 and v1), launchers, fonts, old wards, symlinked parents
+- pre-seeded homes: existing receipts (v0 and v1), launchers, renamed copies, old wards, symlinked parents
 
 Zero differences is the cutover gate. The harness is deleted along with the Python code.
 
@@ -227,14 +225,14 @@ Planner, managers' _detection_ side, `--divine`, `--vigil`, text and JSON scryin
 
 ### Phase 4: binding
 
-The setup lock, replan-under-lock, every install method, archives and fonts, receipts and migration, the python-helper, delta config, the bat cache, fixed theme over ryogami, desktop wallpaper, the Vulkan check, and `--bind-plan`. Command output streams through with stdio inherited, so `sudo` and `yay` prompts work exactly as they do today.
+The setup lock, replan-under-lock, every install method (pacman, flatpak, pnpm, uv, archive), archives and renamed copies, receipts and migration, delta config, the bat cache, fixed theme over ryogami, desktop wallpaper, the Vulkan check, and `--bind-plan`. Command output streams through with stdio inherited, so `sudo` prompts work exactly as they do today.
 
 ### Phase 5: cutover
 
 - The plain line-based guided rite (`prompts.rs`) reaches parity with today's prompts.
 - `setup.sh` switches to the Rust build.
 - Real-machine acceptance on Ryoku: identical preview output from both implementations on the same machine; a fresh-machine binding; and a binding on a machine set up by the Python version, which must report everything `INSTALLED` or `UNCHANGED` and rewrite nothing.
-- Python runtime, Python tests, the differential harness, `pyproject.toml`, `uv.lock`, and the Python CI steps are removed. AGENTS.md, CONVENTIONS.md, README, and the consecration runbook are updated, including the new `rust` prerequisite.
+- Python runtime, Python tests, the differential harness, `pyproject.toml`, `uv.lock`, and the Python CI steps are removed. AGENTS.md, CONVENTIONS.md, README, and the consecration runbook are updated.
 
 ### Phase 6: the guided rite as a TUI
 
@@ -263,7 +261,7 @@ Help (`?`) and quit (`q`, with confirmation once binding has started) are always
 
 - **Same engine.** The TUI never builds commands or writes files itself. It calls the planner, then `apply`.
 - **No new apply path.** Binding happens only after an explicit confirm on the binding screen, exactly mirroring `--bind`. The default answer is always No.
-- **sudo and yay prompts.** Before running any command that may prompt, the TUI leaves the alternate screen and restores the normal terminal, so prompts appear as they do today. It redraws afterwards, while the scrolling log keeps the history. `sudo -v` is never run on your behalf.
+- **sudo prompts.** Before running any command that may prompt, the TUI leaves the alternate screen and restores the normal terminal, so prompts appear as they do today. It redraws afterwards, while the scrolling log keeps the history. `sudo -v` is never run on your behalf.
 - **Terminals only.** The TUI starts only when stdin and stdout are both TTYs and the terminal is at least 80 × 24. Otherwise Hallow falls back to the plain guided rite.
 - **Accessible fallback.** `--plain` keeps the line-based prompts for screen readers, very small terminals, and anyone who prefers them. `NO_COLOR` is honored.
 - **Never color alone.** Focus and state always have a visible marker or label as well as a color.
@@ -278,18 +276,17 @@ The TUI is an explicit state machine (`tui/state.rs`) holding the selection, inv
 
 The port is done when all of these are true:
 
-- [ ] Every behavior covered by the 105 Python tests has a Rust test, and they pass.
+- [ ] Every behavior covered by the 80 Python tests has a Rust test, and they pass.
 - [ ] The differential harness shows zero differences across its matrix before Python is removed.
 - [ ] Golden tests prove byte-identical launchers, receipts, spec digests, and catalog digest.
 - [ ] On a real Ryoku machine set up by the Python version, the Rust rite reports nothing to install, writes nothing, and exits `0`.
 - [ ] A fresh Ryoku machine binds the `base` circle end to end.
 - [ ] `./scripts/verify` runs only Rust, shell, and Prettier checks, and passes in CI.
-- [ ] AGENTS.md, CONVENTIONS.md, README, the non-interactive guide, and the consecration runbook describe the Rust version and its `rust` prerequisite.
+- [ ] AGENTS.md, CONVENTIONS.md, README, the non-interactive guide, and the consecration runbook describe the Rust version.
 - [ ] The TUI completes the guided rite, falls back to the plain prompts off a TTY or with `--plain`, and declining to bind changes nothing.
 
 ## Open questions
 
-1. **Does Ryoku ship `rust` by default?** If it does, the bootstrap prerequisite disappears on fresh machines. Check with `pacman -Q rust` on a fresh install.
-2. **xz and bzip2:** keep them for `.deb` and `r:*` parity, or support only gzip and add others when an artifact needs them? The second option drops a C dependency (`liblzma`).
-3. **Install a `hallow` command?** For example, a managed `~/.local/bin/hallow` launcher pointing at the built binary, so the rite can run from anywhere. Out of scope unless wanted.
-4. **Phase 7 timing:** only if fresh-machine setup without a toolchain turns out to matter.
+1. **xz and bzip2:** keep them for `.deb` and `r:*` parity, or support only gzip and add others when an artifact needs them? The second option drops a C dependency (`liblzma`).
+2. **Install a `hallow` command?** For example, a managed `~/.local/bin/hallow` launcher pointing at the built binary, so the rite can run from anywhere. Out of scope unless wanted.
+3. **Phase 7 timing:** only if setup on a host without a Rust toolchain turns out to matter.
