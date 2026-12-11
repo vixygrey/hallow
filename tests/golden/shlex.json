@@ -1,0 +1,97 @@
+{
+  "join": [
+    {
+      "input": [
+        "sudo",
+        "pacman",
+        "-S",
+        "--needed",
+        "aws-cli-v2"
+      ],
+      "output": "sudo pacman -S --needed aws-cli-v2"
+    },
+    {
+      "input": [
+        "pnpm",
+        "add",
+        "--global",
+        "prettier@3.9.10"
+      ],
+      "output": "pnpm add --global prettier@3.9.10"
+    },
+    {
+      "input": [
+        "uv",
+        "tool",
+        "install",
+        "--python",
+        "3.14",
+        "cheznav==0.3.0"
+      ],
+      "output": "uv tool install --python 3.14 cheznav==0.3.0"
+    },
+    {
+      "input": [
+        "echo",
+        "it's",
+        "a b",
+        ""
+      ],
+      "output": "echo 'it'\"'\"'s' 'a b' ''"
+    },
+    {
+      "input": [],
+      "output": ""
+    }
+  ],
+  "quote": [
+    {
+      "input": "",
+      "output": "''"
+    },
+    {
+      "input": "plain",
+      "output": "plain"
+    },
+    {
+      "input": "a b",
+      "output": "'a b'"
+    },
+    {
+      "input": "it's",
+      "output": "'it'\"'\"'s'"
+    },
+    {
+      "input": "/home/o'brien/My Apps/bin/tool",
+      "output": "'/home/o'\"'\"'brien/My Apps/bin/tool'"
+    },
+    {
+      "input": "/home/zo\u00eb/bin/tool",
+      "output": "'/home/zo\u00eb/bin/tool'"
+    },
+    {
+      "input": "a@b%c+d=e:f,g./h-i_j",
+      "output": "a@b%c+d=e:f,g./h-i_j"
+    },
+    {
+      "input": "$HOME",
+      "output": "'$HOME'"
+    },
+    {
+      "input": "~",
+      "output": "'~'"
+    },
+    {
+      "input": "*",
+      "output": "'*'"
+    },
+    {
+      "input": "line\nbreak",
+      "output": "'line\nbreak'"
+    },
+    {
+      "input": "'",
+      "output": "''\"'\"''"
+    }
+  ]
+}

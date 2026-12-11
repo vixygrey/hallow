@@ -18,3 +18,5 @@ package-lock.json
 *.tar.gz
 *.zip
 *.deb
+tests/golden/**/*.json
+tests/golden/*.txt

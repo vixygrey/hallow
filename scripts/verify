@@ -73,6 +73,7 @@ temporary_directories+=("$compile_cache")
 PYTHONPYCACHEPREFIX="$compile_cache/pycache" python3 -m py_compile setup.py archives.py safe_files.py scripts/validate-palette.py
 python3 -B scripts/validate-palette.py
 python3 -B -m unittest discover -s tests -v
+python3 -B tests/golden/generate.py --check
 zsh -n dotfiles/.zshrc dotfiles/.config/hallow/setup.zsh
 shellcheck setup.sh scripts/format-python scripts/format-shell scripts/verify
 ./setup.sh --validate-catalog >/dev/null

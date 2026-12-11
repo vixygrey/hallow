@@ -1,0 +1,933 @@
+[
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "11ce161179a1e4dc93960c0740d905264061ed44d4f5b242f9f146d2a8f1154f",
+          "url": "https://example.invalid/tar-aarch64"
+        },
+        "x86_64": {
+          "sha256": "2af30a8bf7b8c5069b8d6c2cbc9a5e97863fc309e388155457471383d9da37d3",
+          "url": "https://example.invalid/tar-x86_64"
+        }
+      },
+      "commands": {
+        "tar-tool": "tar-tool/bin/tar-tool"
+      },
+      "id": "tar-tool",
+      "method": "archive",
+      "name": "tar-tool",
+      "notes": "Golden fixture.",
+      "package": "tar-tool",
+      "source": "https://example.invalid/docs",
+      "third_party": true,
+      "version": "1.2.3"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/tar-tool": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/tar-tool/1.2.3/tar-tool/bin/tar-tool \"$@\"\n"
+    },
+    "name": "tar-plain-home",
+    "source": "synthetic"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "11ce161179a1e4dc93960c0740d905264061ed44d4f5b242f9f146d2a8f1154f",
+          "url": "https://example.invalid/tar-aarch64"
+        },
+        "x86_64": {
+          "sha256": "2af30a8bf7b8c5069b8d6c2cbc9a5e97863fc309e388155457471383d9da37d3",
+          "url": "https://example.invalid/tar-x86_64"
+        }
+      },
+      "commands": {
+        "tar-tool": "tar-tool/bin/tar-tool"
+      },
+      "id": "tar-tool",
+      "method": "archive",
+      "name": "tar-tool",
+      "notes": "Golden fixture.",
+      "package": "tar-tool",
+      "source": "https://example.invalid/docs",
+      "third_party": true,
+      "version": "1.2.3"
+    },
+    "home": "/home/o'brien/My Apps",
+    "launchers": {
+      ".local/bin/tar-tool": "#!/bin/sh\nexec '/home/o'\"'\"'brien/My Apps/.local/share/hallow/apps/tar-tool/1.2.3/tar-tool/bin/tar-tool' \"$@\"\n"
+    },
+    "name": "tar-quoted-home",
+    "source": "synthetic"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "11ce161179a1e4dc93960c0740d905264061ed44d4f5b242f9f146d2a8f1154f",
+          "url": "https://example.invalid/tar-aarch64"
+        },
+        "x86_64": {
+          "sha256": "2af30a8bf7b8c5069b8d6c2cbc9a5e97863fc309e388155457471383d9da37d3",
+          "url": "https://example.invalid/tar-x86_64"
+        }
+      },
+      "commands": {
+        "tar-tool": "tar-tool/bin/tar-tool"
+      },
+      "id": "tar-tool",
+      "method": "archive",
+      "name": "tar-tool",
+      "notes": "Golden fixture.",
+      "package": "tar-tool",
+      "source": "https://example.invalid/docs",
+      "third_party": true,
+      "version": "1.2.3"
+    },
+    "home": "/home/zo\u00eb",
+    "launchers": {
+      ".local/bin/tar-tool": "#!/bin/sh\nexec '/home/zo\u00eb/.local/share/hallow/apps/tar-tool/1.2.3/tar-tool/bin/tar-tool' \"$@\"\n"
+    },
+    "name": "tar-non-ascii-home",
+    "source": "synthetic"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "e7ee82c0057359c27e47ef4db4550737e3440f711d0cda601c3539c5a2c95020",
+          "url": "https://example.invalid/override-aarch64"
+        },
+        "x86_64": {
+          "commands": {
+            "tool": "x86_64/bin/tool"
+          },
+          "sha256": "b3da09443f03bb0695752bc538c13c2aa1bb36882b0a8a61cc12da57efe97e60",
+          "url": "https://example.invalid/override-x86_64"
+        }
+      },
+      "commands": {
+        "tool": "bin/tool"
+      },
+      "id": "override-tool",
+      "method": "archive",
+      "name": "override-tool",
+      "notes": "Golden fixture.",
+      "package": "override-tool",
+      "source": "https://example.invalid/docs",
+      "third_party": true,
+      "version": "1.2.3"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/tool": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/override-tool/1.2.3/x86_64/bin/tool \"$@\"\n"
+    },
+    "name": "architecture-command-override-plain-home",
+    "source": "synthetic"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "e7ee82c0057359c27e47ef4db4550737e3440f711d0cda601c3539c5a2c95020",
+          "url": "https://example.invalid/override-aarch64"
+        },
+        "x86_64": {
+          "commands": {
+            "tool": "x86_64/bin/tool"
+          },
+          "sha256": "b3da09443f03bb0695752bc538c13c2aa1bb36882b0a8a61cc12da57efe97e60",
+          "url": "https://example.invalid/override-x86_64"
+        }
+      },
+      "commands": {
+        "tool": "bin/tool"
+      },
+      "id": "override-tool",
+      "method": "archive",
+      "name": "override-tool",
+      "notes": "Golden fixture.",
+      "package": "override-tool",
+      "source": "https://example.invalid/docs",
+      "third_party": true,
+      "version": "1.2.3"
+    },
+    "home": "/home/o'brien/My Apps",
+    "launchers": {
+      ".local/bin/tool": "#!/bin/sh\nexec '/home/o'\"'\"'brien/My Apps/.local/share/hallow/apps/override-tool/1.2.3/x86_64/bin/tool' \"$@\"\n"
+    },
+    "name": "architecture-command-override-quoted-home",
+    "source": "synthetic"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "e7ee82c0057359c27e47ef4db4550737e3440f711d0cda601c3539c5a2c95020",
+          "url": "https://example.invalid/override-aarch64"
+        },
+        "x86_64": {
+          "commands": {
+            "tool": "x86_64/bin/tool"
+          },
+          "sha256": "b3da09443f03bb0695752bc538c13c2aa1bb36882b0a8a61cc12da57efe97e60",
+          "url": "https://example.invalid/override-x86_64"
+        }
+      },
+      "commands": {
+        "tool": "bin/tool"
+      },
+      "id": "override-tool",
+      "method": "archive",
+      "name": "override-tool",
+      "notes": "Golden fixture.",
+      "package": "override-tool",
+      "source": "https://example.invalid/docs",
+      "third_party": true,
+      "version": "1.2.3"
+    },
+    "home": "/home/zo\u00eb",
+    "launchers": {
+      ".local/bin/tool": "#!/bin/sh\nexec '/home/zo\u00eb/.local/share/hallow/apps/override-tool/1.2.3/x86_64/bin/tool' \"$@\"\n"
+    },
+    "name": "architecture-command-override-non-ascii-home",
+    "source": "synthetic"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "ff8a944abfa52477e79fca4b31c1e1af189a9c5b9549aaf7b175e1fe9fbe9d3d",
+          "url": "https://example.invalid/copies-aarch64"
+        },
+        "x86_64": {
+          "sha256": "a82aa591528dd5d398e7257eb2d5727e658aca4588f54dde58491c5ff749f00b",
+          "url": "https://example.invalid/copies-x86_64"
+        }
+      },
+      "commands": {
+        "assumego": "assumego",
+        "granted": "granted"
+      },
+      "copies": {
+        "assumego": "granted"
+      },
+      "id": "copies-tool",
+      "method": "archive",
+      "name": "copies-tool",
+      "notes": "Golden fixture.",
+      "package": "copies-tool",
+      "source": "https://example.invalid/docs",
+      "third_party": true,
+      "version": "1.2.3"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/assumego": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/copies-tool/1.2.3/assumego \"$@\"\n",
+      ".local/bin/granted": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/copies-tool/1.2.3/granted \"$@\"\n"
+    },
+    "name": "copies-plain-home",
+    "source": "synthetic"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "ff8a944abfa52477e79fca4b31c1e1af189a9c5b9549aaf7b175e1fe9fbe9d3d",
+          "url": "https://example.invalid/copies-aarch64"
+        },
+        "x86_64": {
+          "sha256": "a82aa591528dd5d398e7257eb2d5727e658aca4588f54dde58491c5ff749f00b",
+          "url": "https://example.invalid/copies-x86_64"
+        }
+      },
+      "commands": {
+        "assumego": "assumego",
+        "granted": "granted"
+      },
+      "copies": {
+        "assumego": "granted"
+      },
+      "id": "copies-tool",
+      "method": "archive",
+      "name": "copies-tool",
+      "notes": "Golden fixture.",
+      "package": "copies-tool",
+      "source": "https://example.invalid/docs",
+      "third_party": true,
+      "version": "1.2.3"
+    },
+    "home": "/home/o'brien/My Apps",
+    "launchers": {
+      ".local/bin/assumego": "#!/bin/sh\nexec '/home/o'\"'\"'brien/My Apps/.local/share/hallow/apps/copies-tool/1.2.3/assumego' \"$@\"\n",
+      ".local/bin/granted": "#!/bin/sh\nexec '/home/o'\"'\"'brien/My Apps/.local/share/hallow/apps/copies-tool/1.2.3/granted' \"$@\"\n"
+    },
+    "name": "copies-quoted-home",
+    "source": "synthetic"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "ff8a944abfa52477e79fca4b31c1e1af189a9c5b9549aaf7b175e1fe9fbe9d3d",
+          "url": "https://example.invalid/copies-aarch64"
+        },
+        "x86_64": {
+          "sha256": "a82aa591528dd5d398e7257eb2d5727e658aca4588f54dde58491c5ff749f00b",
+          "url": "https://example.invalid/copies-x86_64"
+        }
+      },
+      "commands": {
+        "assumego": "assumego",
+        "granted": "granted"
+      },
+      "copies": {
+        "assumego": "granted"
+      },
+      "id": "copies-tool",
+      "method": "archive",
+      "name": "copies-tool",
+      "notes": "Golden fixture.",
+      "package": "copies-tool",
+      "source": "https://example.invalid/docs",
+      "third_party": true,
+      "version": "1.2.3"
+    },
+    "home": "/home/zo\u00eb",
+    "launchers": {
+      ".local/bin/assumego": "#!/bin/sh\nexec '/home/zo\u00eb/.local/share/hallow/apps/copies-tool/1.2.3/assumego' \"$@\"\n",
+      ".local/bin/granted": "#!/bin/sh\nexec '/home/zo\u00eb/.local/share/hallow/apps/copies-tool/1.2.3/granted' \"$@\"\n"
+    },
+    "name": "copies-non-ascii-home",
+    "source": "synthetic"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "cc55520980206c7b40294111ce3eeafb535492c1df10bf4ed64e2699e92da51e",
+          "url": "https://example.invalid/unicode-aarch64"
+        },
+        "x86_64": {
+          "sha256": "be4b722ee3f5dd8f9829653a22bfb8feb5d674871853d2a2b1243a7736c06723",
+          "url": "https://example.invalid/unicode-x86_64"
+        }
+      },
+      "commands": {
+        "caf\u00e9": "bin/caf\u00e9-\ud83d\udd6f\ufe0f",
+        "plain": "bin/plain"
+      },
+      "id": "unicode-tool",
+      "method": "archive",
+      "name": "unicode-tool",
+      "notes": "Golden fixture.",
+      "package": "unicode-tool",
+      "source": "https://example.invalid/docs",
+      "third_party": true,
+      "version": "1.2.3"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/caf\u00e9": "#!/bin/sh\nexec '/home/vixen/.local/share/hallow/apps/unicode-tool/1.2.3/bin/caf\u00e9-\ud83d\udd6f\ufe0f' \"$@\"\n",
+      ".local/bin/plain": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/unicode-tool/1.2.3/bin/plain \"$@\"\n"
+    },
+    "name": "non-ascii-plain-home",
+    "source": "synthetic"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "cc55520980206c7b40294111ce3eeafb535492c1df10bf4ed64e2699e92da51e",
+          "url": "https://example.invalid/unicode-aarch64"
+        },
+        "x86_64": {
+          "sha256": "be4b722ee3f5dd8f9829653a22bfb8feb5d674871853d2a2b1243a7736c06723",
+          "url": "https://example.invalid/unicode-x86_64"
+        }
+      },
+      "commands": {
+        "caf\u00e9": "bin/caf\u00e9-\ud83d\udd6f\ufe0f",
+        "plain": "bin/plain"
+      },
+      "id": "unicode-tool",
+      "method": "archive",
+      "name": "unicode-tool",
+      "notes": "Golden fixture.",
+      "package": "unicode-tool",
+      "source": "https://example.invalid/docs",
+      "third_party": true,
+      "version": "1.2.3"
+    },
+    "home": "/home/o'brien/My Apps",
+    "launchers": {
+      ".local/bin/caf\u00e9": "#!/bin/sh\nexec '/home/o'\"'\"'brien/My Apps/.local/share/hallow/apps/unicode-tool/1.2.3/bin/caf\u00e9-\ud83d\udd6f\ufe0f' \"$@\"\n",
+      ".local/bin/plain": "#!/bin/sh\nexec '/home/o'\"'\"'brien/My Apps/.local/share/hallow/apps/unicode-tool/1.2.3/bin/plain' \"$@\"\n"
+    },
+    "name": "non-ascii-quoted-home",
+    "source": "synthetic"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "cc55520980206c7b40294111ce3eeafb535492c1df10bf4ed64e2699e92da51e",
+          "url": "https://example.invalid/unicode-aarch64"
+        },
+        "x86_64": {
+          "sha256": "be4b722ee3f5dd8f9829653a22bfb8feb5d674871853d2a2b1243a7736c06723",
+          "url": "https://example.invalid/unicode-x86_64"
+        }
+      },
+      "commands": {
+        "caf\u00e9": "bin/caf\u00e9-\ud83d\udd6f\ufe0f",
+        "plain": "bin/plain"
+      },
+      "id": "unicode-tool",
+      "method": "archive",
+      "name": "unicode-tool",
+      "notes": "Golden fixture.",
+      "package": "unicode-tool",
+      "source": "https://example.invalid/docs",
+      "third_party": true,
+      "version": "1.2.3"
+    },
+    "home": "/home/zo\u00eb",
+    "launchers": {
+      ".local/bin/caf\u00e9": "#!/bin/sh\nexec '/home/zo\u00eb/.local/share/hallow/apps/unicode-tool/1.2.3/bin/caf\u00e9-\ud83d\udd6f\ufe0f' \"$@\"\n",
+      ".local/bin/plain": "#!/bin/sh\nexec '/home/zo\u00eb/.local/share/hallow/apps/unicode-tool/1.2.3/bin/plain' \"$@\"\n"
+    },
+    "name": "non-ascii-non-ascii-home",
+    "source": "synthetic"
+  },
+  {
+    "architecture": "aarch64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "e7ee82c0057359c27e47ef4db4550737e3440f711d0cda601c3539c5a2c95020",
+          "url": "https://example.invalid/override-aarch64"
+        },
+        "x86_64": {
+          "commands": {
+            "tool": "x86_64/bin/tool"
+          },
+          "sha256": "b3da09443f03bb0695752bc538c13c2aa1bb36882b0a8a61cc12da57efe97e60",
+          "url": "https://example.invalid/override-x86_64"
+        }
+      },
+      "commands": {
+        "tool": "bin/tool"
+      },
+      "id": "override-tool",
+      "method": "archive",
+      "name": "override-tool",
+      "notes": "Golden fixture.",
+      "package": "override-tool",
+      "source": "https://example.invalid/docs",
+      "third_party": true,
+      "version": "1.2.3"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/tool": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/override-tool/1.2.3/bin/tool \"$@\"\n"
+    },
+    "name": "architecture-command-override-aarch64",
+    "source": "synthetic"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "filename": "omp",
+          "format": "raw",
+          "sha256": "7085f5616a450370af23dbf377302a5e6b731071b1bdea3b34735b334f084761",
+          "url": "https://github.com/can1357/oh-my-pi/releases/download/v18.11.2/omp-linux-arm64"
+        },
+        "x86_64": {
+          "filename": "omp",
+          "format": "raw",
+          "sha256": "d7d68a2abda24d61870ef2b1943b3fc7bda236d0b98f9eed01b48d8e4d5ffdc7",
+          "url": "https://github.com/can1357/oh-my-pi/releases/download/v18.11.2/omp-linux-x64"
+        }
+      },
+      "commands": {
+        "omp": "omp"
+      },
+      "id": "omp",
+      "method": "archive",
+      "name": "omp",
+      "notes": "Official release executables published for Linux x86_64 and arm64.",
+      "package": "omp",
+      "source": "https://github.com/can1357/oh-my-pi/releases/tag/v18.11.2",
+      "third_party": true,
+      "version": "18.11.2"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/omp": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/omp/18.11.2/omp \"$@\"\n"
+    },
+    "name": "omp",
+    "source": "catalog"
+  },
+  {
+    "architecture": "aarch64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "filename": "omp",
+          "format": "raw",
+          "sha256": "7085f5616a450370af23dbf377302a5e6b731071b1bdea3b34735b334f084761",
+          "url": "https://github.com/can1357/oh-my-pi/releases/download/v18.11.2/omp-linux-arm64"
+        },
+        "x86_64": {
+          "filename": "omp",
+          "format": "raw",
+          "sha256": "d7d68a2abda24d61870ef2b1943b3fc7bda236d0b98f9eed01b48d8e4d5ffdc7",
+          "url": "https://github.com/can1357/oh-my-pi/releases/download/v18.11.2/omp-linux-x64"
+        }
+      },
+      "commands": {
+        "omp": "omp"
+      },
+      "id": "omp",
+      "method": "archive",
+      "name": "omp",
+      "notes": "Official release executables published for Linux x86_64 and arm64.",
+      "package": "omp",
+      "source": "https://github.com/can1357/oh-my-pi/releases/tag/v18.11.2",
+      "third_party": true,
+      "version": "18.11.2"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/omp": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/omp/18.11.2/omp \"$@\"\n"
+    },
+    "name": "omp",
+    "source": "catalog"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "filename": "dracula-sakura.jpg",
+          "format": "raw",
+          "sha256": "bbc9270962d4ec908333d2d59d7ab4e95799e63ec5fa275793aeefc43552c019",
+          "url": "https://w.wallhaven.cc/full/8o/wallhaven-8og89j.jpg"
+        },
+        "x86_64": {
+          "filename": "dracula-sakura.jpg",
+          "format": "raw",
+          "sha256": "bbc9270962d4ec908333d2d59d7ab4e95799e63ec5fa275793aeefc43552c019",
+          "url": "https://w.wallhaven.cc/full/8o/wallhaven-8og89j.jpg"
+        }
+      },
+      "id": "dracula-sakura-wallpaper",
+      "method": "archive",
+      "name": "Dracula Sakura wallpaper",
+      "notes": "Wallhaven-hosted artwork (original by Ornimid, via Pixiv) whose dominant colors (#424153, #ea4c88, #993399) match the Dracula-Sakura palette's base/rose/lilac. Applied via `ryogami wallpaper set` so Ryoku's matugen pipeline derives the live desktop palette from it; this is an approximation of theme/palette.json, not an exact static colorscheme. Wallhaven purity rating is sketchy, not SFW.",
+      "package": "dracula-sakura-wallpaper",
+      "source": "https://wallhaven.cc/w/8og89j",
+      "third_party": true,
+      "version": "1"
+    },
+    "home": "/home/vixen",
+    "launchers": {},
+    "name": "dracula-sakura-wallpaper",
+    "source": "catalog"
+  },
+  {
+    "architecture": "aarch64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "filename": "dracula-sakura.jpg",
+          "format": "raw",
+          "sha256": "bbc9270962d4ec908333d2d59d7ab4e95799e63ec5fa275793aeefc43552c019",
+          "url": "https://w.wallhaven.cc/full/8o/wallhaven-8og89j.jpg"
+        },
+        "x86_64": {
+          "filename": "dracula-sakura.jpg",
+          "format": "raw",
+          "sha256": "bbc9270962d4ec908333d2d59d7ab4e95799e63ec5fa275793aeefc43552c019",
+          "url": "https://w.wallhaven.cc/full/8o/wallhaven-8og89j.jpg"
+        }
+      },
+      "id": "dracula-sakura-wallpaper",
+      "method": "archive",
+      "name": "Dracula Sakura wallpaper",
+      "notes": "Wallhaven-hosted artwork (original by Ornimid, via Pixiv) whose dominant colors (#424153, #ea4c88, #993399) match the Dracula-Sakura palette's base/rose/lilac. Applied via `ryogami wallpaper set` so Ryoku's matugen pipeline derives the live desktop palette from it; this is an approximation of theme/palette.json, not an exact static colorscheme. Wallhaven purity rating is sketchy, not SFW.",
+      "package": "dracula-sakura-wallpaper",
+      "source": "https://wallhaven.cc/w/8og89j",
+      "third_party": true,
+      "version": "1"
+    },
+    "home": "/home/vixen",
+    "launchers": {},
+    "name": "dracula-sakura-wallpaper",
+    "source": "catalog"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "filename": "hadolint",
+          "format": "raw",
+          "sha256": "1456de767eff1cdd566a4a2f73d600f98d9f7af7e010212de98b40a02e02802e",
+          "url": "https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-linux-arm64"
+        },
+        "x86_64": {
+          "filename": "hadolint",
+          "format": "raw",
+          "sha256": "a61d39d96e6567f80066a978f37374116392ebae7024f1e09130eb1c96402244",
+          "url": "https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-linux-x86_64"
+        }
+      },
+      "commands": {
+        "hadolint": "hadolint"
+      },
+      "id": "hadolint",
+      "method": "archive",
+      "name": "hadolint",
+      "notes": "Dockerfile linter. Pins the upstream static release executables instead of the AUR source build, which compiles hadolint with a full Haskell (stack) toolchain. SHA-256 values match GitHub's published release-asset digests.",
+      "package": "hadolint",
+      "source": "https://github.com/hadolint/hadolint/releases/tag/v2.16.1",
+      "third_party": true,
+      "version": "2.16.1"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/hadolint": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/hadolint/2.16.1/hadolint \"$@\"\n"
+    },
+    "name": "hadolint",
+    "source": "catalog"
+  },
+  {
+    "architecture": "aarch64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "filename": "hadolint",
+          "format": "raw",
+          "sha256": "1456de767eff1cdd566a4a2f73d600f98d9f7af7e010212de98b40a02e02802e",
+          "url": "https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-linux-arm64"
+        },
+        "x86_64": {
+          "filename": "hadolint",
+          "format": "raw",
+          "sha256": "a61d39d96e6567f80066a978f37374116392ebae7024f1e09130eb1c96402244",
+          "url": "https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-linux-x86_64"
+        }
+      },
+      "commands": {
+        "hadolint": "hadolint"
+      },
+      "id": "hadolint",
+      "method": "archive",
+      "name": "hadolint",
+      "notes": "Dockerfile linter. Pins the upstream static release executables instead of the AUR source build, which compiles hadolint with a full Haskell (stack) toolchain. SHA-256 values match GitHub's published release-asset digests.",
+      "package": "hadolint",
+      "source": "https://github.com/hadolint/hadolint/releases/tag/v2.16.1",
+      "third_party": true,
+      "version": "2.16.1"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/hadolint": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/hadolint/2.16.1/hadolint \"$@\"\n"
+    },
+    "name": "hadolint",
+    "source": "catalog"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "aliases": [
+        "assume"
+      ],
+      "artifacts": {
+        "aarch64": {
+          "sha256": "0da965ca9b8200ce75794be246677a2f15909a9a87db89a9dc512aecee09a55d",
+          "url": "https://github.com/fwdcloudsec/granted/releases/download/v0.40.0/granted_0.40.0_linux_arm64.tar.gz"
+        },
+        "x86_64": {
+          "sha256": "c55e2ccaf60ed810b5d389f558c9a48a35b356375d7fe6666b19b98695eda794",
+          "url": "https://github.com/fwdcloudsec/granted/releases/download/v0.40.0/granted_0.40.0_linux_x86_64.tar.gz"
+        }
+      },
+      "commands": {
+        "assumego": "assumego",
+        "granted": "granted"
+      },
+      "copies": {
+        "assumego": "granted"
+      },
+      "id": "granted",
+      "method": "archive",
+      "name": "granted",
+      "notes": "AWS access utility. Pins the upstream release tarballs instead of the AUR source build; SHA-256 values match GitHub's published release-asset digests. assumego is the granted binary under another name (Granted changes behavior by the name it runs as), so Hallow deploys a renamed copy. The assume script must be sourced, so Hallow's Zsh fragment provides an assume function that sources it from the installed release; it never runs Granted's own shell-alias setup. Profiles, SSO, and browser configuration remain yours.",
+      "package": "granted",
+      "source": "https://github.com/fwdcloudsec/granted/releases/tag/v0.40.0",
+      "third_party": true,
+      "version": "0.40.0"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/assumego": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/granted/0.40.0/assumego \"$@\"\n",
+      ".local/bin/granted": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/granted/0.40.0/granted \"$@\"\n"
+    },
+    "name": "granted",
+    "source": "catalog"
+  },
+  {
+    "architecture": "aarch64",
+    "entry": {
+      "aliases": [
+        "assume"
+      ],
+      "artifacts": {
+        "aarch64": {
+          "sha256": "0da965ca9b8200ce75794be246677a2f15909a9a87db89a9dc512aecee09a55d",
+          "url": "https://github.com/fwdcloudsec/granted/releases/download/v0.40.0/granted_0.40.0_linux_arm64.tar.gz"
+        },
+        "x86_64": {
+          "sha256": "c55e2ccaf60ed810b5d389f558c9a48a35b356375d7fe6666b19b98695eda794",
+          "url": "https://github.com/fwdcloudsec/granted/releases/download/v0.40.0/granted_0.40.0_linux_x86_64.tar.gz"
+        }
+      },
+      "commands": {
+        "assumego": "assumego",
+        "granted": "granted"
+      },
+      "copies": {
+        "assumego": "granted"
+      },
+      "id": "granted",
+      "method": "archive",
+      "name": "granted",
+      "notes": "AWS access utility. Pins the upstream release tarballs instead of the AUR source build; SHA-256 values match GitHub's published release-asset digests. assumego is the granted binary under another name (Granted changes behavior by the name it runs as), so Hallow deploys a renamed copy. The assume script must be sourced, so Hallow's Zsh fragment provides an assume function that sources it from the installed release; it never runs Granted's own shell-alias setup. Profiles, SSO, and browser configuration remain yours.",
+      "package": "granted",
+      "source": "https://github.com/fwdcloudsec/granted/releases/tag/v0.40.0",
+      "third_party": true,
+      "version": "0.40.0"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/assumego": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/granted/0.40.0/assumego \"$@\"\n",
+      ".local/bin/granted": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/granted/0.40.0/granted \"$@\"\n"
+    },
+    "name": "granted",
+    "source": "catalog"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "1cf213838f4e6bdc9091e3ae1e516643d11bb011e64ec6480f3a3b6dd3bb15ff",
+          "url": "https://github.com/iann0036/iamlive/releases/download/v1.1.28/iamlive_1.1.28_linux_arm64.tar.gz"
+        },
+        "x86_64": {
+          "sha256": "aef1d41d27c5b9a513f0b96b9ff5ed0fc9c076cea5b024d50311e6a76aae13f7",
+          "url": "https://github.com/iann0036/iamlive/releases/download/v1.1.28/iamlive_1.1.28_linux_amd64.tar.gz"
+        }
+      },
+      "commands": {
+        "iamlive": "iamlive"
+      },
+      "id": "iamlive",
+      "method": "archive",
+      "name": "iamlive",
+      "notes": "IAM policy generator; no official Arch or AUR package exists, so this pins the upstream project's own GitHub release Linux tarballs directly.",
+      "package": "iamlive",
+      "source": "https://github.com/iann0036/iamlive",
+      "third_party": true,
+      "version": "1.1.28"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/iamlive": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/iamlive/1.1.28/iamlive \"$@\"\n"
+    },
+    "name": "iamlive",
+    "source": "catalog"
+  },
+  {
+    "architecture": "aarch64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "1cf213838f4e6bdc9091e3ae1e516643d11bb011e64ec6480f3a3b6dd3bb15ff",
+          "url": "https://github.com/iann0036/iamlive/releases/download/v1.1.28/iamlive_1.1.28_linux_arm64.tar.gz"
+        },
+        "x86_64": {
+          "sha256": "aef1d41d27c5b9a513f0b96b9ff5ed0fc9c076cea5b024d50311e6a76aae13f7",
+          "url": "https://github.com/iann0036/iamlive/releases/download/v1.1.28/iamlive_1.1.28_linux_amd64.tar.gz"
+        }
+      },
+      "commands": {
+        "iamlive": "iamlive"
+      },
+      "id": "iamlive",
+      "method": "archive",
+      "name": "iamlive",
+      "notes": "IAM policy generator; no official Arch or AUR package exists, so this pins the upstream project's own GitHub release Linux tarballs directly.",
+      "package": "iamlive",
+      "source": "https://github.com/iann0036/iamlive",
+      "third_party": true,
+      "version": "1.1.28"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/iamlive": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/iamlive/1.1.28/iamlive \"$@\"\n"
+    },
+    "name": "iamlive",
+    "source": "catalog"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "format": "deb",
+          "sha256": "914eeca87b18b55356c58be197080f73742b3ca60d3823f0a45670dc9056aa9c",
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.896.0/ubuntu_arm64/session-manager-plugin.deb"
+        },
+        "x86_64": {
+          "format": "deb",
+          "sha256": "53f51fcc67314a4bf85888a38a3967cd41f8d0f28a60a9469a63acf935ba713e",
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.896.0/ubuntu_64bit/session-manager-plugin.deb"
+        }
+      },
+      "commands": {
+        "session-manager-plugin": "usr/local/sessionmanagerplugin/bin/session-manager-plugin"
+      },
+      "id": "session-manager-plugin",
+      "method": "archive",
+      "name": "session-manager-plugin",
+      "notes": "Official AWS Debian payload, extracted user-locally without maintainer scripts or host writes. The package declares only libc6; the command points directly to its relocatable Go executable, while systemd/upstart files in the payload are inert.",
+      "package": "session-manager-plugin",
+      "source": "https://docs.aws.amazon.com/systems-manager/latest/userguide/install-plugin-debian-and-ubuntu.html",
+      "third_party": true,
+      "version": "1.2.896.0"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/session-manager-plugin": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/session-manager-plugin/1.2.896.0/usr/local/sessionmanagerplugin/bin/session-manager-plugin \"$@\"\n"
+    },
+    "name": "session-manager-plugin",
+    "source": "catalog"
+  },
+  {
+    "architecture": "aarch64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "format": "deb",
+          "sha256": "914eeca87b18b55356c58be197080f73742b3ca60d3823f0a45670dc9056aa9c",
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.896.0/ubuntu_arm64/session-manager-plugin.deb"
+        },
+        "x86_64": {
+          "format": "deb",
+          "sha256": "53f51fcc67314a4bf85888a38a3967cd41f8d0f28a60a9469a63acf935ba713e",
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.896.0/ubuntu_64bit/session-manager-plugin.deb"
+        }
+      },
+      "commands": {
+        "session-manager-plugin": "usr/local/sessionmanagerplugin/bin/session-manager-plugin"
+      },
+      "id": "session-manager-plugin",
+      "method": "archive",
+      "name": "session-manager-plugin",
+      "notes": "Official AWS Debian payload, extracted user-locally without maintainer scripts or host writes. The package declares only libc6; the command points directly to its relocatable Go executable, while systemd/upstart files in the payload are inert.",
+      "package": "session-manager-plugin",
+      "source": "https://docs.aws.amazon.com/systems-manager/latest/userguide/install-plugin-debian-and-ubuntu.html",
+      "third_party": true,
+      "version": "1.2.896.0"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/session-manager-plugin": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/session-manager-plugin/1.2.896.0/usr/local/sessionmanagerplugin/bin/session-manager-plugin \"$@\"\n"
+    },
+    "name": "session-manager-plugin",
+    "source": "catalog"
+  },
+  {
+    "architecture": "x86_64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "8426b788dde7e6249616058327fadb68a1c15425cf916d081d253e87a6d5260d",
+          "url": "https://github.com/christo-auer/eilmeldung/releases/download/1.10.1/eilmeldung-aarch64-unknown-linux-musl-1.10.1.tar.gz"
+        },
+        "x86_64": {
+          "sha256": "5e3e6a1386ae45829f768c41537e8bbc168d16217680938c860b795c2b743f3c",
+          "url": "https://github.com/christo-auer/eilmeldung/releases/download/1.10.1/eilmeldung-x86_64-unknown-linux-musl-1.10.1.tar.gz"
+        }
+      },
+      "commands": {
+        "eilmeldung": "eilmeldung/eilmeldung"
+      },
+      "id": "eilmeldung",
+      "method": "archive",
+      "name": "Eilmeldung",
+      "notes": "Upstream checksum-pinned static Linux release executables. RSS feeds and providers are configured manually on first launch; no existing feed database is changed by setup. Explicit source approval required.",
+      "package": "eilmeldung",
+      "source": "https://github.com/christo-auer/eilmeldung/releases/tag/1.10.1",
+      "third_party": true,
+      "version": "1.10.1"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/eilmeldung": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/eilmeldung/1.10.1/eilmeldung/eilmeldung \"$@\"\n"
+    },
+    "name": "eilmeldung",
+    "source": "catalog"
+  },
+  {
+    "architecture": "aarch64",
+    "entry": {
+      "artifacts": {
+        "aarch64": {
+          "sha256": "8426b788dde7e6249616058327fadb68a1c15425cf916d081d253e87a6d5260d",
+          "url": "https://github.com/christo-auer/eilmeldung/releases/download/1.10.1/eilmeldung-aarch64-unknown-linux-musl-1.10.1.tar.gz"
+        },
+        "x86_64": {
+          "sha256": "5e3e6a1386ae45829f768c41537e8bbc168d16217680938c860b795c2b743f3c",
+          "url": "https://github.com/christo-auer/eilmeldung/releases/download/1.10.1/eilmeldung-x86_64-unknown-linux-musl-1.10.1.tar.gz"
+        }
+      },
+      "commands": {
+        "eilmeldung": "eilmeldung/eilmeldung"
+      },
+      "id": "eilmeldung",
+      "method": "archive",
+      "name": "Eilmeldung",
+      "notes": "Upstream checksum-pinned static Linux release executables. RSS feeds and providers are configured manually on first launch; no existing feed database is changed by setup. Explicit source approval required.",
+      "package": "eilmeldung",
+      "source": "https://github.com/christo-auer/eilmeldung/releases/tag/1.10.1",
+      "third_party": true,
+      "version": "1.10.1"
+    },
+    "home": "/home/vixen",
+    "launchers": {
+      ".local/bin/eilmeldung": "#!/bin/sh\nexec /home/vixen/.local/share/hallow/apps/eilmeldung/1.10.1/eilmeldung/eilmeldung \"$@\"\n"
+    },
+    "name": "eilmeldung",
+    "source": "catalog"
+  }
+]
