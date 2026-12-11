@@ -162,7 +162,7 @@ A line-for-line port of `safe_files.py`:
 
 - Status tokens and their ANSI colors (from `_LABEL_COLORS`) are unchanged, and color is used only on a TTY. `NO_COLOR` is honored as a new nicety.
 - The JSON for `--vigil`, `--divine`, `--grimoire --format json`, and plan output keeps the same keys and value types, pretty-printed with sorted keys.
-- Themed messages match [CONVENTIONS.md](../CONVENTIONS.md) word for word, including the summary line ("The scrying shows N actions, …") and "The rite is sealed. 🌸🕯️".
+- Themed messages match [CONVENTIONS.md](../CONVENTIONS.md) word for word, including the summary line ("The scrying shows N actions, …") and "The rite is sealed. 🕯️".
 - `--scry` output matches `difflib.unified_diff` (`--- current/<path>`, `+++ desired/<path>`, `@@` hunks with 3 lines of context), plus the custom `\ No newline at end of file` line and the 64 KiB per-file and 256 KiB total limits.
 - Exit codes stay `0`, `2`, `3`, and `130`. Errors print `ERROR: <message>` to stderr.
 

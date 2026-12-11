@@ -1217,7 +1217,7 @@ class Setup:
                 "(preserved conflicts); review them before any --replace."
             )
         else:
-            print("The rite is sealed. 🌸🕯️")
+            print("The rite is sealed. 🕯️")
 
     def plan(self):
         if self.args.profile:

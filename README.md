@@ -1,6 +1,6 @@
 <img src="assets/hallow-social.png" alt="Hallow: a candle in a warded circle, flanked by sakura in bloom. Nothing enters uninvited." width="960">
 
-# 🌸🕯️ Hallow
+# 🕯️ Hallow
 
 Hallow consecrates a **Ryoku (CachyOS edition)** workstation. It lays out a chosen set of CLI, TUI, and desktop applications and draws the Dracula-Sakura sigils (configuration) for the tools that wear them. Nothing crosses the threshold until you see it in the preview and say yes.
 
