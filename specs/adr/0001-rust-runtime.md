@@ -1,6 +1,6 @@
 # ADR 0001: Rewrite Hallow's runtime in Rust
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-11
 - Spec: [Rust port and guided-rite TUI](../rust-port.md)
 
