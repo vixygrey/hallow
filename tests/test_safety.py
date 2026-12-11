@@ -235,9 +235,9 @@ class CommandSafety(unittest.TestCase):
                     str(ROOT / "setup.py"),
                     "--apps-only",
                     "--profile",
-                    "base",
+                    "terminal",
                     "--skip",
-                    "git",
+                    "duf",
                     "--format",
                     "json",
                 ],
@@ -247,10 +247,10 @@ class CommandSafety(unittest.TestCase):
                 check=False,
             )
             document = json.loads(result.stdout)
-            self.assertEqual(document["intent"]["profiles"], ["base"])
+            self.assertEqual(document["intent"]["profiles"], ["terminal"])
             self.assertIn("micro", document["selected_ids"])
-            self.assertIn("helix", document["selected_ids"])
-            self.assertNotIn("git", document["selected_ids"])
+            self.assertIn("zellij", document["selected_ids"])
+            self.assertNotIn("duf", document["selected_ids"])
 
     def test_legacy_d2_package_requires_manual_conflict_review_before_apply(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -291,63 +291,18 @@ class CommandSafety(unittest.TestCase):
                     app.apply()
                 self.assertIn("flatpak run", wrapper.read_text())
 
-    def test_helix_selection_adds_hx_without_overwriting_existing_command(self):
+    def test_managed_zsh_editor_defaults_to_micro_and_preserves_explicit_values(self):
         with tempfile.TemporaryDirectory() as temporary:
-            with (
-                patch.dict(os.environ, {"HOME": temporary}, clear=False),
-                patch.object(setup.Setup, "pacman_installed", return_value={"helix"}),
-            ):
-                app = setup.Setup(
-                    SimpleNamespace(replace=[], trust=[], profile=[], apps_only=True, quiet=True)
-                )
-                entry = next(entry for entry in setup.catalog() if entry["id"] == "helix")
-                app.selected = [entry]
-                with contextlib.redirect_stdout(io.StringIO()):
-                    app.plan()
-                self.assertEqual(app.app_status(entry)["state"], "missing")
-                self.assertEqual([action["kind"] for action in setup.action_records(app)], ["file"])
-                with contextlib.redirect_stdout(io.StringIO()):
-                    app.apply()
-                self.assertEqual(app.app_status(entry)["state"], "installed")
-                command = Path(temporary) / ".local/bin/hx"
-                self.assertTrue(os.access(command, os.X_OK))
-
-                command.write_text("#!/bin/sh\nexit 7\n")
-                with contextlib.redirect_stdout(io.StringIO()):
-                    app.plan()
-                self.assertEqual(app.app_status(entry)["state"], "command-conflict")
-                self.assertTrue(any(".local/bin/hx conflicts" in block for block in app.blocks))
-                with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SafetyError):
-                    app.apply()
-                self.assertEqual(command.read_text(), "#!/bin/sh\nexit 7\n")
-
-    def test_managed_zsh_editor_requires_helix_and_preserves_explicit_values(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            home = Path(temporary)
-            bin_path = home / "bin"
-            bin_path.mkdir()
-            hx = bin_path / "hx"
-            helix = bin_path / "helix"
-            for command in (hx, helix):
-                command.write_text("#!/bin/sh\nexit 0\n")
-                command.chmod(0o755)
-            environment = {
-                "HOME": temporary,
-                "PATH": str(bin_path),
-            }
+            environment = {"HOME": temporary, "PATH": "/usr/bin:/bin"}
             script = (
                 f'source {ROOT}/dotfiles/.config/hallow/setup.zsh; print -r -- "$EDITOR $VISUAL"'
             )
-            for available, values, expected in [
-                (True, {}, "hx hx"),
-                (False, {}, "micro micro"),
-                (True, {"EDITOR": "vim", "VISUAL": "emacs"}, "vim emacs"),
+            for values, expected in [
+                ({}, "micro micro"),
+                ({"EDITOR": "vim"}, "vim vim"),
+                ({"EDITOR": "vim", "VISUAL": "emacs"}, "vim emacs"),
             ]:
-                with self.subTest(available=available, values=values):
-                    if not available:
-                        helix.chmod(0o644)
-                    else:
-                        helix.chmod(0o755)
+                with self.subTest(values=values):
                     result = subprocess.run(
                         [shutil.which("zsh"), "-fc", script],
                         env={**environment, **values},
@@ -510,7 +465,7 @@ class CommandSafety(unittest.TestCase):
                 check=False,
             )
             filtered = subprocess.run(
-                [sys.executable, str(ROOT / "setup.py"), "--list", "--profile", "base"],
+                [sys.executable, str(ROOT / "setup.py"), "--list", "--profile", "terminal"],
                 env={**environment, "HOME": temporary},
                 text=True,
                 capture_output=True,
@@ -526,7 +481,7 @@ class CommandSafety(unittest.TestCase):
                     str(ROOT / "setup.py"),
                     "--list",
                     "--only",
-                    "micro,rust",
+                    "micro,uv",
                     "--format",
                     "json",
                 ],
@@ -538,12 +493,10 @@ class CommandSafety(unittest.TestCase):
             self.assertEqual(json_result.returncode, 0, json_result.stderr)
             document = json.loads(json_result.stdout)
             self.assertEqual(document["kind"], "catalog")
-            self.assertEqual(
-                sorted(entry["id"] for entry in document["entries"]), ["micro", "rust"]
-            )
+            self.assertEqual(sorted(entry["id"] for entry in document["entries"]), ["micro", "uv"])
             self.assertEqual(
                 next(entry for entry in document["entries"] if entry["id"] == "micro")["profiles"],
-                ["base"],
+                ["terminal"],
             )
             self.assertEqual(list(Path(temporary).iterdir()), [])
 

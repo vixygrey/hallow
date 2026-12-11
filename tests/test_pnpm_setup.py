@@ -92,6 +92,7 @@ else:
             "name": "Prettier",
             "method": "pnpm",
             "package": "prettier",
+            "command": "prettier",
             "version": "3.9.10",
             "source": "https://prettier.io/",
             "notes": "Pinned formatter",

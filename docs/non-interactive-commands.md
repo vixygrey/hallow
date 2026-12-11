@@ -8,25 +8,25 @@ Every themed flag is an exact synonym for its plain flag. Use whichever you like
 
 ## Choosing and scrying
 
-Without a selection flag, non-interactive planning selects the whole grimoire and every sigil; it does **not** fall back to the guided rite's `base` circle. Read the scrying and narrow the selection before you bind.
+Without a selection flag, non-interactive planning selects the whole grimoire and every sigil; it does **not** fall back to the guided rite's `terminal` circle. Read the scrying and narrow the selection before you bind.
 
-| Themed                 | Plain                   | Effect                                                                                                     |
-| ---------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `--circle NAME[,NAME]` | `--profile NAME[,NAME]` | Choose checked-in circles: `base`, `terminal`, `developer`, `cloud`, `security`, `desktop`, `ai`, `other`. |
-| `--summon ID[,ID]`     | `--only ID[,ID]`        | Summon catalog IDs or aliases, alone or alongside a circle.                                                |
-| `--banish ID[,ID]`     | `--skip ID[,ID]`        | Banish entries from the selection; banishment wins over summoning.                                         |
-|                        | `--apps-only`           | Plan applications without sigils (managed configuration files).                                            |
-|                        | `--theme-only`          | Plan sigils without applications; cannot be combined with application selection flags.                     |
-| `--invite ID[,ID]`     | `--trust ID[,ID]`       | Invite named strangers (third-party sources) in for this run. Choosing never invites on its own.           |
-|                        | `--format json`         | Print machine-readable output instead of text.                                                             |
-|                        | `--quiet`               | Omit already-satisfied `INSTALLED`/`UNCHANGED` lines from text scrying.                                    |
-| `--bind`               | `--apply`               | Bind the reviewed selection; without it, Hallow only scries.                                               |
+| Themed                 | Plain                   | Effect                                                                                             |
+| ---------------------- | ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `--circle NAME[,NAME]` | `--profile NAME[,NAME]` | Choose checked-in circles: `terminal`, `developer`, `cloud`, `security`, `desktop`, `ai`, `other`. |
+| `--summon ID[,ID]`     | `--only ID[,ID]`        | Summon catalog IDs or aliases, alone or alongside a circle.                                        |
+| `--banish ID[,ID]`     | `--skip ID[,ID]`        | Banish entries from the selection; banishment wins over summoning.                                 |
+|                        | `--apps-only`           | Plan applications without sigils (managed configuration files).                                    |
+|                        | `--theme-only`          | Plan sigils without applications; cannot be combined with application selection flags.             |
+| `--invite ID[,ID]`     | `--trust ID[,ID]`       | Invite named strangers (third-party sources) in for this run. Choosing never invites on its own.   |
+|                        | `--format json`         | Print machine-readable output instead of text.                                                     |
+|                        | `--quiet`               | Omit already-satisfied `INSTALLED`/`UNCHANGED` lines from text scrying.                            |
+| `--bind`               | `--apply`               | Bind the reviewed selection; without it, Hallow only scries.                                       |
 
 Selection and invitation flags accept comma-separated values and can be repeated. A required stranger left uninvited blocks the plan; there is no invite-all or ignore-errors option. A blocker stops the rite before anything is bound. Old wards (existing different home files) are preserved, never overwritten.
 
 ```sh
-./setup.sh --apps-only --circle base
-./setup.sh --apps-only --circle base,terminal --banish btop
+./setup.sh --apps-only --circle terminal
+./setup.sh --apps-only --circle terminal,developer --banish zed
 ./setup.sh --apps-only --summon omp,posting --invite omp,posting
 # Only after reading that scrying:
 ./setup.sh --apps-only --summon omp,posting --invite omp,posting --bind
@@ -35,7 +35,7 @@ Selection and invitation flags accept comma-separated values and can be repeated
 `--grimoire` (`--list`) opens the grimoire: catalog IDs, methods, sources, notes, and circle memberships. It accepts selection flags and `--format json`:
 
 ```sh
-./setup.sh --grimoire --circle base
+./setup.sh --grimoire --circle terminal
 ./setup.sh --grimoire --summon omp,posting --format json
 ```
 
@@ -55,8 +55,8 @@ Selection and invitation flags accept comma-separated values and can be repeated
 `--inscribe FILE` (`--plan-out FILE`) writes a new JSON plan to a path you choose explicitly; pair it with `--format json`. `--bind-plan FILE` (`--apply-plan FILE`) binds a reviewed plan without repeating selection or invitation flags. Hallow checks the schema, the grimoire digest, and the selection intent, then plans again under the setup lock. It never executes saved actions verbatim. Editing the grimoire or the circles invalidates inscribed plans, so inscribe them again. Filesystem and package state is rechecked at binding.
 
 ```sh
-./setup.sh --apps-only --circle base --format json --inscribe base-plan.json
-./setup.sh --bind-plan base-plan.json
+./setup.sh --apps-only --circle terminal --format json --inscribe terminal-plan.json
+./setup.sh --bind-plan terminal-plan.json
 ```
 
 Inscribed plans can include local conflict details, so read them before sharing. `--bind-plan` is itself a binding and accepts no extra selection or invitation flags.

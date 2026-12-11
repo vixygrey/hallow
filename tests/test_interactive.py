@@ -35,10 +35,10 @@ def temp_home():
 
 
 class PromptHelpers(unittest.TestCase):
-    def test_profiles_default_is_base(self):
-        profile_map = {"base": ["a"], "terminal": ["b"]}
+    def test_profiles_default_is_terminal(self):
+        profile_map = {"cloud": ["a"], "terminal": ["b"]}
         with patch("builtins.input", side_effect=[""]), contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(setup.ask_profiles(profile_map), ["base"])
+            self.assertEqual(setup.ask_profiles(profile_map), ["terminal"])
 
     def test_profiles_accepts_numbers_names_and_all(self):
         profile_map = {"base": ["a"], "terminal": ["b"], "other": ["c"]}
@@ -92,7 +92,7 @@ class InteractiveFlow(unittest.TestCase):
         return rc, home, captured.getvalue()
 
     def test_bare_run_declined_apply_changes_nothing(self):
-        rc, home, output = self.run_main([], ["", "", "n"])
+        rc, home, output = self.run_main([], ["", "", "n", "n", "n"])
         self.assertIn("The circles of Hallow", output)
         self.assertNotIn(".local/bin", str(home))
         self.assertFalse((home / ".config").exists())
@@ -100,7 +100,7 @@ class InteractiveFlow(unittest.TestCase):
         self.assertIn(rc, (0, 2))
 
     def test_bare_run_apps_only_declined_apply_changes_nothing(self):
-        rc, home, output = self.run_main([], ["", "n", "n"])
+        rc, home, output = self.run_main([], ["", "n", "n", "n", "n"])
         self.assertNotIn("CREATE .config", output)
         self.assertFalse((home / ".config").exists())
         self.assertFalse((home / ".zshrc").exists())
@@ -116,7 +116,7 @@ class InteractiveFlow(unittest.TestCase):
         self.assertFalse((home / ".config").exists())
 
     def test_explicit_flags_skip_profile_prompt(self):
-        rc, home, output = self.run_main(["--interactive", "--profile", "base"], ["n", "n"])
+        rc, home, output = self.run_main(["--interactive", "--profile", "ai"], ["n", "n"])
         self.assertNotIn("The circles of Hallow", output)
         self.assertIn(rc, (0, 2))
 
@@ -159,8 +159,8 @@ class ThemedAliases(unittest.TestCase):
     def test_aliases_match_plain_flags(self):
         pairs = [
             (
-                ["--list", "--profile", "base", "--skip", "micro", "--format", "json"],
-                ["--grimoire", "--circle", "base", "--banish", "micro", "--format", "json"],
+                ["--list", "--profile", "terminal", "--skip", "micro", "--format", "json"],
+                ["--grimoire", "--circle", "terminal", "--banish", "micro", "--format", "json"],
             ),
             (
                 ["--list", "--only", "omp", "--trust", "omp"],

@@ -19,7 +19,7 @@ Hallow will not do any of this for you. Every step is a deliberate, reviewable c
 From the Hallow checkout, preview the same circles you used before:
 
 ```sh
-./setup.sh --circle base,terminal,developer
+./setup.sh --circle terminal,developer
 ```
 
 Expect archive apps, npm and pnpm tools, and the Vulkan check to show as planned again. Their old installs live in the old folders and are invisible to Hallow. Launchers that still point at the old folders show up as conflicts.
@@ -39,7 +39,7 @@ mkdir -p ~/vixygrey-retired/bin
 grep -lIs '/.local/share/vixygrey/' ~/.local/bin/* | xargs -r -I{} mv -- {} ~/vixygrey-retired/bin/
 ```
 
-`~/.local/bin/hx` doesn't point into the old folders, and Hallow writes an identical copy, so leave it alone.
+If you have an old `~/.local/bin/hx` Helix wrapper, Hallow no longer manages it. Keep or remove it as you like.
 
 ## 3. Set the old state aside
 
@@ -71,7 +71,7 @@ Until a new shell starts, your PATH still includes the old npm and pnpm folders.
 Bind the same circles you scried in step 1:
 
 ```sh
-./setup.sh --circle base,terminal,developer --bind
+./setup.sh --circle terminal,developer --bind
 ```
 
 Hallow reinstalls archive apps, helper venvs, and npm/pnpm tools under `~/.local/share/hallow/`, writes fresh launchers and receipts, and draws its sigils into `~/.config/hallow/`. Packages from pacman, the AUR, Flatpak, and uv tools were never in the old folders, so they show as already installed.

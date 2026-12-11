@@ -18,11 +18,7 @@ export BAT_THEME="${BAT_THEME:-Dracula-Sakura}"
 if [[ -z "${STARSHIP_CONFIG+x}" && -r "$HOME/.config/hallow/starship.toml" ]]; then
   export STARSHIP_CONFIG="$HOME/.config/hallow/starship.toml"
 fi
-if command -v helix >/dev/null 2>&1 && command -v hx >/dev/null 2>&1; then
-  export EDITOR="${EDITOR:-hx}"
-else
-  export EDITOR="${EDITOR:-micro}"
-fi
+export EDITOR="${EDITOR:-micro}"
 export VISUAL="${VISUAL:-$EDITOR}"
 
 if command -v vivid >/dev/null 2>&1 && [[ -z "$LS_COLORS" ]]; then
@@ -42,14 +38,12 @@ if [[ -o interactive && -z "${AI_AGENT:-}" ]]; then
   command -v yazi >/dev/null 2>&1 && alias y='yazi'
   command -v gping >/dev/null 2>&1 && alias ping='gping'
   command -v doggo >/dev/null 2>&1 && alias dig='doggo'
-  command -v procs >/dev/null 2>&1 && alias ps='procs'
   command -v duf >/dev/null 2>&1 && alias df='duf'
 fi
 
 if [[ -o interactive && -t 0 && -t 1 ]]; then
   autoload -Uz compinit
   compinit -i -D
-  command -v direnv >/dev/null 2>&1 && eval "$(direnv hook zsh)"
   command -v mise >/dev/null 2>&1 && eval "$(mise activate zsh)"
   if [[ -z "$AI_AGENT" ]] && command -v assume >/dev/null 2>&1; then
     # Granted must be sourced to update credentials in the user's current shell.

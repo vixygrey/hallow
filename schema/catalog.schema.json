@@ -83,6 +83,11 @@
           "description": "Extra pacman formulas to install alongside an archive, pacman, or aur entry.",
           "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9@+._-]*$" }
         },
+        "command": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+          "description": "pnpm only: the executable the package installs into ~/.local/share/hallow/pnpm/bin."
+        },
         "python": {
           "type": "string",
           "description": "python-helper only: passed as `uv --python <value>` to pin the interpreter."
@@ -110,6 +115,11 @@
             }
           },
           "then": { "required": ["version"] }
+        },
+        {
+          "if": { "properties": { "method": { "const": "pnpm" } } },
+          "then": { "required": ["command"] },
+          "else": { "not": { "required": ["command"] } }
         },
         {
           "if": { "properties": { "method": { "const": "archive" } } },
