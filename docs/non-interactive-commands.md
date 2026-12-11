@@ -1,96 +1,98 @@
-# Non-interactive commands
+# The non-interactive rite
 
-Run `./setup.sh` with an explicit non-interactive flag, or with no arguments when stdin or stdout is not a terminal. Without `--apply` or `--apply-plan`, planning is read-only. **Never run setup itself with `sudo`**. Applying requires a non-root user on Ryoku (CachyOS edition) x86_64; the installer may invoke `sudo pacman` for selected packages. Complete the [machine commissioning runbook](machine-commissioning.md) before the first apply.
+Run `./setup.sh` with an explicit non-interactive flag, or with no arguments when stdin or stdout is not a terminal. Without `--bind` (`--apply`) or `--bind-plan` (`--apply-plan`), Hallow only scries: planning is read-only. **Never run Hallow itself with `sudo`**. Binding requires a non-root user on Ryoku (CachyOS edition) x86_64; the rite may invoke `sudo pacman` for selected packages. Complete [the consecration](machine-commissioning.md) before the first binding.
 
-For the default terminal guide, see the [README](../README.md). `./setup.sh --help` provides the current option syntax.
+For the guided rite, see the [README](../README.md). `./setup.sh --help` gives the current option syntax.
 
-## Selection and previews
+Every themed flag is an exact synonym for its plain flag. Use whichever you like, and mix them freely; the examples below use both.
 
-Without a selection flag, non-interactive planning selects the full catalog and managed files; it does **not** default to the interactive guide's `base` profile. Review the preview and narrow the selection before applying.
+## Choosing and scrying
 
-| Option                  | Effect                                                                                                      |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `--profile NAME[,NAME]` | Select checked-in profiles: `base`, `terminal`, `developer`, `cloud`, `security`, `desktop`, `ai`, `other`. |
-| `--only ID[,ID]`        | Select catalog IDs or aliases, optionally alongside a profile.                                              |
-| `--skip ID[,ID]`        | Exclude selected entries; exclusion wins over inclusion.                                                    |
-| `--apps-only`           | Plan applications without managed configuration files.                                                      |
-| `--theme-only`          | Plan managed files without applications; cannot use application selection flags.                            |
-| `--trust ID[,ID]`       | Approve named third-party sources for this invocation. Selection alone never grants trust.                  |
-| `--format json`         | Print machine-readable output instead of text.                                                              |
-| `--quiet`               | Omit already-satisfied `INSTALLED`/`UNCHANGED` lines in text previews.                                      |
-| `--apply`               | Apply the reviewed selection explicitly; without it, only preview.                                          |
+Without a selection flag, non-interactive planning selects the whole grimoire and every sigil; it does **not** fall back to the guided rite's `base` circle. Read the scrying and narrow the selection before you bind.
 
-Selection and approval flags accept comma-separated values and can be repeated. An unapproved required third-party source blocks the plan; there is no trust-all or ignore-errors option. A blocker prevents application from starting. Existing different home files are preserved, not overwritten.
+| Themed                 | Plain                   | Effect                                                                                                     |
+| ---------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `--circle NAME[,NAME]` | `--profile NAME[,NAME]` | Choose checked-in circles: `base`, `terminal`, `developer`, `cloud`, `security`, `desktop`, `ai`, `other`. |
+| `--summon ID[,ID]`     | `--only ID[,ID]`        | Summon catalog IDs or aliases, alone or alongside a circle.                                                |
+| `--banish ID[,ID]`     | `--skip ID[,ID]`        | Banish entries from the selection; banishment wins over summoning.                                         |
+|                        | `--apps-only`           | Plan applications without sigils (managed configuration files).                                            |
+|                        | `--theme-only`          | Plan sigils without applications; cannot be combined with application selection flags.                     |
+| `--invite ID[,ID]`     | `--trust ID[,ID]`       | Invite named strangers (third-party sources) in for this run. Choosing never invites on its own.           |
+|                        | `--format json`         | Print machine-readable output instead of text.                                                             |
+|                        | `--quiet`               | Omit already-satisfied `INSTALLED`/`UNCHANGED` lines from text scrying.                                    |
+| `--bind`               | `--apply`               | Bind the reviewed selection; without it, Hallow only scries.                                               |
+
+Selection and invitation flags accept comma-separated values and can be repeated. A required stranger left uninvited blocks the plan; there is no invite-all or ignore-errors option. A blocker stops the rite before anything is bound. Old wards (existing different home files) are preserved, never overwritten.
 
 ```sh
-./setup.sh --apps-only --profile base
-./setup.sh --apps-only --profile base,terminal --skip btop
-./setup.sh --apps-only --only omp,posting --trust omp,posting
-# Only after reviewing that preview:
-./setup.sh --apps-only --only omp,posting --trust omp,posting --apply
+./setup.sh --apps-only --circle base
+./setup.sh --apps-only --circle base,terminal --banish btop
+./setup.sh --apps-only --summon omp,posting --invite omp,posting
+# Only after reading that scrying:
+./setup.sh --apps-only --summon omp,posting --invite omp,posting --bind
 ```
 
-`--list` prints catalog IDs, methods, sources, notes, and profile memberships. It accepts selection flags and `--format json`:
+`--grimoire` (`--list`) opens the grimoire: catalog IDs, methods, sources, notes, and circle memberships. It accepts selection flags and `--format json`:
 
 ```sh
-./setup.sh --list --profile base
-./setup.sh --list --only omp,posting --format json
+./setup.sh --grimoire --circle base
+./setup.sh --grimoire --summon omp,posting --format json
 ```
 
-`--validate-catalog` validates the checked-in catalog without planning. `--completion bash` and `--completion zsh` print shell completion scripts for flags, IDs, and profiles without installing them. `--help` displays the built-in option reference.
+`--validate-catalog` checks that the grimoire is sound, without planning. `--completion bash` and `--completion zsh` print shell completion scripts for every flag (themed and plain), ID, and circle without installing them. `--help` shows the built-in option reference.
 
-## Status and readiness
+## Vigil and divination
 
-`--status` reports selected application and managed-file state without writing to your home; use `--format json` for structured status. `--doctor` reports OS, architecture, package managers, Ryogami, Vulkan, and disk-space readiness. Neither mode installs or repairs anything, and neither combines with apply, replacement, or desktop activation.
+`--vigil` (`--status`) keeps watch: it reports the state of selected applications and sigils without writing to your home. Add `--format json` for structured output. `--divine` (`--doctor`) reads the machine's readiness: OS, architecture, package managers, Ryogami, Vulkan, and disk space. Neither installs or repairs anything, and neither combines with binding, replacement, or desktop activation.
 
 ```sh
-./setup.sh --status --apps-only --only omp --trust omp --format json
-./setup.sh --doctor --format json
+./setup.sh --vigil --apps-only --summon omp --invite omp --format json
+./setup.sh --divine --format json
 ```
 
-## Saved review plans
+## Inscribed plans
 
-`--plan-out FILE` writes a new JSON artifact at an explicitly chosen path; request `--format json` to review the same structured plan. `--apply-plan FILE` applies a reviewed artifact without repeating selection or approval flags. It checks the schema, catalog digest, and selection intent, then re-plans under the setup lock rather than executing saved actions verbatim. Catalog or profile edits invalidate saved plans; regenerate them. Mutable filesystem and package state is rechecked on apply.
+`--inscribe FILE` (`--plan-out FILE`) writes a new JSON plan to a path you choose explicitly; pair it with `--format json`. `--bind-plan FILE` (`--apply-plan FILE`) binds a reviewed plan without repeating selection or invitation flags. Hallow checks the schema, the grimoire digest, and the selection intent, then plans again under the setup lock. It never executes saved actions verbatim. Editing the grimoire or the circles invalidates inscribed plans, so inscribe them again. Filesystem and package state is rechecked at binding.
 
 ```sh
-./setup.sh --apps-only --profile base --format json --plan-out base-plan.json
-./setup.sh --apply-plan base-plan.json
+./setup.sh --apps-only --circle base --format json --inscribe base-plan.json
+./setup.sh --bind-plan base-plan.json
 ```
 
-Plan files can include local conflict metadata; review them before sharing. `--apply-plan` is an application mode and does not accept extra selection or approval flags.
+Inscribed plans can include local conflict details, so read them before sharing. `--bind-plan` is itself a binding and accepts no extra selection or invitation flags.
 
-## Files, replacement, and appearance
+## Sigils, old wards, and vestments
 
-`--diff RELATIVE_PATH` compares one exactly selected managed text file with the proposed version, without changing it. Repeat the flag for more paths. Only suitable printable UTF-8 managed files are eligible, with size limits; symlinks and binary data are refused. **Diff output may contain personal secrets.** It is not redacted and never grants replacement permission. Diff mode cannot combine with apply, JSON output, status, reports, saved plans, or replacement.
+`--scry RELATIVE_PATH` (`--diff`) compares one exactly selected sigil with the file already in your home, changing nothing. Repeat the flag for more paths. Only printable UTF-8 sigils within size limits are eligible; symlinks and binary data are refused. **Scrying output may contain personal secrets.** It is not redacted, and it never grants permission to replace anything. Scrying a file cannot be combined with binding, JSON output, vigil, reports, inscribed plans, or replacement.
 
-`--replace RELATIVE_PATH` explicitly approves replacing one conflicting regular home file after preview. Repeat for each approved path. Applying backs up original bytes privately under `~/.local/state/vixygrey-setup/backups/`; symlinks and symlink ancestors remain protected even with approval.
+`--replace RELATIVE_PATH` breaks one old ward: after scrying, it approves replacing that one conflicting regular home file. Repeat it for each approved path. Binding first backs up the original bytes privately under `~/.local/state/hallow/backups/`. Symlinks and symlinked parent folders stay protected even with approval.
 
 ```sh
-./setup.sh --theme-only --diff .config/ryoku/user_edits/kitty/kitty.conf
+./setup.sh --theme-only --scry .config/ryoku/user_edits/kitty/kitty.conf
 ./setup.sh --theme-only --replace .config/ryoku/user_edits/kitty/kitty.conf
-./setup.sh --theme-only --replace .config/ryoku/user_edits/kitty/kitty.conf --apply
+./setup.sh --theme-only --replace .config/ryoku/user_edits/kitty/kitty.conf --bind
 ```
 
-`--theme-only` previews or deploys managed configuration without packages. `--fixed-theme` saves and selects the Dracula-Sakura palette through Ryogami in an active session; `--desktop` sets the pinned wallpaper, which must first be selected, trusted, and installed. These two options are mutually exclusive, require explicit `--apply` to change the machine, and cannot be used with `--apps-only`.
+`--theme-only` scries or draws the sigils without packages. The vestments are separate. `--fixed-theme` saves and selects the Dracula-Sakura palette through Ryogami in an active session. `--desktop` sets the pinned wallpaper, which must first be summoned, invited, and installed. The two are mutually exclusive, change nothing without an explicit `--bind`, and cannot be used with `--apps-only`.
 
 ```sh
 ./setup.sh --theme-only
-./setup.sh --theme-only --apply
+./setup.sh --theme-only --bind
 ./setup.sh --theme-only --fixed-theme
-./setup.sh --theme-only --fixed-theme --apply
-./setup.sh --apps-only --only dracula-sakura-wallpaper --trust dracula-sakura-wallpaper --apply
-./setup.sh --theme-only --desktop --apply
+./setup.sh --theme-only --fixed-theme --bind
+./setup.sh --apps-only --summon dracula-sakura-wallpaper --invite dracula-sakura-wallpaper --bind
+./setup.sh --theme-only --desktop --bind
 ```
 
-Managed `.zshrc` is preserved if it already differs. To integrate with an existing Zsh setup, review the fragment and source `~/.config/vixygrey/setup.zsh` yourself, or explicitly review and approve replacement. The setup does not change your login shell.
+If your `.zshrc` already differs from Hallow's, it is preserved. To fold Hallow into an existing Zsh setup, read the fragment and source `~/.config/hallow/setup.zsh` yourself, or scry and explicitly approve the replacement. Hallow does not change your login shell.
 
 ## Exit status
 
-| Code  | Meaning                                                                        |
-| ----- | ------------------------------------------------------------------------------ |
-| `0`   | Completed without blockers or preserved conflicts                              |
-| `2`   | Invalid input, blocked preflight, unsupported apply host, or operation failure |
-| `3`   | Existing configuration or launcher conflicts were preserved                    |
-| `130` | Interrupted; completed changes remain                                          |
+| Code  | Meaning                                                                      |
+| ----- | ---------------------------------------------------------------------------- |
+| `0`   | The rite completed with no blockers and no preserved conflicts               |
+| `2`   | Invalid input, blocked preflight, unsupported host for binding, or a failure |
+| `3`   | Old wards stood: existing configuration or launcher conflicts were preserved |
+| `130` | Interrupted; what was bound stays bound                                      |
 
-An apply can complete some package installations before a later failure. Resolve the error and rerun the same reviewed selection to reconcile state; it is not a cross-manager transaction.
+A binding can finish some package installations before a later step fails. Resolve the error and run the same reviewed selection again to reconcile; the rite is not a transaction across package managers.

@@ -31,7 +31,7 @@ check_formatting() {
     "$ROOT/scripts/format-shell" || status=1
   "$SHFMT" -ln=zsh -i 2 -d \
     "$ROOT/dotfiles/.zshrc" \
-    "$ROOT/dotfiles/.config/vixygrey/setup.zsh" || status=1
+    "$ROOT/dotfiles/.config/hallow/setup.zsh" || status=1
 
   return "$status"
 }
@@ -44,7 +44,7 @@ write_formatting() {
     "$ROOT/scripts/format-shell"
   "$SHFMT" -ln=zsh -i 2 -w \
     "$ROOT/dotfiles/.zshrc" \
-    "$ROOT/dotfiles/.config/vixygrey/setup.zsh"
+    "$ROOT/dotfiles/.config/hallow/setup.zsh"
 }
 
 require_shfmt

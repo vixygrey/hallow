@@ -1,5 +1,5 @@
 [project]
-name = "vixygrey-linux-setup-tools"
+name = "hallow-tools"
 version = "0.0.0"
 description = "Development-only Python tooling."
 requires-python = ">=3.11"

@@ -28,7 +28,7 @@ wheels = [
 ]
 
 [[package]]
-name = "vixygrey-linux-setup-tools"
+name = "hallow-tools"
 version = "0.0.0"
 source = { virtual = "." }
 

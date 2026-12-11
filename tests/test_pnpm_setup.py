@@ -166,7 +166,7 @@ else:
         self.assertEqual(self.calls.read_text(), "")
         self.assertEqual(
             list(self.home.rglob("lock")),
-            [self.home / ".local/state/vixygrey-setup/lock"],
+            [self.home / ".local/state/hallow/lock"],
         )
 
     def test_missing_pnpm_binary_is_installed_by_planned_prerequisite(self):
@@ -182,7 +182,7 @@ else:
         self.assertEqual(self.application().app_status(self.entry)["state"], "installed")
 
     def test_unmanaged_pnpm_command_is_not_replaced(self):
-        command = self.home / ".local/share/vixygrey/pnpm/bin/prettier"
+        command = self.home / ".local/share/hallow/pnpm/bin/prettier"
         command.parent.mkdir(parents=True)
         command.write_text("my command")
         app = self.application(trust=["prettier"])
@@ -208,9 +208,9 @@ else:
             ).stdout.strip(),
             "3.9.10",
         )
-        command = self.home / ".local/share/vixygrey/pnpm/bin/prettier"
+        command = self.home / ".local/share/hallow/pnpm/bin/prettier"
         self.assertEqual(app.executable("prettier"), str(command))
-        self.assertFalse((self.home / ".local/share/vixygrey/npm").exists())
+        self.assertFalse((self.home / ".local/share/hallow/npm").exists())
         self.assertEqual(self.preview(self.application(trust=["prettier"])), [])
         (command.parent.parent / "installed-version").write_text("0.0.1")
         self.assertEqual(

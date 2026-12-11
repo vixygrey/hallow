@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Preview-first Ryoku (CachyOS) personal setup. Python 3.11+, standard library only."""
+"""Hallow: a preview-first rite that consecrates a Ryoku (CachyOS) workstation.
+
+Nothing enters uninvited. Python 3.11+, standard library only.
+"""
 
 from __future__ import annotations
 
@@ -132,7 +135,7 @@ def ryoku_theme_matches(path: Path, roles: dict[str, str]) -> bool:
 # Ryoku materializes its own Kitty and Yazi files on updates, so fork those
 # through its user_edits overlay. Ryoku doctor can remove Starship and Fastfetch
 # overlay forks that conflict with live user configs; managed Zsh loads our
-# copies directly from the separate vixygrey directory instead.
+# copies directly from the separate hallow directory instead.
 RYOKU_OWNED_CONFIG = {"kitty", "yazi"}
 SHELL_CONFIG = {"fastfetch", "starship.toml"}
 
@@ -143,7 +146,7 @@ def theme_destination(relative: str) -> str:
         if parts[1] in RYOKU_OWNED_CONFIG:
             return str(Path(".config/ryoku/user_edits", *parts[1:]))
         if parts[1] in SHELL_CONFIG:
-            return str(Path(".config/vixygrey", *parts[1:]))
+            return str(Path(".config/hallow", *parts[1:]))
     return relative
 
 
@@ -527,13 +530,13 @@ class Setup:
         home = str(self.files.home)
         paths = [
             f"{home}/.local/bin",
-            f"{home}/.local/share/vixygrey/npm/bin",
-            f"{home}/.local/share/vixygrey/pnpm/bin",
+            f"{home}/.local/share/hallow/npm/bin",
+            f"{home}/.local/share/hallow/pnpm/bin",
         ]
         self.env["PATH"] = os.pathsep.join(paths + [self.env.get("PATH", "")])
         self.env.update(
             UV_TOOL_BIN_DIR=f"{home}/.local/bin",
-            PNPM_HOME=f"{home}/.local/share/vixygrey/pnpm",
+            PNPM_HOME=f"{home}/.local/share/hallow/pnpm",
             npm_config_update_notifier="false",
         )
         self.steps: list[tuple[str, object]] = []
@@ -662,7 +665,7 @@ class Setup:
                 # Package presence alone doesn't prove the GPU backend works; pacman has no
                 # receipt to invalidate the way archive installs do, so track verification
                 # with our own marker, written only after a passing install_app() smoke check.
-                return self.files.target(".local/state/vixygrey-setup/vulkan-verified").is_file()
+                return self.files.target(".local/state/hallow/vulkan-verified").is_file()
             return True
         if method == "flatpak":
             if not self.executable("flatpak"):
@@ -675,14 +678,14 @@ class Setup:
             return archives.installed(entry, self.files)
         if method == "npm":
             metadata = self.files.target(
-                f".local/share/vixygrey/npm/lib/node_modules/{package}/package.json"
+                f".local/share/hallow/npm/lib/node_modules/{package}/package.json"
             )
             if metadata.is_file():
                 return json.loads(self.files.read(metadata)).get("version") == entry["version"]
             return False
         if method == "pnpm":
             try:
-                command = self.files.target(".local/share/vixygrey/pnpm/bin/prettier")
+                command = self.files.target(".local/share/hallow/pnpm/bin/prettier")
             except SafetyError:
                 return False
             return (
@@ -701,9 +704,9 @@ class Setup:
         return False
 
     def helper_paths(self, entry: dict):
-        relative = f".local/share/vixygrey/venvs/{entry['id']}"
+        relative = f".local/share/hallow/venvs/{entry['id']}"
         base = self.files.target(relative)
-        marker = self.files.target(relative + "/.vixygrey-owned")
+        marker = self.files.target(relative + "/.hallow-owned")
         command = f".local/bin/{entry['id']}"
         wrapper = ("#!/bin/sh\nexec " + shlex.quote(str(base / "bin/python")) + ' "$@"\n').encode()
         return relative, base, marker, command, wrapper
@@ -777,7 +780,7 @@ class Setup:
 
     def wallpaper_path(self, entry: dict) -> Path:
         artifact = archives.artifact_for(entry)
-        base = f".local/share/vixygrey/apps/{entry['id']}/{entry['version']}"
+        base = f".local/share/hallow/apps/{entry['id']}/{entry['version']}"
         return self.files.target(f"{base}/{artifact['filename']}")
 
     def app_status(self, entry: dict) -> dict:
@@ -830,7 +833,7 @@ class Setup:
                 return {"id": identifier, "method": method, "state": "command-conflict"}
         if method == "pnpm":
             try:
-                command = self.files.target(".local/share/vixygrey/pnpm/bin/prettier")
+                command = self.files.target(".local/share/hallow/pnpm/bin/prettier")
                 if command.exists() and (
                     not command.is_file() or self.pnpm_version(entry["package"]) is None
                 ):
@@ -914,7 +917,7 @@ class Setup:
         )
         llama = self.executable("llama-cli")
         if llama:
-            with tempfile.TemporaryDirectory(prefix="vixygrey-llama-probe-") as cache:
+            with tempfile.TemporaryDirectory(prefix="hallow-llama-probe-") as cache:
                 result = self.run(
                     ["llama-cli", "--list-devices"],
                     capture=True,
@@ -1043,7 +1046,7 @@ class Setup:
             if "pnpm" in self.pacman_installed() and not self.executable("pnpm"):
                 self.blocks.append(f"{identifier}: installed pnpm executable is unavailable")
             try:
-                command = self.files.target(".local/share/vixygrey/pnpm/bin/prettier")
+                command = self.files.target(".local/share/hallow/pnpm/bin/prettier")
                 if command.exists() and (
                     not command.is_file() or self.pnpm_version(package) is None
                 ):
@@ -1221,7 +1224,7 @@ class Setup:
             output.append(text)
 
         append(
-            "Read-only comparison; replacement requires separate --apply with exact --replace.\n"
+            "Scrying only, nothing changes; replacement requires a separate --apply (--bind) with exact --replace.\n"
         )
         for name in names:
             source = inventory[name]
@@ -1291,7 +1294,7 @@ class Setup:
                     "install",
                     "--global",
                     "--prefix",
-                    str(self.files.home / ".local/share/vixygrey/npm"),
+                    str(self.files.home / ".local/share/hallow/npm"),
                     f"{package}@{version}",
                 ]
             )
@@ -1332,7 +1335,7 @@ class Setup:
         else:
             raise SafetyError(f"No installer for method: {method}")
         if entry["id"] == "llama-cpp-vulkan":
-            marker = self.files.target(".local/state/vixygrey-setup/vulkan-verified")
+            marker = self.files.target(".local/state/hallow/vulkan-verified")
             result = self.run(["llama-cli", "--list-devices"], capture=True)
             print(result.stdout, end="")
             print(result.stderr, end="", file=sys.stderr)
@@ -1358,14 +1361,16 @@ class Setup:
         print(f"{paint('CONFIRMED')} {entry['id']}", flush=True)
 
     def apply(self):
-        lock = self.files.target(".local/state/vixygrey-setup/lock")
+        lock = self.files.target(".local/state/hallow/lock")
         lock.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         fd = os.open(lock, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
         with os.fdopen(fd, "w") as stream:
             try:
                 fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
-                raise SafetyError("Another setup process holds the setup lock") from None
+                raise SafetyError(
+                    "Another rite already holds the circle (setup lock); let it finish first"
+                ) from None
             # Replan inside the lock, not from stale preflight state.
             self.steps.clear()
             self.blocks.clear()
@@ -1375,7 +1380,10 @@ class Setup:
             self.manager_packages.clear()
             self.plan()
             if self.blocks:
-                raise SafetyError("Preflight changed; no installation was started")
+                raise SafetyError(
+                    "The omens changed since the scrying; nothing was bound "
+                    "(no installation was started)"
+                )
             for kind, payload in self.steps:
                 if kind == "dependency":
                     self.command(["sudo", "pacman", "-S", "--needed", payload])
@@ -1410,10 +1418,17 @@ class Setup:
                     self.command(["bat", "cache", "--build"])
                 elif kind == "git-delta-config":
                     self.configure_delta_pager()
+        if self.preserved:
+            print(
+                f"The rite is sealed. {len(self.preserved)} old wards stand unbroken "
+                "(preserved conflicts); review them before any --replace."
+            )
+        else:
+            print("The rite is sealed. 🌸")
 
     def plan(self):
         if self.args.profile:
-            print("PROFILES " + ", ".join(self.args.profile))
+            print("CIRCLES " + ", ".join(self.args.profile))
         for entry in self.selected:
             self.plan_app(entry)
             for name, data, mode in command_files(entry):
@@ -1430,7 +1445,9 @@ class Setup:
         for block in self.blocks:
             print(paint("BLOCKED") + " " + block)
         print(
-            f"Plan: {len(self.steps)} actions, {len(self.blocks)} blockers, {len(self.preserved)} preserved conflicts."
+            f"The scrying shows {len(self.steps)} actions, {len(self.blocks)} blockers, "
+            f"{len(self.preserved)} preserved conflicts."
+            + ("" if getattr(self.args, "apply", False) else " Nothing is bound yet.")
         )
 
 
@@ -1452,8 +1469,8 @@ def completion_script(
             f"  ids=({' '.join(ids)})\n"
             f"  names=({' '.join(names)})\n"
             '  case "$words[CURRENT-1]" in\n'
-            "    --only|--skip|--trust) _values -s , 'catalog id' $ids; return ;;\n"
-            "    --profile) _values -s , 'profile' $names; return ;;\n"
+            "    --only|--summon|--skip|--banish|--trust|--invite) _values -s , 'catalog id' $ids; return ;;\n"
+            "    --profile|--circle) _values -s , 'profile' $names; return ;;\n"
             "    --format) _values 'format' text json; return ;;\n"
             "    --completion) _values 'shell' bash zsh; return ;;\n"
             "  esac\n"
@@ -1467,8 +1484,8 @@ def completion_script(
         '  cur="${COMP_WORDS[COMP_CWORD]}"\n'
         '  prev="${COMP_WORDS[COMP_CWORD-1]}"\n'
         '  case "$prev" in\n'
-        f'    --only|--skip|--trust) COMPREPLY=($(compgen -W "{" ".join(ids)}" -- "$cur")); return 0 ;;\n'
-        f'    --profile) COMPREPLY=($(compgen -W "{" ".join(names)}" -- "$cur")); return 0 ;;\n'
+        f'    --only|--summon|--skip|--banish|--trust|--invite) COMPREPLY=($(compgen -W "{" ".join(ids)}" -- "$cur")); return 0 ;;\n'
+        f'    --profile|--circle) COMPREPLY=($(compgen -W "{" ".join(names)}" -- "$cur")); return 0 ;;\n'
         '    --format) COMPREPLY=($(compgen -W "text json" -- "$cur")); return 0 ;;\n'
         '    --completion) COMPREPLY=($(compgen -W "bash zsh" -- "$cur")); return 0 ;;\n'
         "  esac\n"
@@ -1487,7 +1504,7 @@ def _interactive_read(prompt: str) -> str:
     try:
         return input(prompt).strip()
     except EOFError:
-        raise SafetyError("Interactive input ended; no changes were made") from None
+        raise SafetyError("The rite was left unfinished; nothing was bound") from None
 
 
 def ask_yes_no(question: str, default: bool) -> bool:
@@ -1500,16 +1517,18 @@ def ask_yes_no(question: str, default: bool) -> bool:
             return True
         if answer in {"n", "no"}:
             return False
-        print("Please answer y or n.")
+        print("Answer y or n; the rite waits.")
 
 
 def ask_profiles(profile_map: dict[str, list[str]]) -> list[str]:
     names = list(profile_map)
-    print("\nAvailable profiles:")
+    print("\nThe circles of Hallow (available profiles):")
     for position, name in enumerate(names, 1):
         print(f"  {position:2}) {name} ({len(profile_map[name])} apps)")
     default = ["base"] if "base" in profile_map else [names[0]]
-    prompt = f"Choose profiles (comma-separated numbers or names; 'all') [{','.join(default)}]: "
+    prompt = (
+        f"Choose your circles (numbers or names, comma-separated; 'all') [{','.join(default)}]: "
+    )
     while True:
         answer = _interactive_read(prompt)
         if not answer:
@@ -1527,7 +1546,7 @@ def ask_profiles(profile_map: dict[str, list[str]]) -> list[str]:
                 chosen.append(token.lower())
             else:
                 valid = False
-                print(f"Unknown profile {token!r}; try again.")
+                print(f"No circle named {token!r}; choose again.")
                 break
         if valid and chosen:
             return list(dict.fromkeys(chosen))
@@ -1535,23 +1554,25 @@ def ask_profiles(profile_map: dict[str, list[str]]) -> list[str]:
 
 def ask_deploy_files() -> bool:
     return ask_yes_no(
-        "Also deploy the managed configuration files (Zsh, Starship, Fastfetch, Helix, Yazi, Kitty)?",
+        "Draw the sigils too? Deploy managed configuration files (Zsh, Starship, Fastfetch, Helix, Yazi, Kitty)",
         True,
     )
 
 
 def ask_trust(entry: dict) -> bool:
     print()
-    print(f"Third-party source for {entry['id']} ({entry['package']}):")
+    print(
+        f"A stranger waits at the threshold: third-party source for {entry['id']} ({entry['package']})"
+    )
     print(f"  {entry['source']}")
-    return ask_yes_no("Trust and install it for this run?", False)
+    return ask_yes_no("Invite it in for this rite?", False)
 
 
 def ask_apply(setup) -> bool:
     if not setup.steps:
-        print("Nothing to apply.")
+        print("Nothing to bind; the circle is already whole.")
         return False
-    return ask_yes_no(f"Apply the plan now? ({len(setup.steps)} actions)", False)
+    return ask_yes_no(f"Bind the rite now? ({len(setup.steps)} actions)", False)
 
 
 def main(argv=None) -> int:
@@ -1560,7 +1581,10 @@ def main(argv=None) -> int:
     bare_run = argv is None or len(argv) == 0
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--apply", action="store_true", help="Execute the plan; otherwise read-only"
+        "--apply",
+        "--bind",
+        action="store_true",
+        help="Bind the rite: execute the plan. Without it, Hallow only scries (read-only)",
     )
     parser.add_argument(
         "--interactive",
@@ -1568,7 +1592,9 @@ def main(argv=None) -> int:
         action="store_true",
         help="Guide the install with prompts; the default when ./setup.sh is run without arguments",
     )
-    parser.add_argument("--apply-plan", metavar="FILE", help="Apply a reviewed JSON plan")
+    parser.add_argument(
+        "--apply-plan", "--bind-plan", metavar="FILE", help="Bind a reviewed JSON plan"
+    )
     parser.add_argument("--format", choices=("text", "json"), default=None)
     parser.add_argument(
         "--quiet",
@@ -1577,49 +1603,69 @@ def main(argv=None) -> int:
     )
     parser.add_argument(
         "--diff",
+        "--scry",
         action="append",
         default=[],
         metavar="RELATIVE_PATH",
-        help="Show an opt-in read-only diff for an exactly selected managed file",
-    )
-    parser.add_argument("--plan-out", metavar="FILE", help="Write the JSON plan artifact")
-    parser.add_argument(
-        "--list", action="store_true", help="Print catalog with install methods, notes, and sources"
+        help="Scry one exactly selected managed file: a read-only diff",
     )
     parser.add_argument(
-        "--validate-catalog", action="store_true", help="Validate catalog data without planning"
+        "--plan-out", "--inscribe", metavar="FILE", help="Inscribe the JSON plan to a new file"
     )
     parser.add_argument(
-        "--status", action="store_true", help="Report read-only installation status"
+        "--list",
+        "--grimoire",
+        action="store_true",
+        help="Open the grimoire: catalog entries with methods, notes, and sources",
     )
-    parser.add_argument("--doctor", action="store_true", help="Report read-only machine readiness")
+    parser.add_argument(
+        "--validate-catalog",
+        action="store_true",
+        help="Check that the grimoire is sound, without planning",
+    )
+    parser.add_argument(
+        "--status",
+        "--vigil",
+        action="store_true",
+        help="Keep vigil: report read-only installation status",
+    )
+    parser.add_argument(
+        "--doctor",
+        "--divine",
+        action="store_true",
+        help="Divine the machine's readiness (read-only)",
+    )
     parser.add_argument(
         "--profile",
+        "--circle",
         action="append",
         default=[],
         metavar="NAME[,NAME]",
-        help="Select explicit checked-in application profiles",
+        help="Choose circles: checked-in application profiles",
     )
     parser.add_argument(
         "--only",
+        "--summon",
         action="append",
         default=[],
         metavar="ID[,ID]",
-        help="Select specific catalog IDs or aliases",
+        help="Summon specific catalog IDs or aliases",
     )
     parser.add_argument(
         "--skip",
+        "--banish",
         action="append",
         default=[],
         metavar="ID[,ID]",
-        help="Explicitly exclude apps, including blocked entries",
+        help="Banish apps from the selection, including blocked entries",
     )
     parser.add_argument(
         "--trust",
+        "--invite",
         action="append",
         default=[],
         metavar="ID[,ID]",
-        help="Approve the named third-party sources for this run",
+        help="Invite the named third-party sources across the threshold for this run",
     )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--apps-only", action="store_true")
@@ -1629,7 +1675,7 @@ def main(argv=None) -> int:
         action="append",
         default=[],
         metavar="RELATIVE_PATH",
-        help="Back up and replace exactly this conflicting home file; never symlinks",
+        help="Break one old ward: back up and replace exactly this conflicting home file; never symlinks",
     )
     desktop_group = parser.add_mutually_exclusive_group()
     desktop_group.add_argument(
@@ -1710,7 +1756,7 @@ def main(argv=None) -> int:
             )
         ):
             parser.error("--validate-catalog cannot be combined with other options")
-        print(f"Catalog valid: {len(catalog())} entries")
+        print(f"The grimoire is sound: {len(catalog())} entries")
         return 0
     if args.apply_plan and any(
         (
@@ -1878,8 +1924,8 @@ def main(argv=None) -> int:
         raise SafetyError("Plan catalog digest does not match this checkout")
     if args.apply and (os.geteuid() == 0 or not ryoku_cachyos()):
         raise SafetyError(
-            "Apply requires Ryoku (CachyOS edition) and a non-root user. Preview is supported "
-            "on other hosts."
+            "The rite binds only on Ryoku (CachyOS edition), as a non-root user. "
+            "Scrying (preview) works on any host."
         )
     if approved and approved["selected_ids"] != sorted(entry["id"] for entry in setup.selected):
         raise SafetyError("Plan selection intent does not match the current catalog")
@@ -1902,8 +1948,8 @@ def main(argv=None) -> int:
         if ask_apply(setup):
             if os.geteuid() == 0 or not ryoku_cachyos():
                 raise SafetyError(
-                    "Apply requires Ryoku (CachyOS edition) and a non-root user. Preview is supported "
-                    "on other hosts."
+                    "The rite binds only on Ryoku (CachyOS edition), as a non-root user. "
+                    "Scrying (preview) works on any host."
                 )
             args.apply = True
     if args.apply:
@@ -1918,5 +1964,8 @@ if __name__ == "__main__":
         print(f"ERROR: {error}", file=sys.stderr)
         raise SystemExit(2)
     except KeyboardInterrupt:
-        print("Interrupted. Completed changes remain; rerun to reconcile.", file=sys.stderr)
+        print(
+            "The rite was interrupted. What was bound stays bound; rerun to reconcile.",
+            file=sys.stderr,
+        )
         raise SystemExit(130)

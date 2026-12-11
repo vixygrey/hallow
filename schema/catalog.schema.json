@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/vixygrey/vixygrey-linux-setup/schema/catalog.schema.json",
-  "title": "vixygrey-linux-setup catalog entries",
+  "$id": "https://github.com/vixygrey/hallow/schema/catalog.schema.json",
+  "title": "hallow catalog entries",
   "description": "Mirrors setup.py's validate_catalog(); keep both in sync by hand.",
   "type": "array",
   "items": { "$ref": "#/$defs/entry" },
