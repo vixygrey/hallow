@@ -1479,12 +1479,94 @@ def completion_script(
     )
 
 
+# Guided setup: interactive prompts layered on top of the same preview-first path.
+# They only run on an interactive terminal, never on bare pipes or redirects.
+
+
+def _interactive_read(prompt: str) -> str:
+    try:
+        return input(prompt).strip()
+    except EOFError:
+        raise SafetyError("Interactive input ended; no changes were made") from None
+
+
+def ask_yes_no(question: str, default: bool) -> bool:
+    suffix = "[Y/n] " if default else "[y/N] "
+    while True:
+        answer = _interactive_read(f"{question} {suffix}").lower()
+        if not answer:
+            return default
+        if answer in {"y", "yes"}:
+            return True
+        if answer in {"n", "no"}:
+            return False
+        print("Please answer y or n.")
+
+
+def ask_profiles(profile_map: dict[str, list[str]]) -> list[str]:
+    names = list(profile_map)
+    print("\nAvailable profiles:")
+    for position, name in enumerate(names, 1):
+        print(f"  {position:2}) {name} ({len(profile_map[name])} apps)")
+    default = ["base"] if "base" in profile_map else [names[0]]
+    prompt = f"Choose profiles (comma-separated numbers or names; 'all') [{','.join(default)}]: "
+    while True:
+        answer = _interactive_read(prompt)
+        if not answer:
+            return default
+        if answer.lower() == "all":
+            return list(names)
+        chosen: list[str] = []
+        valid = True
+        for token in re.split(r"[,\s]+", answer):
+            if not token:
+                continue
+            if token.isdigit() and 1 <= int(token) <= len(names):
+                chosen.append(names[int(token) - 1])
+            elif token.lower() in profile_map:
+                chosen.append(token.lower())
+            else:
+                valid = False
+                print(f"Unknown profile {token!r}; try again.")
+                break
+        if valid and chosen:
+            return list(dict.fromkeys(chosen))
+
+
+def ask_deploy_files() -> bool:
+    return ask_yes_no(
+        "Also deploy the managed configuration files (Zsh, Starship, Fastfetch, Helix, Yazi, Kitty)?",
+        True,
+    )
+
+
+def ask_trust(entry: dict) -> bool:
+    print()
+    print(f"Third-party source for {entry['id']} ({entry['package']}):")
+    print(f"  {entry['source']}")
+    return ask_yes_no("Trust and install it for this run?", False)
+
+
+def ask_apply(setup) -> bool:
+    if not setup.steps:
+        print("Nothing to apply.")
+        return False
+    return ask_yes_no(f"Apply the plan now? ({len(setup.steps)} actions)", False)
+
+
 def main(argv=None) -> int:
     if sys.version_info < (3, 11):
         raise SafetyError("Python 3.11+ is required")
+    bare_run = argv is None or len(argv) == 0
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--apply", action="store_true", help="Execute the plan; otherwise read-only"
+    )
+    parser.add_argument(
+        "--interactive",
+        "-i",
+        action="store_true",
+        help="Guide the install with prompts; the default when ./setup.sh is run without arguments",
     )
     parser.add_argument("--apply-plan", metavar="FILE", help="Apply a reviewed JSON plan")
     parser.add_argument("--format", choices=("text", "json"), default=None)
@@ -1566,6 +1648,25 @@ def main(argv=None) -> int:
         help="Print a shell completion script for the given shell and exit",
     )
     args = parser.parse_args(argv)
+    interactive = args.interactive or (bare_run and sys.stdin.isatty() and sys.stdout.isatty())
+    if interactive:
+        if not (sys.stdin.isatty() and sys.stdout.isatty()):
+            parser.error("--interactive requires a terminal")
+        if (
+            args.apply
+            or args.apply_plan
+            or args.status
+            or args.doctor
+            or args.list
+            or args.validate_catalog
+            or args.completion
+            or args.diff
+            or args.plan_out
+            or args.format == "json"
+        ):
+            parser.error(
+                "--interactive cannot be combined with apply, reports, JSON output, or plan output"
+            )
     if args.diff and any(
         (
             args.apply,
@@ -1689,6 +1790,11 @@ def main(argv=None) -> int:
     if args.completion:
         print(completion_script(args.completion, parser, entries, profile_map))
         return 0
+    explicit_selection = bool(args.profile or args.only)
+    if interactive and not explicit_selection:
+        args.profile = ask_profiles(profile_map)
+    if interactive and not (args.apps_only or args.theme_only):
+        args.apps_only = not ask_deploy_files()
     profile_names = {name.lower() for name in tokens(args.profile)}
     unknown_profiles = profile_names - profile_map.keys()
     if unknown_profiles:
@@ -1715,6 +1821,19 @@ def main(argv=None) -> int:
                 + (f"; did you mean {hint}?" if hint else "")
             )
         setattr(args, flag, [aliases[name] for name in raw])
+    if interactive and not args.theme_only:
+        trusted = tokens(args.trust)
+        needed = [
+            entry
+            for entry in select(
+                entries, intent(args), selected_profile_ids(profile_map, args.profile)
+            )
+            if entry.get("third_party") and entry["id"] not in trusted
+        ]
+        for entry in needed:
+            if ask_trust(entry):
+                args.trust.append(entry["id"])
+        args.trust = sorted(set(args.trust))
     value = intent(args)
     filtered = select(entries, value, selected_profile_ids(profile_map, args.profile))
     if args.list:
@@ -1779,6 +1898,14 @@ def main(argv=None) -> int:
         setup.plan()
     if setup.blocks:
         return 2
+    if interactive:
+        if ask_apply(setup):
+            if os.geteuid() == 0 or not ryoku_cachyos():
+                raise SafetyError(
+                    "Apply requires Ryoku (CachyOS edition) and a non-root user. Preview is supported "
+                    "on other hosts."
+                )
+            args.apply = True
     if args.apply:
         setup.apply()
     return 3 if setup.preserved else 0
