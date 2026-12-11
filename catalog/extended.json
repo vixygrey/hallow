@@ -1,12 +1,12 @@
 [
   {
     "id": "aws-cli",
-    "name": "aws",
+    "name": "AWS CLI v2",
     "method": "pacman",
-    "package": "aws-cli",
+    "package": "aws-cli-v2",
     "source": "https://github.com/aws/aws-cli",
-    "notes": "Official AWS command-line interface; Arch extra repo.",
-    "aliases": ["awscli"],
+    "notes": "Official AWS command-line interface, version 2; Arch extra repo package aws-cli-v2. Replaces the legacy v1 aws-cli package, which pacman offers to remove when v2 is installed. Built-in IAM Identity Center (SSO) support; profiles and credentials remain yours to configure.",
+    "aliases": ["awscli", "aws"],
     "third_party": false
   },
   {
@@ -20,24 +20,16 @@
     "third_party": true
   },
   {
-    "id": "aws-vault",
-    "name": "aws-vault",
-    "method": "pacman",
-    "package": "aws-vault",
-    "source": "https://github.com/99designs/aws-vault",
-    "notes": "Stores AWS credentials in the OS keystore and injects temporary credentials into a subshell; Arch extra repo.",
-    "third_party": false
-  },
-  {
     "id": "aws-cdk-cli",
     "name": "aws cdk cli",
-    "method": "npm",
+    "method": "pnpm",
     "package": "aws-cdk",
     "source": "https://github.com/aws/aws-cdk-cli",
-    "notes": "Official AWS CDK Toolkit CLI; installs the cdk executable.",
+    "notes": "Official AWS CDK Toolkit CLI; installs the cdk executable. Pinned user-owned pnpm global installation under ~/.local/share/hallow/pnpm.",
     "aliases": ["cdk"],
     "version": "2.1145.0",
-    "third_party": true
+    "third_party": true,
+    "command": "cdk"
   },
   {
     "id": "kubectl",
@@ -79,10 +71,11 @@
   {
     "id": "aws-sam-cli",
     "name": "aws sam cli",
-    "method": "aur",
+    "method": "uv",
     "package": "aws-sam-cli",
+    "version": "1.175.0",
     "source": "https://github.com/aws/aws-sam-cli",
-    "notes": "Official AWS SAM CLI; AUR package aws-sam-cli, actively maintained.",
+    "notes": "Official AWS SAM CLI from PyPI, installed as an isolated uv tool instead of the AUR source build; provides the sam executable. Supports Python 3.10 through 3.14. Local invoke and build containers need a separately configured container engine.",
     "aliases": ["sam"],
     "third_party": true
   },
@@ -142,16 +135,6 @@
       "session-manager-plugin": "usr/local/sessionmanagerplugin/bin/session-manager-plugin"
     },
     "third_party": true
-  },
-  {
-    "id": "checkov",
-    "name": "checkov",
-    "method": "uv",
-    "package": "checkov",
-    "source": "https://github.com/bridgecrewio/checkov",
-    "notes": "Infrastructure-as-code security scanner; no official Arch or AUR package exists, so this installs the upstream PyPI release via uv.",
-    "version": "3.4.7",
-    "third_party": false
   },
   {
     "id": "gitleaks",
@@ -218,30 +201,12 @@
     "third_party": false
   },
   {
-    "id": "mise",
-    "name": "mise",
-    "method": "pacman",
-    "package": "mise",
-    "source": "https://github.com/jdx/mise",
-    "notes": "Polyglot tool-version manager; Arch extra repo.",
-    "third_party": false
-  },
-  {
     "id": "uv",
     "name": "uv",
     "method": "pacman",
     "package": "uv",
     "source": "https://github.com/astral-sh/uv",
     "notes": "Python package and project manager; Arch extra repo.",
-    "third_party": false
-  },
-  {
-    "id": "rust",
-    "name": "Rust",
-    "method": "pacman",
-    "package": "rust",
-    "source": "https://github.com/rust-lang/rust",
-    "notes": "Arch extra repo formula providing rustc, cargo, and the bundled rustfmt/clippy tools. This is a single stable toolchain, not rustup; link it under rustup with `rustup toolchain link system /usr` or install rustup separately for toolchain channels and cross targets.",
     "third_party": false
   },
   {
@@ -279,7 +244,8 @@
     "source": "https://prettier.io/",
     "notes": "Pinned user-owned pnpm CLI installation, independent of this repository's npm development dependency. Selecting Prettier alone plans the pnpm package-manager prerequisite.",
     "version": "3.9.10",
-    "third_party": true
+    "third_party": true,
+    "command": "prettier"
   },
   {
     "id": "yaml-py",
@@ -294,23 +260,25 @@
   {
     "id": "typescript",
     "name": "tsc",
-    "method": "npm",
+    "method": "pnpm",
     "package": "typescript",
     "source": "https://github.com/microsoft/TypeScript",
-    "notes": "Official TypeScript package; installs the tsc compiler.",
+    "notes": "Official TypeScript package; installs the tsc compiler. Pinned user-owned pnpm global installation under ~/.local/share/hallow/pnpm.",
     "aliases": ["typescript"],
     "version": "7.0.2",
-    "third_party": true
+    "third_party": true,
+    "command": "tsc"
   },
   {
     "id": "tsx",
     "name": "tsx",
-    "method": "npm",
+    "method": "pnpm",
     "package": "tsx",
     "source": "https://github.com/privatenumber/tsx",
-    "notes": "TypeScript execution runtime from npm.",
+    "notes": "TypeScript execution runtime from npm. Pinned user-owned pnpm global installation under ~/.local/share/hallow/pnpm.",
     "version": "4.23.15",
-    "third_party": true
+    "third_party": true,
+    "command": "tsx"
   },
   {
     "id": "chezmoi",
@@ -340,16 +308,6 @@
     "source": "https://www.libreoffice.org/",
     "notes": "Arch extra repo LibreOffice fresh branch; soffice is included. Existing Flatpak installations and old user-owned Flatpak CLI wrappers are left untouched for manual review.",
     "aliases": ["soffice"],
-    "third_party": false
-  },
-  {
-    "id": "imagemagick",
-    "name": "imagemagick",
-    "method": "pacman",
-    "package": "imagemagick",
-    "source": "https://imagemagick.org/",
-    "notes": "Image manipulation tools; Arch extra repo.",
-    "aliases": ["ImageMagick"],
     "third_party": false
   },
   {
@@ -465,33 +423,6 @@
     "third_party": false
   },
   {
-    "id": "herald",
-    "name": "Herald",
-    "method": "archive",
-    "package": "herald",
-    "source": "https://github.com/herald-email/herald-mail-app/releases/tag/v0.13.0-beta.1",
-    "notes": "Pre-release native Linux archives (SHA-256 pins computed locally from the downloaded artifacts; publisher checksums.txt agrees). Linux archives require glibc 2.39 or newer. The release tarball bundles the primary herald CLI plus herald-mcp-server and herald-ssh-server; only the herald command is deployed (MCP is exposed via `herald mcp`, SSH-friendly app mode via `herald ssh`). Accounts, calendars, AI providers, and MCP configuration are yours to set up; none are imported. Explicit source approval required.",
-    "version": "0.13.0-beta.1",
-    "aliases": ["herald-email"],
-    "artifacts": {
-      "x86_64": {
-        "url": "https://github.com/herald-email/herald-mail-app/releases/download/v0.13.0-beta.1/herald-v0.13.0-beta.1-linux-amd64.tar.gz",
-        "sha256": "9cd9c99f56ab7a977a1be7990275bccf9e2bd2f85e73787cccc4f2ec2cfafaa2",
-        "commands": {
-          "herald": "herald-v0.13.0-beta.1-linux-amd64/herald"
-        }
-      },
-      "aarch64": {
-        "url": "https://github.com/herald-email/herald-mail-app/releases/download/v0.13.0-beta.1/herald-v0.13.0-beta.1-linux-arm64.tar.gz",
-        "sha256": "19a3be51f787e3fc6d3e559a98bbfe022534bd2f01a43a4ef8f855cba10c50d4",
-        "commands": {
-          "herald": "herald-v0.13.0-beta.1-linux-arm64/herald"
-        }
-      }
-    },
-    "third_party": true
-  },
-  {
     "id": "ncdu",
     "name": "ncdu",
     "method": "pacman",
@@ -528,15 +459,6 @@
     "third_party": false
   },
   {
-    "id": "procs",
-    "name": "procs",
-    "method": "pacman",
-    "package": "procs",
-    "source": "https://github.com/dalance/procs",
-    "notes": "Modern process viewer; Arch extra repo. Does not replace ps, which this setup leaves untouched.",
-    "third_party": false
-  },
-  {
     "id": "duf",
     "name": "duf",
     "method": "pacman",
@@ -552,15 +474,6 @@
     "package": "python-huggingface-hub",
     "source": "https://huggingface.co/docs/huggingface_hub/guides/cli",
     "notes": "Arch extra repo provides the hf executable. Optional for llama.cpp -hf model downloads; setup never downloads models or logs in to Hugging Face.",
-    "third_party": false
-  },
-  {
-    "id": "croc",
-    "name": "croc",
-    "method": "pacman",
-    "package": "croc",
-    "source": "https://github.com/schollz/croc",
-    "notes": "Encrypted file transfer; Arch extra repo. Transfers require network access and can use public relays; protect transfer codes. No relay or automatic transfers are configured.",
     "third_party": false
   },
   {

@@ -15,7 +15,7 @@ Hallow speaks in its own words, but every word has a plain meaning, and the plai
 | Hallow says  | It means                                        | Flag                           |
 | ------------ | ----------------------------------------------- | ------------------------------ |
 | the rite     | one run of `./setup.sh`                         |                                |
-| circles      | profiles (`base` is the inner circle)           | `--circle` / `--profile`       |
+| circles      | profiles (`terminal` is the inner circle)       | `--circle` / `--profile`       |
 | the grimoire | the catalog of applications                     | `--grimoire` / `--list`        |
 | summon       | select specific catalog entries                 | `--summon` / `--only`          |
 | banish       | exclude entries from the selection              | `--banish` / `--skip`          |
@@ -51,12 +51,12 @@ In a terminal, run:
 
 With no arguments and a terminal attached, Hallow guides you through the rite:
 
-1. **Choose your circles** by name or number, or enter `all`. Press Enter for `base` alone.
+1. **Choose your circles** by name or number, or enter `all`. Press Enter for `terminal` alone.
 2. **Draw the sigils too?** Choose whether to deploy managed configuration files along with applications. The default is yes.
 3. **Strangers at the threshold.** Each selected third-party source is shown, and you decide whether to invite it in **for this rite only**. The default is no. Turning away a required stranger can block the plan.
 4. **Scrying, then binding.** Hallow prints a read-only preview of every action, then asks whether to bind it. The default is no; only an explicit yes changes anything. A blocked plan cannot be bound.
 
-The circles are `base`, `terminal`, `developer`, `cloud`, `security`, `desktop`, `ai`, and `other`. Begin with `base`, then widen the circle as you need. `other` holds entries outside the curated circles, including Podman and OMP. Choosing a circle selects applications; it never invites a stranger in on your behalf.
+The circles are `terminal`, `developer`, `cloud`, `security`, `desktop`, `ai`, and `other`. Begin with `terminal`, then widen the circle as you need. `other` holds entries outside the curated circles, including Podman and OMP. Choosing a circle selects applications; it never invites a stranger in on your behalf.
 
 Old wards stay unbroken. An existing configuration file with different contents is preserved unless you separately approve its exact path for replacement, and symlinks are always protected. Hallow does not change your login shell, enable services, or import accounts and credentials. Applications already installed through a package manager are not upgraded behind your back.
 
@@ -68,14 +68,15 @@ Circles draw from the [core](catalog/core.json) and [extended](catalog/extended.
 
 | Circle      | Examples                                                                                |
 | ----------- | --------------------------------------------------------------------------------------- |
-| `base`      | Helix, Micro, Git, Bat, eza, ripgrep, fd, jq, Starship, zoxide, fzf                     |
-| `terminal`  | btop, Fastfetch, Yazi, Zellij, VisiData, Atuin, glow, aerc, lnav                        |
-| `developer` | direnv, mise, uv, Rust, Ruff, GitHub CLI, Lazygit, Posting, Zed, Kiro                   |
-| `cloud`     | AWS CLI, Granted, kubectl, Helm, k9s, OpenTofu                                          |
-| `security`  | Trivy, Gitleaks, cosign, Checkov, pass, age                                             |
+| `terminal`  | Micro, Zellij, VisiData, Atuin, glow, aerc, lnav, duf, ncdu, Harlequin                  |
+| `developer` | uv, pnpm, Prettier, Ruff, ShellCheck, delta, Posting, Zed, Kiro, Worktrunk              |
+| `cloud`     | AWS CLI v2, Granted, AWS SAM CLI, kubectl, Helm, k9s, OpenTofu                          |
+| `security`  | Trivy, Gitleaks, cosign, iamlive, ssh-audit, age                                        |
 | `desktop`   | LibreOffice, Obsidian, Bitwarden, Thunderbird, Syncthing, Zed, Dracula-Sakura wallpaper |
 | `ai`        | llama.cpp with Vulkan support, Hugging Face CLI                                         |
-| `other`     | Podman, OMP, rclone, Lazydocker, image and development utilities                        |
+| `other`     | Podman, OMP, rclone, Lazydocker, lazyssh, hadolint, AWS CDK, TypeScript, image tools    |
+
+Ryoku already installs a comfortable command line (Git, GitHub CLI, Lazygit, Bat, eza, fd, fzf, ripgrep, zoxide, jq, btop, Fastfetch, Yazi, Starship, the Zsh plugins, mise, Rust, and ImageMagick), so the grimoire leaves those to Ryoku. If you uninstall one of them, Hallow won't quietly bring it back.
 
 The grimoire names the exact packages, versions where the route allows pinning, installation routes, and which sources are strangers. Hallow draws from Arch/CachyOS packages, the AUR, Flatpak, pinned vendor archives, and user-owned tool installations. An invitation is not a security audit: look at a stranger before you let it in.
 

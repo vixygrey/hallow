@@ -161,9 +161,8 @@ def dotfile_sources():
             yield theme_destination(relative), source
 
 
-def command_files(entry: dict):
-    if entry["id"] == "helix":
-        yield ".local/bin/hx", b'#!/bin/sh\nexec /usr/bin/helix "$@"\n', 0o755
+def pnpm_command(entry: dict) -> str:
+    return f".local/share/hallow/pnpm/bin/{entry['command']}"
 
 
 def diff_text(data: bytes, name: str) -> str:
@@ -254,6 +253,10 @@ def catalog() -> list[dict]:
         if entry["method"] in {"npm", "pnpm", "uv", "archive", "font", "python-helper"}:
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+_-]*", entry.get("version", "")):
                 raise SafetyError(f"An exact version is required: {identifier}")
+        if entry["method"] == "pnpm" and not re.fullmatch(
+            r"[a-zA-Z0-9][a-zA-Z0-9._-]*", entry.get("command", "")
+        ):
+            raise SafetyError(f"pnpm entries need the executable they install: {identifier}")
         if entry["method"] in {"archive", "font"} or "artifacts" in entry:
             artifacts = [entry] if entry["method"] == "font" else entry["artifacts"].values()
             for artifact in artifacts:
@@ -685,7 +688,7 @@ class Setup:
             return False
         if method == "pnpm":
             try:
-                command = self.files.target(".local/share/hallow/pnpm/bin/prettier")
+                command = self.files.target(pnpm_command(entry))
             except SafetyError:
                 return False
             return (
@@ -785,13 +788,6 @@ class Setup:
 
     def app_status(self, entry: dict) -> dict:
         identifier, method = entry["id"], entry["method"]
-        if identifier == "helix":
-            for name, data, mode in command_files(entry):
-                state = self.files.status(name, data, mode)
-                if state in {"preserve", "protected"}:
-                    return {"id": identifier, "method": method, "state": "command-conflict"}
-                if state != "unchanged":
-                    return {"id": identifier, "method": method, "state": "missing"}
         if method in {"archive", "font"}:
             try:
                 if self.is_installed(entry):
@@ -822,7 +818,7 @@ class Setup:
                     return {"id": identifier, "method": method, "state": "installed"}
             except (OSError, ValueError, SafetyError, subprocess.SubprocessError):
                 return {"id": identifier, "method": method, "state": "blocked"}
-        paths = {name: data for name, data, _ in command_files(entry)}
+        paths = {}
         if method == "archive":
             paths.update(archives.wrappers(entry, self.files.home))
         if method == "python-helper":
@@ -833,7 +829,7 @@ class Setup:
                 return {"id": identifier, "method": method, "state": "command-conflict"}
         if method == "pnpm":
             try:
-                command = self.files.target(".local/share/hallow/pnpm/bin/prettier")
+                command = self.files.target(pnpm_command(entry))
                 if command.exists() and (
                     not command.is_file() or self.pnpm_version(entry["package"]) is None
                 ):
@@ -857,9 +853,6 @@ class Setup:
 
     def file_status(self) -> list[dict]:
         records = {}
-        for entry in self.selected:
-            for name, data, mode in command_files(entry):
-                records[name] = (data, mode)
         if not self.args.apps_only:
             for name, source in dotfile_sources():
                 records[name] = (source.read_bytes(), 0o600)
@@ -950,12 +943,6 @@ class Setup:
 
     def plan_app(self, entry: dict):
         identifier, method, package = entry["id"], entry["method"], entry["package"]
-        if identifier == "helix":
-            for name, data, mode in command_files(entry):
-                if self.files.status(name, data, mode) in {"preserve", "protected"}:
-                    self.blocks.append(
-                        f"helix: {name} conflicts; explicitly --replace it or skip helix"
-                    )
         if identifier == "d2":
             installed = self.pacman_installed()
             if "d2-bin" in installed and "d2" not in installed:
@@ -1046,7 +1033,7 @@ class Setup:
             if "pnpm" in self.pacman_installed() and not self.executable("pnpm"):
                 self.blocks.append(f"{identifier}: installed pnpm executable is unavailable")
             try:
-                command = self.files.target(".local/share/hallow/pnpm/bin/prettier")
+                command = self.files.target(pnpm_command(entry))
                 if command.exists() and (
                     not command.is_file() or self.pnpm_version(package) is None
                 ):
@@ -1204,9 +1191,6 @@ class Setup:
                 raise SafetyError(f"{variable} is nonstandard; refusing configuration diffs")
 
         inventory: dict[str, bytes | Path] = {}
-        for entry in self.selected:
-            for name, data, _ in command_files(entry):
-                inventory[name] = data
         if not self.args.apps_only:
             inventory.update(dotfile_sources())
         for name in names:
@@ -1431,8 +1415,6 @@ class Setup:
             print("CIRCLES " + ", ".join(self.args.profile))
         for entry in self.selected:
             self.plan_app(entry)
-            for name, data, mode in command_files(entry):
-                self.plan_file(name, data, mode)
         if not self.args.apps_only:
             self.plan_theme()
         for kind, payload in self.steps:
@@ -1525,7 +1507,7 @@ def ask_profiles(profile_map: dict[str, list[str]]) -> list[str]:
     print("\nThe circles of Hallow (available profiles):")
     for position, name in enumerate(names, 1):
         print(f"  {position:2}) {name} ({len(profile_map[name])} apps)")
-    default = ["base"] if "base" in profile_map else [names[0]]
+    default = ["terminal"] if "terminal" in profile_map else [names[0]]
     prompt = (
         f"Choose your circles (numbers or names, comma-separated; 'all') [{','.join(default)}]: "
     )
@@ -1554,7 +1536,7 @@ def ask_profiles(profile_map: dict[str, list[str]]) -> list[str]:
 
 def ask_deploy_files() -> bool:
     return ask_yes_no(
-        "Draw the sigils too? Deploy managed configuration files (Zsh, Starship, Fastfetch, Helix, Yazi, Kitty)",
+        "Draw the sigils too? Deploy managed configuration files (Zsh, Starship, Fastfetch, Yazi, Kitty)",
         True,
     )
 

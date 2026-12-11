@@ -33,7 +33,7 @@ nothing in uninvited. Tagline: _Nothing enters uninvited._
 | Term         | Meaning                                      | Themed flag   | Plain flag     |
 | ------------ | -------------------------------------------- | ------------- | -------------- |
 | the rite     | one run of `./setup.sh`                      |               |                |
-| circle       | profile; `base` is the inner circle          | `--circle`    | `--profile`    |
+| circle       | profile; `terminal` is the inner circle      | `--circle`    | `--profile`    |
 | grimoire     | the catalog                                  | `--grimoire`  | `--list`       |
 | summon       | select catalog entries                       | `--summon`    | `--only`       |
 | banish       | exclude entries                              | `--banish`    | `--skip`       |

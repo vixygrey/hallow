@@ -1,14 +1,5 @@
 [
   {
-    "id": "flameshot",
-    "name": "flameshot",
-    "method": "pacman",
-    "package": "flameshot",
-    "source": "https://github.com/flameshot-org/flameshot",
-    "notes": "Arch extra repo; Wayland capture requires a working desktop portal. An existing Flatpak remains installed until removed manually.",
-    "third_party": false
-  },
-  {
     "id": "obsidian",
     "name": "Obsidian",
     "method": "pacman",
@@ -33,15 +24,6 @@
     "package": "thunderbird",
     "source": "https://www.thunderbird.net/",
     "notes": "Mail and calendar client; Arch extra repo. Accounts, mail, and calendar sync are yours to configure; none are imported.",
-    "third_party": false
-  },
-  {
-    "id": "satty",
-    "name": "Satty",
-    "method": "pacman",
-    "package": "satty",
-    "source": "https://github.com/gabm/Satty",
-    "notes": "Wayland screenshot annotation tool, typically piped from grim/slurp; Arch extra repo. No screenshot keybinding is configured by this setup.",
     "third_party": false
   },
   {
@@ -79,15 +61,6 @@
     "package": "micro",
     "source": "https://github.com/micro-editor/micro",
     "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
-    "id": "helix",
-    "name": "Helix",
-    "method": "pacman",
-    "package": "helix",
-    "source": "https://helix-editor.com/",
-    "notes": "Arch extra repo installs /usr/bin/helix; this setup adds a conflict-preserving ~/.local/bin/hx command wrapper to expose the usual Helix name. Language servers and Wayland/X11 clipboard helpers are optional external integrations. Managed Zsh prefers hx only when Helix and hx are available and EDITOR/VISUAL are unset.",
     "third_party": false
   },
   {
@@ -176,24 +149,6 @@
     "third_party": true
   },
   {
-    "id": "zoxide",
-    "name": "zoxide",
-    "method": "pacman",
-    "package": "zoxide",
-    "source": "https://github.com/ajeetdsouza/zoxide",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
-    "id": "fzf",
-    "name": "fzf",
-    "method": "pacman",
-    "package": "fzf",
-    "source": "https://github.com/junegunn/fzf",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
     "id": "delta",
     "name": "delta",
     "method": "pacman",
@@ -203,38 +158,11 @@
     "third_party": false
   },
   {
-    "id": "bat",
-    "name": "bat",
-    "method": "pacman",
-    "package": "bat",
-    "source": "https://github.com/sharkdp/bat",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
-    "id": "eza",
-    "name": "eza",
-    "method": "pacman",
-    "package": "eza",
-    "source": "https://eza.rocks",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
     "id": "aria2",
     "name": "aria2",
     "method": "pacman",
     "package": "aria2",
     "source": "https://aria2.github.io/",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
-    "id": "btop",
-    "name": "btop",
-    "method": "pacman",
-    "package": "btop",
-    "source": "https://github.com/aristocratos/btop",
     "notes": "Arch extra repo.",
     "third_party": false
   },
@@ -249,42 +177,6 @@
     "third_party": false
   },
   {
-    "id": "starship",
-    "name": "starship",
-    "method": "pacman",
-    "package": "starship",
-    "source": "https://starship.rs/",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
-    "id": "direnv",
-    "name": "direnv",
-    "method": "pacman",
-    "package": "direnv",
-    "source": "https://direnv.net/",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
-    "id": "gum",
-    "name": "gum",
-    "method": "pacman",
-    "package": "gum",
-    "source": "https://github.com/charmbracelet/gum",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
-    "id": "fastfetch",
-    "name": "fastfetch",
-    "method": "pacman",
-    "package": "fastfetch",
-    "source": "https://github.com/fastfetch-cli/fastfetch",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
     "id": "vivid",
     "name": "vivid",
     "method": "pacman",
@@ -294,57 +186,11 @@
     "third_party": false
   },
   {
-    "id": "zsh-autosuggestions",
-    "name": "zsh-authsuggestions",
-    "method": "pacman",
-    "package": "zsh-autosuggestions",
-    "source": "https://github.com/zsh-users/zsh-autosuggestions",
-    "notes": "The requested spelling maps to the established Arch extra repo package. It is shell source rather than an architecture-specific binary.",
-    "aliases": ["zsh-autosuggestions"],
-    "third_party": false
-  },
-  {
-    "id": "zsh-syntax-highlighting",
-    "name": "zsh-syntax-highlighting",
-    "method": "pacman",
-    "package": "zsh-syntax-highlighting",
-    "source": "https://github.com/zsh-users/zsh-syntax-highlighting",
-    "notes": "Arch extra repo installs the portable Zsh plugin source on Linux.",
-    "third_party": false
-  },
-  {
-    "id": "ripgrep",
-    "name": "ripgrep",
-    "method": "pacman",
-    "package": "ripgrep",
-    "source": "https://github.com/BurntSushi/ripgrep",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
-    "id": "fd",
-    "name": "fd",
-    "method": "pacman",
-    "package": "fd",
-    "source": "https://github.com/sharkdp/fd",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
     "id": "ast-grep",
     "name": "ast-grep",
     "method": "pacman",
     "package": "ast-grep",
     "source": "https://ast-grep.github.io/",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
-    "id": "yazi",
-    "name": "yazi",
-    "method": "pacman",
-    "package": "yazi",
-    "source": "https://yazi-rs.github.io/",
     "notes": "Arch extra repo.",
     "third_party": false
   },
@@ -385,39 +231,12 @@
     "third_party": false
   },
   {
-    "id": "jq",
-    "name": "jq",
-    "method": "pacman",
-    "package": "jq",
-    "source": "https://jqlang.github.io/jq/",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
     "id": "yq",
     "name": "yq",
     "method": "pacman",
     "package": "go-yq",
     "source": "https://github.com/mikefarah/yq",
     "notes": "This is Mike Farah's yq; packaged in Arch extra as go-yq, which conflicts with the unrelated python yq package.",
-    "third_party": false
-  },
-  {
-    "id": "git",
-    "name": "git",
-    "method": "pacman",
-    "package": "git",
-    "source": "https://git-scm.com/",
-    "notes": "Arch extra repo publishes current packages for both x86_64 and arm64.",
-    "third_party": false
-  },
-  {
-    "id": "gh",
-    "name": "gh",
-    "method": "pacman",
-    "package": "github-cli",
-    "source": "https://cli.github.com/",
-    "notes": "Arch extra repo; the package is named github-cli and provides the gh executable.",
     "third_party": false
   },
   {
@@ -475,22 +294,26 @@
     "third_party": false
   },
   {
-    "id": "pass",
-    "name": "pass",
-    "method": "pacman",
-    "package": "pass",
-    "source": "https://www.passwordstore.org/",
-    "notes": "Arch extra repo password-store CLI; create a GPG key and initialize your store yourself. No secrets, clipboard integration, or sync are configured by this setup.",
-    "third_party": false
-  },
-  {
     "id": "lazyssh",
-    "name": "lazzyssh",
-    "method": "aur",
+    "name": "lazyssh",
+    "method": "archive",
     "package": "lazyssh",
-    "source": "https://github.com/Adembc/lazyssh",
-    "notes": "The requested spelling maps to Adembc lazyssh. AUR package lazyssh, actively maintained, no official repo equivalent exists.",
-    "aliases": ["lazyssh"],
+    "version": "0.3.0",
+    "source": "https://github.com/Adembc/lazyssh/releases/tag/v0.3.0",
+    "notes": "Terminal SSH manager by Adembc. Pins the upstream GoReleaser tarballs instead of the AUR source build. SHA-256 values match GitHub's published release-asset digests. Reads your existing ssh_config; hosts and keys remain yours.",
+    "artifacts": {
+      "x86_64": {
+        "url": "https://github.com/Adembc/lazyssh/releases/download/v0.3.0/lazyssh_Linux_x86_64.tar.gz",
+        "sha256": "3e87196faf748905f98062040d5a0e056de0e0eb0247413b70c2fc03c3928ad9"
+      },
+      "aarch64": {
+        "url": "https://github.com/Adembc/lazyssh/releases/download/v0.3.0/lazyssh_Linux_arm64.tar.gz",
+        "sha256": "d859663160af7d7752ec7bccfa1b6dcff5cb2d2a03cfb1d04b3a1127171f5e35"
+      }
+    },
+    "commands": {
+      "lazyssh": "lazyssh"
+    },
     "third_party": true
   },
   {
@@ -513,15 +336,6 @@
     "third_party": false
   },
   {
-    "id": "lazygit",
-    "name": "lazygit",
-    "method": "pacman",
-    "package": "lazygit",
-    "source": "https://github.com/jesseduffield/lazygit",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
     "id": "dive",
     "name": "dive",
     "method": "pacman",
@@ -533,10 +347,28 @@
   {
     "id": "hadolint",
     "name": "hadolint",
-    "method": "aur",
+    "method": "archive",
     "package": "hadolint",
-    "source": "https://github.com/hadolint/hadolint",
-    "notes": "AUR package hadolint, no official repo equivalent exists.",
+    "version": "2.16.1",
+    "source": "https://github.com/hadolint/hadolint/releases/tag/v2.16.1",
+    "notes": "Dockerfile linter. Pins the upstream static release executables instead of the AUR source build, which compiles hadolint with a full Haskell (stack) toolchain. SHA-256 values match GitHub's published release-asset digests.",
+    "artifacts": {
+      "x86_64": {
+        "url": "https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-linux-x86_64",
+        "sha256": "a61d39d96e6567f80066a978f37374116392ebae7024f1e09130eb1c96402244",
+        "format": "raw",
+        "filename": "hadolint"
+      },
+      "aarch64": {
+        "url": "https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-linux-arm64",
+        "sha256": "1456de767eff1cdd566a4a2f73d600f98d9f7af7e010212de98b40a02e02802e",
+        "format": "raw",
+        "filename": "hadolint"
+      }
+    },
+    "commands": {
+      "hadolint": "hadolint"
+    },
     "third_party": true
   },
   {

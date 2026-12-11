@@ -157,7 +157,7 @@ After prerequisites are present, use this sequence:
 ./setup.sh --divine --format json
 
 # Scry a narrow summoning. Nothing is installed or written.
-./setup.sh --apps-only --summon helix,bat,eza,git,starship
+./setup.sh --apps-only --summon micro,zellij,duf,glow
 
 # Inscribe a reviewed plan before an explicit binding.
 ./setup.sh --apps-only --summon omp --invite omp --format json --inscribe omp-plan.json
@@ -168,11 +168,8 @@ wards, and explicit replacement rules remain in force. Binding itself will promp
 once per `sudo pacman`/`yay`-sourced catalog entry it installs; review the printed command before
 approving each prompt.
 
-The `base` circle selects Helix as the primary terminal editor; Micro remains
-selectable separately. Arch's package exposes `/usr/bin/helix`, so setup adds a
-conflict-preserving `~/.local/bin/hx` wrapper for `hx` when Helix is selected.
-Hallow's Zsh sets `EDITOR`/`VISUAL` to `hx` only if Helix and the wrapper are available
-and you have not already set those variables. It loads the Dracula-Sakura
+The `terminal` circle selects Micro as the terminal editor, and Hallow's Zsh sets
+`EDITOR`/`VISUAL` to `micro` unless you have already set those variables. It loads the Dracula-Sakura
 Starship config from `~/.config/hallow/starship.toml` when `STARSHIP_CONFIG`
 is unset and runs Fastfetch with `~/.config/hallow/fastfetch/config.jsonc`
 in new interactive terminals (not in `AI_AGENT` sessions). These private
@@ -181,12 +178,11 @@ active Starship/Fastfetch files. Language servers and clipboard tools are
 optional integrations. Preview any additional selection before approving an apply:
 
 ```sh
-./setup.sh --apps-only --summon pass,calibre,flameshot,libreoffice,prettier --invite prettier
+./setup.sh --apps-only --summon calibre,libreoffice,prettier --invite prettier
 ./setup.sh --apps-only --summon eilmeldung --invite eilmeldung
 ```
 
-`pass` installs only its CLI; manually create or choose a GPG key and initialize your
-password store before use. The optional `hf` CLI comes from `python-huggingface-hub`;
+The optional `hf` CLI comes from `python-huggingface-hub`;
 llama.cpp can use `-hf` without it, and setup does not download models. Prettier is pinned
 to `3.9.10` and installed via pacman `pnpm` into user-owned
 `~/.local/share/hallow/pnpm/`; its `bin/prettier` is on the managed Zsh PATH. Even summoning Prettier alone
@@ -197,8 +193,8 @@ After installing Eilmeldung, configure feeds yourself on first run; Hallow does 
 import feeds or touch an existing RSS database. Start Calibre and choose an ebook library
 manually; no books are imported by setup. Check launch/runtime compatibility for these
 apps on the target, not during a preview. Existing installed apps and personal
-data are never uninstalled automatically. If you previously installed the Flatpak editions
-of Flameshot or LibreOffice, review them manually; LibreOffice now comes from pacman
+data are never uninstalled automatically. If you previously installed the Flatpak edition
+of LibreOffice, review it manually; LibreOffice now comes from pacman
 `libreoffice-fresh`, and any old user-owned `~/.local/bin/soffice` or
 `~/.local/bin/libreoffice` Flatpak wrappers may shadow pacman's commands. Review and remove
 only unwanted wrappers yourself, without touching documents.
