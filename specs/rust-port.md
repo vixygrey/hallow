@@ -98,20 +98,19 @@ The Python tests patch `subprocess`, `urllib`, and `HOME`. The Rust design makes
 
 The old rule "Python standard library only" becomes **"few, well-known, pinned crates."** Every dependency is locked in `Cargo.lock`, built with `--locked`, and checked in CI by `cargo deny` (advisories, licenses, duplicate versions, and allowed sources: crates.io only).
 
-| Need                     | Crate                               | Notes                                                                                                                         |
-| ------------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Argument parsing         | `clap` (derive)                     | Themed aliases via `visible_alias`. See [CLI parity](#cli-parity) for argparse differences.                                   |
-| JSON                     | `serde`, `serde_json`               | `preserve_order` off. Byte-exact output goes through `pyfmt.rs`, not `serde_json`'s formatter.                                |
-| HTTPS                    | `ureq` with `rustls`                | Honors `https_proxy` and `HTTPS_PROXY` like urllib does. Redirects that leave HTTPS are refused. 60-second timeout.           |
-| SHA-256                  | `sha2`                              |                                                                                                                               |
-| Tar, gzip                | `tar`, `flate2` (pure-Rust backend) | All tar artifacts in the catalog today are `.tar.gz`. `.deb` data members may be gz or xz.                                    |
-| xz, bzip2                | `liblzma`, `bzip2`                  | Only for `.deb` data members and `r:*` parity. Can be dropped if no artifact needs them; decided in Phase 3 from the catalog. |
-| Diffs and "did you mean" | `similar` (`text` feature)          | Unified diffs for `--scry`, and difflib-style close matches (`get_close_matches`) for suggestions.                            |
-| Low-level file safety    | `rustix` (`fs`, `process`)          | `O_NOFOLLOW`, `O_EXCL`, `O_NONBLOCK`, `fstat`, `statvfs`, `geteuid`.                                                          |
-| Temp files               | `tempfile`                          | Same-directory temp files for atomic writes, and temporary download and staging directories.                                  |
-| Executable lookup        | `which`                             | Searches Hallow's augmented `PATH`, like `shutil.which(path=...)`.                                                            |
-| TUI (Phase 6)            | `ratatui`, `crossterm`              |                                                                                                                               |
-| Dev only                 | `assert_cmd`, `predicates`, `insta` | Black-box CLI tests and TUI snapshot tests.                                                                                   |
+| Need                     | Crate                               | Notes                                                                                                                                                                |
+| ------------------------ | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Argument parsing         | `clap` (derive)                     | Themed aliases via `visible_alias`. See [CLI parity](#cli-parity) for argparse differences.                                                                          |
+| JSON                     | `serde`, `serde_json`               | `preserve_order` off. Byte-exact output goes through `pyfmt.rs`, not `serde_json`'s formatter.                                                                       |
+| HTTPS                    | `ureq` with `rustls`                | Honors `https_proxy` and `HTTPS_PROXY` like urllib does. Redirects that leave HTTPS are refused. 60-second timeout.                                                  |
+| SHA-256                  | `sha2`                              |                                                                                                                                                                      |
+| Tar, gzip                | `tar`, `flate2` (pure-Rust backend) | gzip-compressed and uncompressed tar only; other compressions are refused. Every archive in the catalog is gzip or raw ([ADR 0002](adr/0002-gzip-only-archives.md)). |
+| Diffs and "did you mean" | `similar` (`text` feature)          | Unified diffs for `--scry`, and difflib-style close matches (`get_close_matches`) for suggestions.                                                                   |
+| Low-level file safety    | `rustix` (`fs`, `process`)          | `O_NOFOLLOW`, `O_EXCL`, `O_NONBLOCK`, `fstat`, `statvfs`, `geteuid`.                                                                                                 |
+| Temp files               | `tempfile`                          | Same-directory temp files for atomic writes, and temporary download and staging directories.                                                                         |
+| Executable lookup        | `which`                             | Searches Hallow's augmented `PATH`, like `shutil.which(path=...)`.                                                                                                   |
+| TUI (Phase 6)            | `ratatui`, `crossterm`              |                                                                                                                                                                      |
+| Dev only                 | `assert_cmd`, `predicates`, `insta` | Black-box CLI tests and TUI snapshot tests.                                                                                                                          |
 
 Standard library covers the rest: Unix-socket JSON-RPC to ryogami (`std::os::unix::net`), file locks (`File::try_lock`, stable since Rust 1.89), terminal detection (`IsTerminal`), hard links, renames, and `fsync`. The `.deb` `ar` container and the flatpak `repo/config` keyfile stay hand-parsed, as they are today.
 
@@ -149,7 +148,8 @@ A line-for-line port of `safe_files.py`:
 
 - HTTPS only, before and after redirects. 512 MiB download cap, 2 GiB expanded cap, SHA-256 verified before any payload is used.
 - Tar members: relative paths only, no duplicates, only files, directories, symlinks, and hard links. Links must resolve inside the archive and end at a regular file. Cycles and absolute targets are refused. Internal links become regular copies, and the executable bit maps to `0755` or `0600`.
-- `.deb`: hand-parsed `ar` container, only `data.tar*` is used.
+- `.deb`: hand-parsed `ar` container; only a `data.tar.gz` or `data.tar` member is used.
+- Compression: gzip or none. xz, bzip2, and zstd fail closed with a plain error after the SHA-256 check and before anything is written ([ADR 0002](adr/0002-gzip-only-archives.md)).
 - `raw`: a single file with a checked relative filename.
 - `copies`: renamed byte-for-byte copies of a payload member (Granted's `assumego`), with a missing source or a duplicate path refused. The deployment identity includes `copies` only for entries that declare it.
 - Receipt identity versions 0 and 1, and the `receipt-migrate` step, work exactly as they do now.
@@ -287,6 +287,6 @@ The port is done when all of these are true:
 
 ## Open questions
 
-1. **xz and bzip2:** keep them for `.deb` and `r:*` parity, or support only gzip and add others when an artifact needs them? The second option drops a C dependency (`liblzma`).
+1. **xz and bzip2:** decided in [ADR 0002](adr/0002-gzip-only-archives.md): gzip only, with no C compression libraries. Other formats are added when an artifact needs them.
 2. **Install a `hallow` command?** For example, a managed `~/.local/bin/hallow` launcher pointing at the built binary, so the rite can run from anywhere. Out of scope unless wanted.
 3. **Phase 7 timing:** only if setup on a host without a Rust toolchain turns out to matter.
