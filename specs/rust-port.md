@@ -1,6 +1,6 @@
 # Rust port and guided-rite TUI
 
-Status: **proposed**. Decision record: [ADR 0001](adr/0001-rust-runtime.md).
+Status: **accepted**. Decision record: [ADR 0001](adr/0001-rust-runtime.md).
 
 This spec covers replacing Hallow's Python runtime (`setup.py`, `archives.py`, `safe_files.py`) with a single Rust binary, then adding a full-screen guided rite built with [ratatui](https://ratatui.rs). The data that defines a rite stays exactly as it is: `catalog/`, `profiles.json`, `dotfiles/`, `theme/`, and `schema/`.
 
