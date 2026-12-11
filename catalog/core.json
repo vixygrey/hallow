@@ -9,24 +9,6 @@
     "third_party": true
   },
   {
-    "id": "syncthing",
-    "name": "Syncthing",
-    "method": "pacman",
-    "package": "syncthing",
-    "source": "https://github.com/syncthing/syncthing",
-    "notes": "Peer-to-peer file sync; Arch extra repo. Pairing devices, folder shares, and the Android companion app are manual steps this setup never performs. The `syncthing.service` user unit is not enabled automatically.",
-    "third_party": false
-  },
-  {
-    "id": "thunderbird",
-    "name": "Thunderbird",
-    "method": "pacman",
-    "package": "thunderbird",
-    "source": "https://www.thunderbird.net/",
-    "notes": "Mail and calendar client; Arch extra repo. Accounts, mail, and calendar sync are yours to configure; none are imported.",
-    "third_party": false
-  },
-  {
     "id": "podman",
     "name": "Podman",
     "method": "pacman",
@@ -34,15 +16,6 @@
     "source": "https://podman.io/",
     "notes": "Daemonless, rootless-by-default container engine; Arch extra repo. Unlike Docker Engine, rootless `podman run`/`podman build` need no group membership, systemd service, or privilege escalation, so this installs like any other package. Rootless mode relies on per-user `/etc/subuid`/`/etc/subgid` ranges; modern `useradd`/`systemd-sysusers` allocate these automatically for normal user accounts. The optional Docker-API-compatible socket (`systemctl --user enable --now podman.socket`) is not enabled by this setup; see README for tools that need it.",
     "aliases": ["docker", "docker engine"],
-    "third_party": false
-  },
-  {
-    "id": "podman-docker",
-    "name": "podman-docker",
-    "method": "pacman",
-    "package": "podman-docker",
-    "source": "https://github.com/containers/podman",
-    "notes": "Emulates the `docker` and `docker-compose` CLI as thin wrappers over Podman; Arch extra repo, split from the podman package (pulls in podman as a dependency). Conflicts with the real `docker` package, which is not in this catalog. CLI-argument compatibility only: it does not by itself expose the Docker Engine HTTP API socket that some third-party TUIs expect (see podman's own entry and README).",
     "third_party": false
   },
   {
@@ -234,15 +207,6 @@
     "third_party": false
   },
   {
-    "id": "gping",
-    "name": "gping",
-    "method": "pacman",
-    "package": "gping",
-    "source": "https://github.com/orf/gping",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
     "id": "doggo",
     "name": "doggo",
     "method": "pacman",
@@ -268,29 +232,6 @@
     "source": "https://github.com/jtesta/ssh-audit",
     "notes": "Arch extra repo packages this portable Python CLI.",
     "third_party": false
-  },
-  {
-    "id": "lazyssh",
-    "name": "lazyssh",
-    "method": "archive",
-    "package": "lazyssh",
-    "version": "0.3.0",
-    "source": "https://github.com/Adembc/lazyssh/releases/tag/v0.3.0",
-    "notes": "Terminal SSH manager by Adembc. Pins the upstream GoReleaser tarballs instead of the AUR source build. SHA-256 values match GitHub's published release-asset digests. Reads your existing ssh_config; hosts and keys remain yours.",
-    "artifacts": {
-      "x86_64": {
-        "url": "https://github.com/Adembc/lazyssh/releases/download/v0.3.0/lazyssh_Linux_x86_64.tar.gz",
-        "sha256": "3e87196faf748905f98062040d5a0e056de0e0eb0247413b70c2fc03c3928ad9"
-      },
-      "aarch64": {
-        "url": "https://github.com/Adembc/lazyssh/releases/download/v0.3.0/lazyssh_Linux_arm64.tar.gz",
-        "sha256": "d859663160af7d7752ec7bccfa1b6dcff5cb2d2a03cfb1d04b3a1127171f5e35"
-      }
-    },
-    "commands": {
-      "lazyssh": "lazyssh"
-    },
-    "third_party": true
   },
   {
     "id": "harlequin",
@@ -353,15 +294,6 @@
     "method": "pacman",
     "package": "trivy",
     "source": "https://trivy.dev/",
-    "notes": "Arch extra repo.",
-    "third_party": false
-  },
-  {
-    "id": "cosign",
-    "name": "cosign",
-    "method": "pacman",
-    "package": "cosign",
-    "source": "https://github.com/sigstore/cosign",
     "notes": "Arch extra repo.",
     "third_party": false
   }
