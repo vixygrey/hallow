@@ -1,0 +1,29 @@
+# Hallow's crate policy: few, well-known crates, pinned in Cargo.lock and checked here.
+# CI runs `cargo deny check`; run it locally the same way. Adding a crate means
+# adding its license below in the same commit, with a reason in the commit message.
+
+[graph]
+all-features = true
+
+[advisories]
+# Every RustSec advisory fails the check, including unmaintained crates and yanked
+# versions. Ignore one only with a dated comment explaining why.
+version = 2
+yanked = "deny"
+ignore = []
+
+[licenses]
+version = 2
+# An explicit allow list. Hallow itself is MIT.
+allow = ["MIT"]
+confidence-threshold = 0.93
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
