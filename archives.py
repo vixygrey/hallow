@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import platform
 import posixpath
 import shlex
@@ -12,13 +12,11 @@ import sys
 import tarfile
 import tempfile
 import urllib.request
-import zipfile
 
-from safe_files import Files, SafetyError, digest, paint, relative_path
+from safe_files import Files, SafetyError, digest, relative_path
 
 MAX_DOWNLOAD = 512 * 1024 * 1024
 MAX_EXPANDED = 2 * 1024 * 1024 * 1024
-FONT_DIRECTORY = ".local/share/fonts/JetBrainsMonoNerd"
 
 SPEC_VERSION = 1
 
@@ -37,23 +35,25 @@ def deployment_spec(entry: dict) -> str:
         "method": entry["method"],
         "version": entry.get("version", ""),
     }
-    if entry["method"] == "font":
-        identity.update(url=entry["url"], sha256=entry["sha256"], layout="font-zip")
-    else:
-        artifact = artifact_for(entry)
-        format_name = artifact.get("format", "tar")
-        identity.update(
-            architecture=machine_arch(),
-            url=artifact["url"],
-            sha256=artifact["sha256"],
-            format=format_name,
-            commands={
-                command: str(relative_path(member))
-                for command, member in commands_for(entry).items()
-            },
-        )
-        if format_name == "raw":
-            identity["filename"] = str(relative_path(artifact["filename"]))
+    artifact = artifact_for(entry)
+    format_name = artifact.get("format", "tar")
+    identity.update(
+        architecture=machine_arch(),
+        url=artifact["url"],
+        sha256=artifact["sha256"],
+        format=format_name,
+        commands={
+            command: str(relative_path(member)) for command, member in commands_for(entry).items()
+        },
+    )
+    if format_name == "raw":
+        identity["filename"] = str(relative_path(artifact["filename"]))
+    # Only entries that declare copies carry the key, so existing receipts keep their identity.
+    if entry.get("copies"):
+        identity["copies"] = {
+            str(relative_path(name)): str(relative_path(source))
+            for name, source in copies_for(entry).items()
+        }
     return digest(json.dumps(identity, sort_keys=True, separators=(",", ":")).encode())
 
 
@@ -74,8 +74,6 @@ def _archive_name(entry: dict, name: object) -> bool:
 
 
 def read_receipt(entry: dict, files: Files) -> dict:
-    if entry["method"] == "font":
-        return font_receipt(entry, files)
     path = files.target(receipt_path(entry))
     if not path.exists():
         return {}
@@ -138,46 +136,6 @@ def _deployed_files_match(receipt: dict, files: Files) -> bool:
     )
 
 
-def _font_name(path: str) -> bool:
-    if not isinstance(path, str):
-        return False
-    prefix = FONT_DIRECTORY + "/"
-    return (
-        path.startswith(prefix)
-        and "/" not in path[len(prefix) :]
-        and path[len(prefix) :] not in {"", ".", ".."}
-        and path.lower().endswith((".ttf", ".otf"))
-    )
-
-
-def font_receipt(entry: dict, files: Files) -> dict:
-    path = files.target(receipt_path(entry))
-    if not path.exists():
-        return {}
-    try:
-        receipt = json.loads(files.read(path))
-    except (ValueError, UnicodeError) as error:
-        raise SafetyError(f"Invalid font receipt: {path}") from error
-    if not isinstance(receipt, dict) or not all(
-        _sha256(receipt.get(field)) for field in ("sha256", "spec")
-    ):
-        raise SafetyError(f"Invalid font receipt: {path}")
-    _receipt_version(receipt)
-    if (
-        not isinstance(receipt.get("files"), dict)
-        or not isinstance(receipt.get("retired", {}), dict)
-        or type(receipt.get("cache_pending", False)) is not bool
-    ):
-        raise SafetyError(f"Invalid font receipt: {path}")
-    for inventory in (receipt["files"], receipt.get("retired", {})):
-        for name, record in inventory.items():
-            if not _font_name(name) or not _file_record(record):
-                raise SafetyError(f"Invalid font receipt: {path}")
-    if receipt["files"].keys() & receipt.get("retired", {}).keys():
-        raise SafetyError(f"Invalid font receipt: {path}")
-    return receipt
-
-
 def _receipt_bytes(receipt: dict) -> bytes:
     return json.dumps(receipt, sort_keys=True).encode() + b"\n"
 
@@ -202,20 +160,11 @@ def _save_receipt(entry: dict, files: Files, receipt: dict, original: bytes | No
         raise SafetyError(f"Protected receipt: {relative}")
 
 
-def save_font_receipt(entry: dict, files: Files, receipt: dict) -> None:
-    relative = receipt_path(entry)
-    font_receipt(entry, files)
-    path = files.target(relative)
-    _save_receipt(entry, files, receipt, files.read(path) if path.exists() else None)
-
-
 def machine_arch() -> str:
     return {"AMD64": "x86_64", "arm64": "aarch64"}.get(platform.machine(), platform.machine())
 
 
 def artifact_for(entry: dict) -> dict:
-    if entry["method"] == "font":
-        return entry
     architecture = machine_arch()
     artifact = entry.get("artifacts", {}).get(architecture)
     if not artifact:
@@ -224,9 +173,17 @@ def artifact_for(entry: dict) -> dict:
 
 
 def commands_for(entry: dict) -> dict[str, str]:
-    if entry["method"] == "font":
-        return {}
     return artifact_for(entry).get("commands", entry.get("commands", {}))
+
+
+def copies_for(entry: dict) -> dict[str, str]:
+    """Extra payload files that are byte-for-byte copies of another member.
+
+    Some tools change behavior based on the name they run under (Granted's
+    `assumego` is the `granted` binary under another name). A launcher always
+    execs a real file, so the renamed copy has to exist in the payload.
+    """
+    return entry.get("copies", {})
 
 
 def receipt_path(entry: dict) -> str:
@@ -402,84 +359,20 @@ def wrappers(entry: dict, home: Path) -> dict[str, bytes]:
     }
 
 
-def _install_font(entry: dict, files: Files) -> list[str]:
-    artifact = artifact_for(entry)
-    relative = receipt_path(entry)
-    receipt_protected = files.status(relative, b"") == "protected"
-    old = {} if receipt_protected else font_receipt(entry, files)
-    with tempfile.TemporaryDirectory(prefix="hallow-font-") as temporary:
-        root = Path(temporary)
-        source = root / "artifact"
-        download(artifact, source, label=entry["id"])
-        staged = root / "staged"
-        staged.mkdir()
-        outputs = {}
-        with zipfile.ZipFile(source) as archive:
-            if sum(info.file_size for info in archive.infolist()) > MAX_EXPANDED:
-                raise SafetyError("Font archive exceeds expanded size limit")
-            expanded = 0
-            for info in archive.infolist():
-                if info.is_dir() or not info.filename.lower().endswith((".ttf", ".otf")):
-                    continue
-                relative_path(info.filename)
-                name = PurePosixPath(info.filename).name
-                destination = f"{FONT_DIRECTORY}/{name}"
-                if destination in outputs:
-                    raise SafetyError(f"Duplicate font filename: {name}")
-                checksum = hashlib.sha256()
-                with archive.open(info) as incoming, (staged / name).open("xb") as outgoing:
-                    while chunk := incoming.read(1024 * 1024):
-                        expanded += len(chunk)
-                        if expanded > MAX_EXPANDED:
-                            raise SafetyError("Font archive exceeds expanded size limit")
-                        checksum.update(chunk)
-                        outgoing.write(chunk)
-                outputs[destination] = {"sha256": checksum.hexdigest(), "mode": 0o644}
-        if not outputs:
-            raise SafetyError("Font archive contains no font files")
-        retired = {
-            name: record
-            for name, record in {**old.get("retired", {}), **old.get("files", {})}.items()
-            if name not in outputs
-        }
-        receipt = {
-            "sha256": artifact["sha256"],
-            "spec_version": SPEC_VERSION,
-            "spec": deployment_spec(entry),
-            "files": outputs,
-            "retired": retired,
-            "cache_pending": True,
-        }
-        conflicts = []
-        for destination in sorted(outputs):
-            name = PurePosixPath(destination).name
-            status = files.status(destination, (staged / name).read_bytes(), 0o644)
-            if status in {"preserve", "protected"}:
-                conflicts.append((destination, status))
-        receipt_status = files.status(relative, _receipt_bytes(receipt))
-        if receipt_status == "protected" or (receipt_status == "preserve" and not old):
-            conflicts.append((relative, receipt_status))
-        if conflicts:
-            for name, status in conflicts:
-                advice = (
-                    "protected path; remove the symlink or obstruction before retrying"
-                    if status == "protected"
-                    else f"approve exactly --replace {name}"
-                )
-                print(f"{paint('CONFLICT')} {name}: {advice}")
-            return [name for name, _ in conflicts]
-        for destination in sorted(outputs):
-            name = PurePosixPath(destination).name
-            status = files.put(destination, (staged / name).read_bytes(), 0o644)
-            if status in {"preserve", "protected"}:
-                raise SafetyError(f"Font destination changed during deployment: {destination}")
-        save_font_receipt(entry, files, receipt)
-    return []
+def _with_copies(payload, copies: dict[str, str], sources: dict):
+    wanted = set(copies.values())
+    for name, data, mode in payload:
+        if name in wanted:
+            sources[name] = (data, mode)
+        yield name, data, mode
+    for name, source in copies.items():
+        if source not in sources:
+            raise SafetyError(f"Archive does not contain the source of copy {name}: {source}")
+        data, mode = sources[source]
+        yield str(relative_path(name)), data, mode
 
 
 def install(entry: dict, files: Files) -> list[str]:
-    if entry["method"] == "font":
-        return _install_font(entry, files)
     existing = read_receipt(entry, files)
     receipt_file = files.target(receipt_path(entry))
     original = files.read(receipt_file) if existing else None
@@ -498,10 +391,14 @@ def install(entry: dict, files: Files) -> list[str]:
         base = f".local/share/hallow/apps/{entry['id']}/{entry['version']}"
         members = set()
         expanded = 0
-        for name, data, mode in payload:
+        copies = copies_for(entry)
+        sources = {}
+        for name, data, mode in _with_copies(payload, copies, sources):
             expanded += len(data)
             if expanded > MAX_EXPANDED:
                 raise SafetyError("Payload exceeds expanded size limit")
+            if name in members:
+                raise SafetyError(f"Duplicate payload path: {name}")
             members.add(name)
             target = f"{base}/{name}"
             status = files.put(target, data, mode)

@@ -31,14 +31,10 @@ from safe_files import Files, SafetyError, digest, paint, relative_path
 ROOT = Path(__file__).resolve().parent
 METHODS = {
     "pacman",
-    "aur",
     "flatpak",
-    "npm",
     "pnpm",
     "uv",
     "archive",
-    "font",
-    "python-helper",
 }
 FLATHUB = "https://dl.flathub.org/repo/"
 WALLPAPER_ID = "dracula-sakura-wallpaper"
@@ -250,15 +246,15 @@ def catalog() -> list[dict]:
         package = entry["package"]
         if not package or package.startswith("-") or any(c.isspace() for c in package):
             raise SafetyError(f"Invalid package: {identifier}")
-        if entry["method"] in {"npm", "pnpm", "uv", "archive", "font", "python-helper"}:
+        if entry["method"] in {"pnpm", "uv", "archive"}:
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+_-]*", entry.get("version", "")):
                 raise SafetyError(f"An exact version is required: {identifier}")
         if entry["method"] == "pnpm" and not re.fullmatch(
             r"[a-zA-Z0-9][a-zA-Z0-9._-]*", entry.get("command", "")
         ):
             raise SafetyError(f"pnpm entries need the executable they install: {identifier}")
-        if entry["method"] in {"archive", "font"} or "artifacts" in entry:
-            artifacts = [entry] if entry["method"] == "font" else entry["artifacts"].values()
+        if entry["method"] == "archive" or "artifacts" in entry:
+            artifacts = entry["artifacts"].values()
             for artifact in artifacts:
                 if not artifact["url"].startswith("https://") or not re.fullmatch(
                     r"[0-9a-f]{64}", artifact["sha256"]
@@ -277,6 +273,18 @@ def catalog() -> list[dict]:
                     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", command):
                         raise SafetyError(f"Invalid command: {command}")
                     relative_path(member)
+        copies = entry.get("copies", {})
+        if copies and (
+            entry["method"] != "archive"
+            or not isinstance(copies, dict)
+            or not all(isinstance(k, str) and isinstance(v, str) for k, v in copies.items())
+        ):
+            raise SafetyError(f"Invalid copies: {identifier}")
+        for name, source in copies.items():
+            if name == source:
+                raise SafetyError(f"Invalid copies: {identifier}")
+            relative_path(name)
+            relative_path(source)
     if not entries:
         raise SafetyError("Application catalog is empty")
     return entries
@@ -286,7 +294,7 @@ def validate_catalog(entries: list[dict]) -> None:
     aliases = {}
     commands = {architecture: set() for architecture in ("x86_64", "aarch64")}
     required = {"id", "name", "method", "package", "source", "notes", "third_party"}
-    versioned = {"npm", "pnpm", "uv", "archive", "font", "python-helper"}
+    versioned = {"pnpm", "uv", "archive"}
     for entry in entries:
         identifier = entry.get("id", "")
         missing = required - entry.keys()
@@ -322,7 +330,7 @@ def validate_catalog(entries: list[dict]) -> None:
                 commands[architecture].add(command)
                 relative_path(member)
         for formula in entry.get("runtime_libs", []):
-            if entry["method"] not in {"archive", "pacman", "aur"} or not re.fullmatch(
+            if entry["method"] not in {"archive", "pacman"} or not re.fullmatch(
                 r"[a-z0-9][a-z0-9@+._-]*", formula
             ):
                 raise SafetyError(f"{identifier}: invalid runtime_libs entry")
@@ -394,7 +402,7 @@ def select(entries: list[dict], value: dict, profile_ids: set[str]) -> list[dict
 def action_records(setup) -> list[dict]:
     records = []
     for kind, payload in setup.steps:
-        if kind in {"app", "font-cache", "receipt-migrate"}:
+        if kind in {"app", "receipt-migrate"}:
             records.append(
                 {
                     "id": payload["id"],
@@ -405,10 +413,6 @@ def action_records(setup) -> list[dict]:
                     "version": payload.get("version", ""),
                 }
             )
-            if payload["method"] == "font":
-                records[-1]["font_readiness"] = setup.font_details(payload) | {
-                    "payload_preflight_required": kind == "app"
-                }
         elif kind == "file":
             name, data, mode = payload
             records.append({"digest": digest(data), "kind": kind, "mode": mode, "path": name})
@@ -445,12 +449,6 @@ def print_report(document: dict, format_name: str):
     if document["kind"] == "status":
         for entry in document["apps"]:
             print(f"APP {paint(entry['state'].upper())} {entry['id']} [{entry['method']}]")
-            for record in entry.get("font_files", []):
-                print(f"FONT {paint(record['state'].upper())} {record['path']}")
-            for record in entry.get("retired_fonts", []):
-                print(f"RETAINED FONT {paint(record['state'].upper())} {record['path']}")
-            if entry.get("cache_pending") and not entry["cache_available"]:
-                print("FONT CACHE fc-cache unavailable; cache remains pending")
         for entry in document["files"]:
             print(f"FILE {paint(entry['state'].upper())} {entry['path']}")
         return
@@ -533,14 +531,12 @@ class Setup:
         home = str(self.files.home)
         paths = [
             f"{home}/.local/bin",
-            f"{home}/.local/share/hallow/npm/bin",
             f"{home}/.local/share/hallow/pnpm/bin",
         ]
         self.env["PATH"] = os.pathsep.join(paths + [self.env.get("PATH", "")])
         self.env.update(
             UV_TOOL_BIN_DIR=f"{home}/.local/bin",
             PNPM_HOME=f"{home}/.local/share/hallow/pnpm",
-            npm_config_update_notifier="false",
         )
         self.steps: list[tuple[str, object]] = []
         self.blocks: list[str] = []
@@ -656,9 +652,7 @@ class Setup:
 
     def is_installed(self, entry: dict) -> bool:
         method, package = entry["method"], entry["package"]
-        if method == "python-helper":
-            return self.helper_installed(entry)
-        if method in {"pacman", "aur"}:
+        if method == "pacman":
             installed_packages = self.pacman_installed()
             if package not in installed_packages:
                 return False
@@ -677,15 +671,8 @@ class Setup:
                 (root / "app" / package / "current/active/metadata").is_file()
                 for root in (self.flatpak_data(), Path("/var/lib/flatpak"))
             )
-        if method in {"archive", "font"}:
+        if method == "archive":
             return archives.installed(entry, self.files)
-        if method == "npm":
-            metadata = self.files.target(
-                f".local/share/hallow/npm/lib/node_modules/{package}/package.json"
-            )
-            if metadata.is_file():
-                return json.loads(self.files.read(metadata)).get("version") == entry["version"]
-            return False
         if method == "pnpm":
             try:
                 command = self.files.target(pnpm_command(entry))
@@ -706,81 +693,6 @@ class Setup:
             return f"{base} v{entry['version']}" in self.manager_packages[method]
         return False
 
-    def helper_paths(self, entry: dict):
-        relative = f".local/share/hallow/venvs/{entry['id']}"
-        base = self.files.target(relative)
-        marker = self.files.target(relative + "/.hallow-owned")
-        command = f".local/bin/{entry['id']}"
-        wrapper = ("#!/bin/sh\nexec " + shlex.quote(str(base / "bin/python")) + ' "$@"\n').encode()
-        return relative, base, marker, command, wrapper
-
-    def helper_installed(self, entry: dict) -> bool:
-        relative, base, marker, command, wrapper = self.helper_paths(entry)
-        if not marker.is_file() or self.files.read(marker) != entry["id"].encode():
-            return False
-        if (
-            not (base / "bin/python").is_file()
-            or self.files.status(command, wrapper, 0o755) != "unchanged"
-        ):
-            return False
-        result = subprocess.run(
-            [
-                str(base / "bin/python"),
-                "-c",
-                'import importlib.metadata; print(importlib.metadata.version("PyYAML"))',
-            ],
-            text=True,
-            capture_output=True,
-            env=self.env,
-            check=False,
-        )
-        return result.returncode == 0 and result.stdout.strip() == entry["version"]
-
-    def font_details(self, entry: dict) -> dict:
-        receipt = archives.font_receipt(entry, self.files)
-        details = {
-            "cache_pending": receipt.get("cache_pending", False),
-            "cache_available": bool(self.executable("fc-cache")),
-        }
-        for field, output in (("files", "font_files"), ("retired", "retired_fonts")):
-            records = []
-            for name, record in sorted(receipt.get(field, {}).items()):
-                try:
-                    path = self.files.target(name)
-                    if not path.exists():
-                        state = "missing"
-                    elif not path.is_file():
-                        state = "protected"
-                    else:
-                        state = (
-                            "unchanged"
-                            if digest(self.files.read(path)) == record["sha256"]
-                            else "modified"
-                        )
-                except SafetyError:
-                    state = "protected"
-                records.append({"path": name, "state": state})
-            details[output] = records
-        return details
-
-    def cache_font(self, entry: dict):
-        receipt = archives.font_receipt(entry, self.files)
-        if not receipt.get("cache_pending", False):
-            return
-        if not self.executable("fc-cache"):
-            raise SafetyError(
-                f"{entry['id']}: fc-cache unavailable; font payload installed, cache remains pending"
-            )
-        try:
-            self.command(["fc-cache", "-f", str(self.files.home / archives.FONT_DIRECTORY)])
-        except (SafetyError, OSError, subprocess.SubprocessError) as error:
-            raise SafetyError(
-                f"{entry['id']}: font cache remains pending; rerun to retry without downloading: "
-                f"{error}"
-            ) from error
-        receipt["cache_pending"] = False
-        archives.save_font_receipt(entry, self.files, receipt)
-
     def wallpaper_path(self, entry: dict) -> Path:
         artifact = archives.artifact_for(entry)
         base = f".local/share/hallow/apps/{entry['id']}/{entry['version']}"
@@ -788,28 +700,15 @@ class Setup:
 
     def app_status(self, entry: dict) -> dict:
         identifier, method = entry["id"], entry["method"]
-        if method in {"archive", "font"}:
+        if method == "archive":
             try:
                 if self.is_installed(entry):
-                    if method == "font":
-                        details = self.font_details(entry)
-                        return {
-                            "id": identifier,
-                            "method": method,
-                            "state": "cache-pending" if details["cache_pending"] else "installed",
-                            **details,
-                        }
                     return {"id": identifier, "method": method, "state": "installed"}
             except (OSError, ValueError, SafetyError, subprocess.SubprocessError):
                 pass
             try:
                 if self.files.target(archives.receipt_path(entry)).exists():
-                    return {
-                        "id": identifier,
-                        "method": method,
-                        "state": "stale-receipt",
-                        **(self.font_details(entry) if method == "font" else {}),
-                    }
+                    return {"id": identifier, "method": method, "state": "stale-receipt"}
             except SafetyError:
                 return {"id": identifier, "method": method, "state": "stale-receipt"}
         else:
@@ -821,9 +720,6 @@ class Setup:
         paths = {}
         if method == "archive":
             paths.update(archives.wrappers(entry, self.files.home))
-        if method == "python-helper":
-            _, _, _, name, wrapper = self.helper_paths(entry)
-            paths[name] = wrapper
         for name, data in paths.items():
             if self.files.status(name, data, 0o755) in {"preserve", "protected"}:
                 return {"id": identifier, "method": method, "state": "command-conflict"}
@@ -840,12 +736,9 @@ class Setup:
             return {"id": identifier, "method": method, "state": "blocked"}
         managers = {
             "pacman": "pacman",
-            "aur": "yay",
             "flatpak": "flatpak",
-            "npm": "npm",
             "pnpm": "pacman",
             "uv": "uv",
-            "python-helper": "uv",
         }
         if method in managers and not self.executable(managers[method]):
             return {"id": identifier, "method": method, "state": "blocked"}
@@ -896,10 +789,6 @@ class Setup:
         )
         for command, remediation in (
             ("pacman", "pacman is required and ships with every Arch/CachyOS base install."),
-            (
-                "yay",
-                "yay is required for AUR entries; Ryoku's CachyOS edition ships it by default.",
-            ),
             ("flatpak", "flatpak ships by default on Ryoku; reinstall it if missing."),
         ):
             check(command, "ready" if self.executable(command) else "blocked", remediation)
@@ -962,24 +851,11 @@ class Setup:
                     self.blocks.append(f"libreoffice: {error}")
         if identifier == "delta":
             self.steps.append(("git-delta-config", None))
-        if method in {"archive", "font"}:
+        if method == "archive":
             archives.artifact_for(entry)
-        details = self.font_details(entry) if method == "font" else {}
-        if method == "font":
-            for record in details["font_files"]:
-                if record["state"] != "unchanged":
-                    print(f"FONT {identifier}: {record['path']} {paint(record['state'].upper())}")
-            for record in details["retired_fonts"]:
-                print(f"RETAINED FONT {record['path']} {paint(record['state'].upper())}")
         if self.is_installed(entry):
-            if method in {"archive", "font"} and archives.needs_receipt_migration(
-                entry, self.files
-            ):
+            if method == "archive" and archives.needs_receipt_migration(entry, self.files):
                 self.steps.append(("receipt-migrate", entry))
-            if method == "font" and details["cache_pending"]:
-                print(f"FONT {identifier}: cache pending; retry without downloading")
-                self.steps.append(("font-cache", entry))
-                return
             if not self.args.quiet:
                 print(f"{paint('INSTALLED')} {identifier}")
             return
@@ -990,24 +866,9 @@ class Setup:
             self.blocks.append(
                 f"{identifier}: review {entry['source']} and explicitly --trust {identifier}"
             )
-        if method == "font":
-            print(
-                f"FONT {identifier}: offline preview is incomplete; downloaded payload will be "
-                "validated and all destinations checked before font deployment"
-            )
-            try:
-                destination = self.files.target(archives.FONT_DIRECTORY)
-                if destination.exists() and not destination.is_dir():
-                    raise SafetyError(f"Not a directory: {destination}")
-            except SafetyError as error:
-                self.blocks.append(f"{identifier}: {error}")
         if method == "pacman" and not self.executable("pacman"):
             self.blocks.append(
                 f"{identifier}: pacman is unavailable in preview; apply requires a Ryoku CachyOS host"
-            )
-        if method == "aur" and not self.executable("yay"):
-            self.blocks.append(
-                f"{identifier}: yay is unavailable in preview; apply requires a Ryoku CachyOS host"
             )
         if method == "flatpak":
             if not self.executable("flatpak"):
@@ -1026,8 +887,6 @@ class Setup:
                         self.blocks.append(
                             "User flathub remote has an unexpected URL; refusing to use or replace it"
                         )
-        if method == "npm":
-            self.manager("npm", "npm")
         if method == "pnpm":
             self.dependency("pnpm")
             if "pnpm" in self.pacman_installed() and not self.executable("pnpm"):
@@ -1042,23 +901,11 @@ class Setup:
                     )
             except SafetyError as error:
                 self.blocks.append(f"{identifier}: {error}")
-        if method in {"uv", "python-helper"}:
+        if method == "uv":
             self.manager("uv", "uv")
-        if method in {"archive", "pacman", "aur"}:
+        if method in {"archive", "pacman"}:
             for formula in entry.get("runtime_libs", []):
                 self.dependency(formula)
-        if method == "python-helper":
-            relative, base, marker, command, wrapper = self.helper_paths(entry)
-            if base.exists() and (
-                not marker.is_file() or self.files.read(marker) != identifier.encode()
-            ):
-                self.blocks.append(
-                    f"{identifier}: existing unmanaged virtual environment at {base}; refusing to replace it"
-                )
-            if self.files.status(command, wrapper) in {"preserve", "protected"}:
-                self.blocks.append(
-                    f"{identifier}: {command} conflicts; explicitly --replace it or skip the helper"
-                )
         if method == "archive":
             for name, data in archives.wrappers(entry, self.files.home).items():
                 if self.files.status(name, data) in {"preserve", "protected"}:
@@ -1257,8 +1104,6 @@ class Setup:
         version = entry.get("version", "")
         if method == "pacman":
             self.command(["sudo", "pacman", "-S", "--needed", package])
-        elif method == "aur":
-            self.command(["yay", "-S", "--needed", package])
         elif method == "flatpak":
             self.command(
                 [
@@ -1271,17 +1116,6 @@ class Setup:
                     package,
                 ]
             )
-        elif method == "npm":
-            self.command(
-                [
-                    "npm",
-                    "install",
-                    "--global",
-                    "--prefix",
-                    str(self.files.home / ".local/share/hallow/npm"),
-                    f"{package}@{version}",
-                ]
-            )
         elif method == "pnpm":
             self.command(["pnpm", "add", "--global", f"{package}@{version}"])
         elif method == "uv":
@@ -1289,33 +1123,13 @@ class Setup:
             if entry.get("python"):
                 argv.extend(["--python", entry["python"]])
             self.command([*argv, f"{package}=={version}"])
-        elif method == "python-helper":
-            relative, base, marker, command, wrapper = self.helper_paths(entry)
-            self.files.directory(relative)
-            self.files.put(str(marker.relative_to(self.files.home)), entry["id"].encode())
-            if not (base / "bin/python").is_file():
-                self.command(["uv", "venv", "--allow-existing", str(base)])
-            self.command(
-                [
-                    "uv",
-                    "pip",
-                    "install",
-                    "--python",
-                    str(base / "bin/python"),
-                    f"{package}=={version}",
-                ]
-            )
-            if self.files.put(command, wrapper, 0o755) in {"preserve", "protected"}:
-                raise SafetyError(f"Helper command conflict preserved: {command}")
-        elif method in {"archive", "font"}:
+        elif method == "archive":
             preserved = archives.install(entry, self.files)
             self.preserved.extend(preserved)
             if preserved:
                 raise SafetyError(
                     "Archive installation preserved conflicts: " + ", ".join(preserved)
                 )
-            if method == "font":
-                self.cache_font(entry)
         else:
             raise SafetyError(f"No installer for method: {method}")
         if entry["id"] == "llama-cpp-vulkan":
@@ -1331,10 +1145,7 @@ class Setup:
                 )
             marker.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             marker.touch()
-        if method == "python-helper":
-            if not self.helper_installed(entry):
-                raise SafetyError(f"{entry['id']}: helper verification failed")
-        elif not self.is_installed(entry):
+        if not self.is_installed(entry):
             # Package state was cached before apply; refresh the relevant manager only.
             self.pacman_packages = None
             self.manager_packages.clear()
@@ -1384,8 +1195,6 @@ class Setup:
                     )
                 elif kind == "app":
                     self.install_app(payload)
-                elif kind == "font-cache":
-                    self.cache_font(payload)
                 elif kind == "receipt-migrate":
                     archives.migrate_receipt(payload, self.files)
                 elif kind == "file":

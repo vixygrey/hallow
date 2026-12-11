@@ -22,7 +22,7 @@ From the Hallow checkout, preview the same circles you used before:
 ./setup.sh --circle terminal,developer
 ```
 
-Expect archive apps, npm and pnpm tools, and the Vulkan check to show as planned again. Their old installs live in the old folders and are invisible to Hallow. Launchers that still point at the old folders show up as conflicts.
+Expect archive apps, pnpm tools, and the Vulkan check to show as planned again. Their old installs live in the old folders and are invisible to Hallow. Launchers that still point at the old folders show up as conflicts.
 
 ## 2. Retire the old launchers
 
@@ -74,9 +74,7 @@ Bind the same circles you scried in step 1:
 ./setup.sh --circle terminal,developer --bind
 ```
 
-Hallow reinstalls archive apps, helper venvs, and npm/pnpm tools under `~/.local/share/hallow/`, writes fresh launchers and receipts, and draws its sigils into `~/.config/hallow/`. Packages from pacman, the AUR, Flatpak, and uv tools were never in the old folders, so they show as already installed.
-
-Fonts live in `~/.local/share/fonts/`, not in the old folders. If a font file shows as a preserved conflict, it is the same font that the old setup's receipt used to track. Scry it, then either `--replace` it or leave it be.
+Hallow reinstalls archive apps and pnpm tools under `~/.local/share/hallow/`, writes fresh launchers and receipts, and draws its sigils into `~/.config/hallow/`. Packages from pacman, Flatpak, and uv tools were never in the old folders, so they show as already installed. Hallow no longer manages AUR packages, npm globals, the yaml-py helper, or fonts; anything the old setup installed that way stays where it is until you remove it.
 
 ## 6. Clear the old ground
 

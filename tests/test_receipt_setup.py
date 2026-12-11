@@ -10,7 +10,6 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
-import zipfile
 
 import setup
 from safe_files import SafetyError, digest
@@ -114,31 +113,6 @@ class ReceiptSetup(unittest.TestCase):
         }
         self.select(entry)
         return entry
-
-    def font(self, *names):
-        self.source = self.root / f"font-{len(list(self.root.glob('font-*.zip')))}.zip"
-        with zipfile.ZipFile(self.source, "w") as archive:
-            for name in names:
-                archive.writestr(name, name.encode())
-        entry = {
-            "id": "fixture-font",
-            "name": "Fixture font",
-            "method": "font",
-            "package": "fixture-font",
-            "version": "1.0",
-            "source": "https://example.invalid/fonts",
-            "notes": "Original description",
-            "third_party": True,
-            "url": "https://example.invalid/font.zip",
-            "sha256": digest(self.source.read_bytes()),
-        }
-        self.select(entry)
-        return entry
-
-    def set_cache_exit(self, status):
-        cache = self.binary / "fc-cache"
-        cache.write_text(f'#!/bin/sh\nprintf "%s\\n" "$*" >> "$HOME/cache-calls"\nexit {status}\n')
-        cache.chmod(0o755)
 
     def test_archive_legacy_migrates_only_on_apply_without_redeploy(self):
         entry = self.archive()
@@ -249,62 +223,6 @@ class ReceiptSetup(unittest.TestCase):
             setup.archives.migrate_receipt(entry, self.app.files)
         self.assertEqual(json.loads(self.receipt.read_text()), old)
         self.assertEqual(self.downloads, 1)
-
-    def test_font_pending_cache_and_retired_inventory_survive_migration(self):
-        self.set_cache_exit(0)
-        self.font("Regular.ttf", "Retired.otf")
-        self.apply()
-        self.font("Regular.ttf", "New.ttf")
-        entry = self.entry
-        self.set_cache_exit(7)
-        with self.assertRaises(SafetyError):
-            self.apply()
-        old = legacy_receipt(self.receipt, entry)
-        self.assertTrue(old["cache_pending"])
-        retired = f"{setup.archives.FONT_DIRECTORY}/Retired.otf"
-        self.assertIn(retired, old["retired"])
-        self.assertEqual((self.home / retired).read_bytes(), b"Retired.otf")
-        before = self.snapshot()
-        self.assertTrue(setup.archives.needs_receipt_migration(entry, self.app.files))
-        self.assertEqual(self.app.status_document()["apps"][0]["state"], "cache-pending")
-        actions = self.preview()
-        self.assertEqual([action["kind"] for action in actions], ["receipt-migrate", "font-cache"])
-        self.assertEqual(self.snapshot(), before)
-        self.assertEqual(self.downloads, 2)
-
-        with self.assertRaises(SafetyError):
-            self.apply()
-        migrated = json.loads(self.receipt.read_text())
-        self.assertEqual(migrated["spec_version"], setup.archives.SPEC_VERSION)
-        for key in ("files", "retired", "cache_pending"):
-            self.assertEqual(migrated[key], old[key])
-        self.assertEqual(self.app.files.backups[-1].name, self.receipt.name)
-        self.assertEqual(json.loads(self.app.files.backups[-1].read_text()), old)
-        for relative in (
-            f"{setup.archives.FONT_DIRECTORY}/Regular.ttf",
-            f"{setup.archives.FONT_DIRECTORY}/New.ttf",
-            retired,
-        ):
-            self.assertEqual(self.snapshot()[relative], before[relative])
-        self.assertEqual(self.downloads, 2)
-        edited = entry | {
-            "name": "Renamed font",
-            "notes": "Edited notes",
-            "source": "https://example.invalid/new-description",
-            "package": "new catalog label",
-        }
-        self.app.selected = [edited]
-        self.assertEqual(self.app.app_status(edited)["state"], "cache-pending")
-        self.assertEqual([action["kind"] for action in self.preview()], ["font-cache"])
-        self.set_cache_exit(0)
-        self.apply()
-        self.assertEqual(self.downloads, 2)
-        self.assertEqual(self.app.app_status(edited)["state"], "installed")
-        receipt = json.loads(self.receipt.read_text())
-        self.assertFalse(receipt["cache_pending"])
-        self.assertEqual(receipt["retired"], old["retired"])
-        self.assertEqual(receipt["files"], old["files"])
-        self.assertEqual(self.preview(), [])
 
 
 if __name__ == "__main__":
