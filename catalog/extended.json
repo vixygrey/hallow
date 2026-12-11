@@ -240,29 +240,11 @@
   {
     "id": "caligula",
     "name": "caligula",
-    "method": "archive",
+    "method": "pacman",
     "package": "caligula",
     "source": "https://github.com/ifd3f/caligula",
-    "notes": "Official checksum-pinned Linux release executables avoid Caligula's bindgen, C compiler, and native compression-library source-build requirements.",
-    "version": "0.5.0",
-    "artifacts": {
-      "x86_64": {
-        "url": "https://github.com/ifd3f/caligula/releases/download/v0.5.0/caligula-x86_64-linux",
-        "sha256": "470da9381d2ac44bbd54485ac8c8afcc23fd2aecbce98cd1aba815d1ef5ed3ed",
-        "format": "raw",
-        "filename": "caligula"
-      },
-      "aarch64": {
-        "url": "https://github.com/ifd3f/caligula/releases/download/v0.5.0/caligula-aarch64-linux",
-        "sha256": "9dd0cea2080bfa51e5b9a50c8048632e9767c1b269784e6902663566f53dbf75",
-        "format": "raw",
-        "filename": "caligula"
-      }
-    },
-    "commands": {
-      "caligula": "caligula"
-    },
-    "third_party": true
+    "notes": "Disk imaging TUI for writing images to USB drives and SD cards; Arch extra repo. An older Hallow archive install leaves ~/.local/bin/caligula behind, which shadows the pacman command; remove it by hand.",
+    "third_party": false
   },
   {
     "id": "bitwarden",
