@@ -4,7 +4,7 @@
 
 - `hallow-masthead.svg` is the editable artwork. Render it with `rsvg-convert assets/hallow-masthead.svg -o assets/hallow-social.png`, with Noto Serif installed (Noto Serif CJK is an acceptable fallback). The 1280 × 640 PNG is shared by the README and the GitHub social preview.
 - `hallow.svg` is the small mark. Use it where the masthead would lose detail.
-- The GitHub description leads with 🌸🕯️: 🌸 is the brand mark shared across vixygrey repos, and 🕯️ is Hallow's own icon.
+- The GitHub description leads with 🕯️, Hallow's own icon.
 
 ## Voice
 
