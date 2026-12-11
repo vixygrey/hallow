@@ -51,7 +51,7 @@ smoke_preview() {
 
 trap cleanup EXIT
 
-for tool in npm python3 zsh shellcheck shfmt; do
+for tool in npm python3 zsh shellcheck shfmt cargo; do
   require "$tool"
 done
 
@@ -65,6 +65,9 @@ npm run format:check
 ./scripts/format-python --check
 "$ROOT/.venv/bin/ruff" check --no-cache setup.py archives.py safe_files.py scripts/validate-palette.py tests
 ./scripts/format-shell --check
+cargo fmt --check
+cargo clippy --locked --all-targets --quiet -- -D warnings
+cargo test --locked --quiet
 compile_cache="$(mktemp -d "${TMPDIR:-/tmp}/hallow-verify.XXXXXX")"
 temporary_directories+=("$compile_cache")
 PYTHONPYCACHEPREFIX="$compile_cache/pycache" python3 -m py_compile setup.py archives.py safe_files.py scripts/validate-palette.py
