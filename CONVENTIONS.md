@@ -9,6 +9,27 @@
 - Do not run the installer with `sudo` or add automatic host mutation.
 - Do not weaken symlink, traversal, checksum, conflict-preservation, or explicit-trust checks.
 
+## Git
+
+Hallow uses an issue-first, trunk-based workflow with atomic commits and rebase-merge only.
+
+- **Start from an issue.** Open or pick a GitHub issue before writing code. One pull request closes
+  one issue, with `Closes #N` in its description.
+- **Branch briefly.** Branch from the current `main`, keep the branch short-lived, and bring it up
+  to date with `git rebase origin/main`. Never merge `main` into a branch.
+- **Commit atomically.** Each commit is one logical change: it builds, passes `./scripts/verify`,
+  and makes sense on its own. Keep refactors, behavior changes, catalog changes, and docs in
+  separate commits when they can stand alone. Tests travel with the change they cover.
+- **Write clear messages.** Use a Conventional Commits type (`feat`, `fix`, `refactor`, `docs`,
+  `test`, `ci`, `build`, `chore`), an imperative summary under 72 characters, and the issue number:
+  `feat: add the hallow launcher (#148)`. Explain why in the body when it isn't obvious.
+- **Clean up before merging.** Rebase-merge puts every commit on `main` exactly as it is, so tidy
+  the branch first: squash fixups into the commit they fix (`git commit --fixup` and
+  `git rebase --autosquash`), and drop "wip" or "address review" commits.
+- **Rebase-merge only.** Merge pull requests with GitHub's "Rebase and merge" once CI passes. No
+  squash merges and no merge commits, so `main` stays linear and every commit on it is one the
+  author wrote and verified.
+
 ## Voice
 
 Hallow speaks like a careful witch who is also a careful sysadmin: calm, ceremonial, a little
