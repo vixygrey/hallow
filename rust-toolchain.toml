@@ -1,0 +1,6 @@
+# Pinned to the rust package Arch Linux ships (extra, 1:1.100.1), so development,
+# CI, and a Ryoku machine build Hallow with the same compiler.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"
