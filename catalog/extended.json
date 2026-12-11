@@ -321,6 +321,16 @@
     "third_party": false
   },
   {
+    "id": "calcurse",
+    "name": "calcurse",
+    "method": "pacman",
+    "package": "calcurse",
+    "source": "https://calcurse.org/",
+    "notes": "Terminal calendar and scheduler; Arch extra repo. The package includes calcurse-caldav, a two-way CalDAV sync script; runtime_libs installs python-httplib2 for it. Calendar accounts and sync are yours to configure, and calcurse-caldav asks for a backup before the first sync. Google calendars additionally need OAuth setup (python-oauth2client), which this setup does not install.",
+    "runtime_libs": ["python-httplib2"],
+    "third_party": false
+  },
+  {
     "id": "ncdu",
     "name": "ncdu",
     "method": "pacman",

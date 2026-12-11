@@ -68,7 +68,7 @@ Circles draw from the [core](catalog/core.json) and [extended](catalog/extended.
 
 | Circle      | Examples                                                                                      |
 | ----------- | --------------------------------------------------------------------------------------------- |
-| `terminal`  | Micro, Zellij, Atuin, glow, aerc, lnav, duf, ncdu, Harlequin                                  |
+| `terminal`  | Micro, Zellij, Atuin, glow, aerc, calcurse, lnav, duf, ncdu, Harlequin                        |
 | `developer` | uv, pnpm, Prettier, Ruff, ShellCheck, delta, Posting, Zed                                     |
 | `cloud`     | AWS CLI v2, Granted                                                                           |
 | `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age                                                      |
