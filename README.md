@@ -66,15 +66,15 @@ For scripted rites, targeted selections, status, file replacement, desktop activ
 
 Circles draw from the [core](catalog/core.json) and [extended](catalog/extended.json) grimoires. A taste of each:
 
-| Circle      | Examples                                                                                      |
-| ----------- | --------------------------------------------------------------------------------------------- |
-| `terminal`  | Micro, Zellij, Atuin, glow, aerc, calcurse, lnav, duf, ncdu, Harlequin                        |
-| `developer` | uv, pnpm, Prettier, Ruff, ShellCheck, delta, Posting, Zed                                     |
-| `cloud`     | AWS CLI v2, Granted                                                                           |
-| `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age                                                      |
-| `desktop`   | LibreOffice, Obsidian, Bitwarden, Zed, Dracula-Sakura wallpaper                               |
-| `ai`        | llama.cpp with Vulkan support, Hugging Face CLI                                               |
-| `other`     | Podman, OMP, rclone, Lazydocker, dive, hadolint, AWS CDK, Session Manager plugin, image tools |
+| Circle      | Examples                                                               |
+| ----------- | ---------------------------------------------------------------------- |
+| `terminal`  | Micro, Zellij, Atuin, glow, aerc, calcurse, lnav, duf, ncdu, Harlequin |
+| `developer` | uv, pnpm, Prettier, Ruff, ShellCheck, delta, Posting, Zed              |
+| `cloud`     | AWS CLI v2, Granted, AWS CDK, Session Manager plugin                   |
+| `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age                               |
+| `desktop`   | LibreOffice, Obsidian, Bitwarden, Zed, Dracula-Sakura wallpaper        |
+| `ai`        | llama.cpp with Vulkan support, Hugging Face CLI                        |
+| `other`     | Podman, OMP, rclone, Lazydocker, dive, hadolint, image tools           |
 
 Ryoku already installs a comfortable command line (Git, GitHub CLI, Lazygit, Bat, eza, fd, fzf, ripgrep, zoxide, jq, btop, Fastfetch, Yazi, Starship, the Zsh plugins, mise, Rust, and ImageMagick), so the grimoire leaves those to Ryoku. If you uninstall one of them, Hallow won't quietly bring it back.
 

@@ -1,6 +1,6 @@
 {
   "ai": ["llama-cpp-vulkan", "hf"],
-  "cloud": ["aws-cli", "granted"],
+  "cloud": ["aws-cli", "granted", "aws-cdk-cli", "session-manager-plugin"],
   "desktop": ["libreoffice", "calibre", "bitwarden", "obsidian", "zed", "dracula-sakura-wallpaper"],
   "developer": [
     "uv",
@@ -33,8 +33,6 @@
     "lazydocker",
     "dive",
     "hadolint",
-    "aws-cdk-cli",
-    "session-manager-plugin",
     "actionlint",
     "typos",
     "oxipng",
