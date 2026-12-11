@@ -83,6 +83,21 @@ Text-format status words (`CREATE`, `INSTALL`, `BLOCKED`, `PRESERVE`, and the re
 colored when stdout is an interactive terminal, and plain otherwise (pipes, redirected output,
 `--format json`); nothing else about the output changes.
 
+### Guided setup
+
+Running `./setup.sh` with no arguments on a terminal opens the guided setup. It asks which
+profiles to install (default: `base`), whether to deploy the managed configuration files,
+which third-party sources to trust for this run (AUR entries, archive and npm/uv/helper
+packages), and finally whether to apply the reviewed plan. It prints the same read-only preview
+as the non-interactive flow before asking, and applies nothing without an explicit `y`; there
+is no implicit `--apply` path. Non-terminal runs and explicit flags keep the existing
+non-interactive behavior.
+
+```sh
+./setup.sh                 # guided setup on a terminal
+./setup.sh --interactive   # same, explicitly
+```
+
 ### Profiles
 
 Profiles are checked-in canonical catalog IDs: `base`, `terminal`, `developer`, `cloud`,
@@ -91,7 +106,7 @@ application. Use the staged order `base`, then `terminal` or `developer`, then o
 profile you need; `other` is every remaining catalog entry that isn't curated into a domain
 profile (foundational infra like `podman`/`omp`, container tooling, niche AWS/dev/image tools) —
 review it rather than apply it wholesale. Profiles only select applications; third-party sources
-(including every AUR entry) still require per-ID `--trust`.
+(including every AUR entry) still require per-ID `--trust`, or the interactive trust prompts.
 
 ```sh
 # Start with an explicit, reviewable profile. Profiles select apps but never trust sources.
