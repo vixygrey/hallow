@@ -66,15 +66,15 @@ For scripted rites, targeted selections, status, file replacement, desktop activ
 
 Circles draw from the [core](catalog/core.json) and [extended](catalog/extended.json) grimoires. A taste of each:
 
-| Circle      | Examples                                                                                |
-| ----------- | --------------------------------------------------------------------------------------- |
-| `terminal`  | Micro, Zellij, VisiData, Atuin, glow, aerc, lnav, duf, ncdu, Harlequin                  |
-| `developer` | uv, pnpm, Prettier, Ruff, ShellCheck, delta, Posting, Zed, Worktrunk                    |
-| `cloud`     | AWS CLI v2, Granted, AWS SAM CLI, kubectl, Helm, k9s, OpenTofu                          |
-| `security`  | Trivy, Gitleaks, cosign, iamlive, ssh-audit, age                                        |
-| `desktop`   | LibreOffice, Obsidian, Bitwarden, Thunderbird, Syncthing, Zed, Dracula-Sakura wallpaper |
-| `ai`        | llama.cpp with Vulkan support, Hugging Face CLI                                         |
-| `other`     | Podman, OMP, rclone, Lazydocker, lazyssh, hadolint, AWS CDK, TypeScript, image tools    |
+| Circle      | Examples                                                                                      |
+| ----------- | --------------------------------------------------------------------------------------------- |
+| `terminal`  | Micro, Zellij, Atuin, glow, aerc, lnav, duf, ncdu, Harlequin                                  |
+| `developer` | uv, pnpm, Prettier, Ruff, ShellCheck, delta, Posting, Zed                                     |
+| `cloud`     | AWS CLI v2, Granted                                                                           |
+| `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age                                                      |
+| `desktop`   | LibreOffice, Obsidian, Bitwarden, Zed, Dracula-Sakura wallpaper                               |
+| `ai`        | llama.cpp with Vulkan support, Hugging Face CLI                                               |
+| `other`     | Podman, OMP, rclone, Lazydocker, dive, hadolint, AWS CDK, Session Manager plugin, image tools |
 
 Ryoku already installs a comfortable command line (Git, GitHub CLI, Lazygit, Bat, eza, fd, fzf, ripgrep, zoxide, jq, btop, Fastfetch, Yazi, Starship, the Zsh plugins, mise, Rust, and ImageMagick), so the grimoire leaves those to Ryoku. If you uninstall one of them, Hallow won't quietly bring it back.
 
@@ -89,7 +89,7 @@ Hallow's appearance and shell files land in two places:
 
 Palettes are also drawn for supported terminal tools and for OMP. The managed `.zshrc` is placed only when none exists or when you explicitly approve replacing yours; an existing shell setup remains yours to integrate. The OMP theme file is deployed but must be activated by hand in your OMP configuration.
 
-The guided rite draws sigils but does not activate a Ryogami desktop theme or wallpaper. Accounts, vaults, cloud credentials, and optional services such as Syncthing or Podman's socket remain your own work.
+The guided rite draws sigils but does not activate a Ryogami desktop theme or wallpaper. Accounts, vaults, cloud credentials, and optional services such as Podman's socket remain your own work.
 
 ## Divining the repository
 

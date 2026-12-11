@@ -34,7 +34,6 @@ if [[ -o interactive && -z "${AI_AGENT:-}" ]]; then
   command -v btop >/dev/null 2>&1 && alias top='btop'
   command -v aria2c >/dev/null 2>&1 && alias dl='aria2c'
   command -v yazi >/dev/null 2>&1 && alias y='yazi'
-  command -v gping >/dev/null 2>&1 && alias ping='gping'
   command -v doggo >/dev/null 2>&1 && alias dig='doggo'
   command -v duf >/dev/null 2>&1 && alias df='duf'
 fi

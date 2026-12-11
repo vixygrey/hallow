@@ -50,63 +50,6 @@
     "command": "cdk"
   },
   {
-    "id": "kubectl",
-    "name": "kubectl",
-    "method": "pacman",
-    "package": "kubectl",
-    "source": "https://kubernetes.io/",
-    "notes": "Kubernetes CLI; Arch extra repo (split package of kubernetes). kubeconfig and cluster access remain yours to configure.",
-    "third_party": false
-  },
-  {
-    "id": "helm",
-    "name": "Helm",
-    "method": "pacman",
-    "package": "helm",
-    "source": "https://helm.sh/",
-    "notes": "Kubernetes package manager; Arch extra repo.",
-    "third_party": false
-  },
-  {
-    "id": "k9s",
-    "name": "k9s",
-    "method": "pacman",
-    "package": "k9s",
-    "source": "https://k9scli.io/",
-    "notes": "Terminal UI for Kubernetes clusters; Arch extra repo. Uses the kubeconfig already on the system; none is configured by this setup.",
-    "third_party": false
-  },
-  {
-    "id": "opentofu",
-    "name": "OpenTofu",
-    "method": "pacman",
-    "package": "opentofu",
-    "source": "https://opentofu.org/",
-    "notes": "Open-source Terraform fork for infrastructure provisioning; Arch extra repo. State backends, providers, and credentials remain yours to configure.",
-    "aliases": ["tofu"],
-    "third_party": false
-  },
-  {
-    "id": "aws-sam-cli",
-    "name": "aws sam cli",
-    "method": "uv",
-    "package": "aws-sam-cli",
-    "version": "1.175.0",
-    "source": "https://github.com/aws/aws-sam-cli",
-    "notes": "Official AWS SAM CLI from PyPI, installed as an isolated uv tool instead of the AUR source build; provides the sam executable. Supports Python 3.10 through 3.14. Local invoke and build containers need a separately configured container engine.",
-    "aliases": ["sam"],
-    "third_party": true
-  },
-  {
-    "id": "cfn-lint",
-    "name": "cfn-lint",
-    "method": "pacman",
-    "package": "python-cfn-lint",
-    "source": "https://github.com/aws-cloudformation/cfn-lint",
-    "notes": "CloudFormation template linter; Arch extra repo package python-cfn-lint.",
-    "third_party": false
-  },
-  {
     "id": "iamlive",
     "name": "iamlive",
     "method": "archive",
@@ -266,49 +209,6 @@
     "command": "prettier"
   },
   {
-    "id": "typescript",
-    "name": "tsc",
-    "method": "pnpm",
-    "package": "typescript",
-    "source": "https://github.com/microsoft/TypeScript",
-    "notes": "Official TypeScript package; installs the tsc compiler. Pinned user-owned pnpm global installation under ~/.local/share/hallow/pnpm.",
-    "aliases": ["typescript"],
-    "version": "7.0.2",
-    "third_party": true,
-    "command": "tsc"
-  },
-  {
-    "id": "tsx",
-    "name": "tsx",
-    "method": "pnpm",
-    "package": "tsx",
-    "source": "https://github.com/privatenumber/tsx",
-    "notes": "TypeScript execution runtime from npm. Pinned user-owned pnpm global installation under ~/.local/share/hallow/pnpm.",
-    "version": "4.23.15",
-    "third_party": true,
-    "command": "tsx"
-  },
-  {
-    "id": "chezmoi",
-    "name": "chezmoi",
-    "method": "pacman",
-    "package": "chezmoi",
-    "source": "https://github.com/twpayne/chezmoi",
-    "notes": "Dotfile manager; Arch extra repo.",
-    "third_party": false
-  },
-  {
-    "id": "cheznav",
-    "name": "cheznav",
-    "method": "uv",
-    "package": "cheznav",
-    "source": "https://github.com/djetelina/cheznav",
-    "notes": "Chezmoi TUI published on PyPI; requires Python 3.14 or newer.",
-    "version": "0.3.0",
-    "python": "3.14",
-    "third_party": true
-  },
-  {
     "id": "libreoffice",
     "name": "libreoffice",
     "method": "pacman",
@@ -403,16 +303,6 @@
     "third_party": false
   },
   {
-    "id": "visidata",
-    "name": "VisiData",
-    "method": "pacman",
-    "package": "visidata",
-    "source": "https://github.com/saulpw/visidata",
-    "notes": "Terminal tabular-data explorer, exposed as vd and visidata. Arch extra repo provides the package; formats such as XLSX and Parquet need optional dependencies not provisioned by setup.",
-    "aliases": ["vd"],
-    "third_party": false
-  },
-  {
     "id": "zellij",
     "name": "Zellij",
     "method": "pacman",
@@ -427,7 +317,7 @@
     "method": "pacman",
     "package": "aerc",
     "source": "https://aerc-mail.org/",
-    "notes": "Terminal email client (IMAP/SMTP/Maildir, PGP); Arch extra repo. Accounts, mail, and PGP keys remain yours to configure; does not import Thunderbird's accounts or provide calendar support.",
+    "notes": "Terminal email client (IMAP/SMTP/Maildir, PGP); Arch extra repo. Accounts, mail, and PGP keys remain yours to configure; does not provide calendar support.",
     "third_party": false
   },
   {
@@ -482,34 +372,6 @@
     "package": "python-huggingface-hub",
     "source": "https://huggingface.co/docs/huggingface_hub/guides/cli",
     "notes": "Arch extra repo provides the hf executable. Optional for llama.cpp -hf model downloads; setup never downloads models or logs in to Hugging Face.",
-    "third_party": false
-  },
-  {
-    "id": "grex",
-    "name": "grex",
-    "method": "pacman",
-    "package": "grex",
-    "source": "https://github.com/pemistahl/grex",
-    "notes": "Generates regular expressions from examples; Arch extra repo. Review generated expressions for unintended matches and target-engine compatibility.",
-    "third_party": false
-  },
-  {
-    "id": "kondo",
-    "name": "kondo",
-    "method": "pacman",
-    "package": "kondo",
-    "source": "https://github.com/tbillington/kondo",
-    "notes": "CLI for deleting project dependencies and build artifacts; Arch extra repo. Cleanup is destructive and must be invoked explicitly by the user; setup never runs it or installs kondo-ui.",
-    "third_party": false
-  },
-  {
-    "id": "worktrunk",
-    "name": "Worktrunk",
-    "method": "pacman",
-    "package": "worktrunk",
-    "source": "https://github.com/max-sixty/worktrunk",
-    "notes": "Git worktree manager exposed as wt; Arch extra repo. Requires Git and conflicts with wiredtiger's wt executable. Shell integration, project hooks, agent plugins, and LLM providers are not configured.",
-    "aliases": ["wt"],
     "third_party": false
   },
   {

@@ -199,41 +199,7 @@ of LibreOffice, review it manually; LibreOffice now comes from pacman
 `~/.local/bin/libreoffice` Flatpak wrappers may shadow pacman's commands. Review and remove
 only unwanted wrappers yourself, without touching documents.
 
-## 6. Many machines, one coven: dotfile sync (chezmoi)
-
-Hallow draws the Dracula-Sakura sigils and summons grimoire applications; it does not sync general
-personal configuration across your workstations. If you keep several machines aligned, do that
-with `chezmoi` as a separate, manual step run **after** `./setup.sh --bind` on each machine.
-`chezmoi` is a plain grimoire entry (`pacman`, in no circle), so summon it explicitly:
-
-```sh
-./setup.sh --apps-only --summon chezmoi --bind
-chezmoi init --apply <your-dotfiles-remote>
-```
-
-Keep ownership of every path non-overlapping, so the two tools never fight over the same file:
-
-- This repository owns everything under `dotfiles/`: `.zshrc`, `~/.config/hallow/setup.zsh`,
-  the Ryoku-owned overlay files under `~/.config/ryoku/user_edits/` (Kitty, Fastfetch, Yazi,
-  Starship), and the remaining Dracula-Sakura app configs (Bat, Micro, btop, Lazydocker, Lazygit,
-  Trippy, and the OMP theme file). They are generated from `theme/palette.json` and
-  reproduced
-  identically by `./setup.sh --theme-only --bind` on every workstation; that command already is
-  your cross-machine sync for appearance. Do not also put these paths under chezmoi: `chezmoi
-apply` overwrites to match its source, and Hallow's conflict-preserving deploy would then
-  treat the chezmoi-written file as an old ward it must preserve on every later run. Also
-  keep chezmoi out of `~/.config/ryoku/` entirely: `ryoku materialize`/`ryoku update` already own
-  parts of that tree outside the `user_edits` overlay.
-- `dotfiles/.zshrc` sources `~/.zshrc.local` when present, and Hallow never creates or
-  writes that file. Point chezmoi at `~/.zshrc.local` and any other personal configuration this
-  repository does not manage: git identity, SSH config, personal shell functions/aliases,
-  secrets, and anything outside `dotfiles/`.
-
-On a new machine, run `./setup.sh --bind` (and `--theme-only --bind` if drawing the sigils
-separately) first, then `chezmoi init --apply`; chezmoi layers your synced personal
-configuration on top without touching anything this repository manages.
-
-## 7. Rites for specific machines
+## 6. Rites for specific machines
 
 Keep machine-specific validation separate from this machine-neutral consecration:
 
