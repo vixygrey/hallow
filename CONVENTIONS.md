@@ -26,6 +26,9 @@ Hallow uses an issue-first, trunk-based workflow with atomic commits and rebase-
 - **Clean up before merging.** Rebase-merge puts every commit on `main` exactly as it is, so tidy
   the branch first: squash fixups into the commit they fix (`git commit --fixup` and
   `git rebase --autosquash`), and drop "wip" or "address review" commits.
+- **CI checks every commit.** For a pull request with more than one commit, the `commits` job runs
+  `./scripts/verify` on each commit, oldest first. Run the same check locally before you push:
+  `git rebase --exec ./scripts/verify origin/main`.
 - **Rebase-merge only.** Merge pull requests with GitHub's "Rebase and merge" once CI passes. No
   squash merges and no merge commits, so `main` stays linear and every commit on it is one the
   author wrote and verified.

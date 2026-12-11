@@ -16,3 +16,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - run: ./scripts/verify
+
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Verify every commit, oldest first
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          mapfile -t commits < <(git rev-list --reverse "origin/${BASE_REF}..HEAD")
+          if (( ${#commits[@]} <= 1 )); then
+            echo "Single-commit pull request: the verify job already checks it."
+            exit 0
+          fi
+          for commit in "${commits[@]}"; do
+            echo "::group::$(git log --oneline -1 "$commit")"
+            git checkout --quiet "$commit"
+            ./scripts/verify
+            echo "::endgroup::"
+          done
