@@ -1,14 +1,47 @@
-# Vixygrey Linux Setup
+# 🌸 Hallow
 
-A personal workstation setup for **Ryoku (CachyOS edition)**. It installs selected CLI, TUI, and desktop applications and deploys Dracula-Sakura configuration for supported tools. The checked-in [catalog](catalog/) lists each application and its source; [profiles.json](profiles.json) groups applications for selection.
+_Nothing enters uninvited._
 
-## Before you start
+Hallow consecrates a **Ryoku (CachyOS edition)** workstation. It lays out a chosen set of CLI, TUI, and desktop applications and draws the Dracula-Sakura sigils (configuration) for the tools that wear them. Nothing crosses the threshold until you see it in the preview and say yes.
 
-Complete the normal Ryoku installation first. Run setup as your normal user, **not with `sudo`**. Applying changes requires Ryoku on x86_64; preview is available on other machines. The installer uses Python 3.11+ and the package managers provided by Ryoku. Review the catalog and the plan before applying. This is not an OS installer or a backup solution.
+The [grimoire](catalog/) records every application and where it comes from. The [circles](profiles.json) group those applications so you can choose them together.
 
-Before the first apply, follow the [machine commissioning runbook](docs/machine-commissioning.md) for storage, encryption, backups, and machine-specific decisions.
+Hallow is a rite for a machine that already exists. It is not an OS installer and it is not a backup.
 
-## Guided setup
+## The vocabulary
+
+Hallow speaks in its own words, but every word has a plain meaning, and the plain flags always work.
+
+| Hallow says  | It means                                        | Flag                           |
+| ------------ | ----------------------------------------------- | ------------------------------ |
+| the rite     | one run of `./setup.sh`                         |                                |
+| circles      | profiles (`base` is the inner circle)           | `--circle` / `--profile`       |
+| the grimoire | the catalog of applications                     | `--grimoire` / `--list`        |
+| summon       | select specific catalog entries                 | `--summon` / `--only`          |
+| banish       | exclude entries from the selection              | `--banish` / `--skip`          |
+| strangers    | third-party sources                             |                                |
+| invite       | approve a third-party source for this run       | `--invite` / `--trust`         |
+| sigils       | managed configuration files                     |                                |
+| scrying      | the read-only preview, or a read-only file diff | `--scry` / `--diff`            |
+| bind         | apply the plan; the only way anything changes   | `--bind` / `--apply`           |
+| inscribe     | write a reviewed plan to a file                 | `--inscribe` / `--plan-out`    |
+| bind a plan  | apply an inscribed plan                         | `--bind-plan` / `--apply-plan` |
+| divine       | read-only machine readiness                     | `--divine` / `--doctor`        |
+| keep vigil   | read-only installation status                   | `--vigil` / `--status`         |
+| old wards    | your existing files, which Hallow preserves     |                                |
+| break a ward | approve replacing one exact conflicting file    | `--replace`                    |
+
+Status words in the output (`INSTALLED`, `PLANNED`, `BLOCKED`, `UNCHANGED`, and the rest), JSON output, and exit codes stay plain so scripts can read them.
+
+## Before the rite
+
+Finish the normal Ryoku installation first. Run Hallow as your own user, **never with `sudo`**. Binding requires Ryoku on x86_64; scrying works on any machine. Hallow needs Python 3.11+ and the package managers Ryoku already provides. Read the grimoire and the preview before you bind anything.
+
+Before the first binding on a new machine, walk through [the consecration](docs/machine-commissioning.md): storage, encryption, backups, and the decisions only you can make for that machine.
+
+Coming from `vixygrey-linux-setup`? Hallow keeps its files in new places. See [moving from vixygrey](docs/migrating-from-vixygrey.md) before you bind on a machine the old setup already touched.
+
+## The guided rite
 
 In a terminal, run:
 
@@ -16,24 +49,24 @@ In a terminal, run:
 ./setup.sh
 ```
 
-With no arguments and a terminal attached, this starts the interactive guide. The guide:
+With no arguments and a terminal attached, Hallow guides you through the rite:
 
-1. Lets you choose profiles by name or number, or enter `all`. Press Enter for `base` alone.
-2. Asks whether to deploy managed configuration files as well as applications. The default is yes.
-3. Shows each selected third-party source and asks whether to trust it **for this run**. The default is no. Declining a required source can block the plan.
-4. Prints a read-only preview of the selected actions, then asks whether to apply them. The default is no; only an explicit yes applies changes. A blocked plan cannot be applied.
+1. **Choose your circles** by name or number, or enter `all`. Press Enter for `base` alone.
+2. **Draw the sigils too?** Choose whether to deploy managed configuration files along with applications. The default is yes.
+3. **Strangers at the threshold.** Each selected third-party source is shown, and you decide whether to invite it in **for this rite only**. The default is no. Turning away a required stranger can block the plan.
+4. **Scrying, then binding.** Hallow prints a read-only preview of every action, then asks whether to bind it. The default is no; only an explicit yes changes anything. A blocked plan cannot be bound.
 
-The available profiles are `base`, `terminal`, `developer`, `cloud`, `security`, `desktop`, `ai`, and `other`. Start with `base`, then add the areas you need. `other` contains entries outside the curated domain profiles, including Podman and OMP. A profile selects applications but does not automatically approve third-party sources.
+The circles are `base`, `terminal`, `developer`, `cloud`, `security`, `desktop`, `ai`, and `other`. Begin with `base`, then widen the circle as you need. `other` holds entries outside the curated circles, including Podman and OMP. Choosing a circle selects applications; it never invites a stranger in on your behalf.
 
-An existing configuration file with different contents is preserved unless you separately approve its exact path for replacement. Symlinks remain protected. Setup does not change your login shell, enable services, or import accounts and credentials. Applications already installed through package managers are not automatically upgraded.
+Old wards stay unbroken. An existing configuration file with different contents is preserved unless you separately approve its exact path for replacement, and symlinks are always protected. Hallow does not change your login shell, enable services, or import accounts and credentials. Applications already installed through a package manager are not upgraded behind your back.
 
-For scripts, targeted selections, status reports, file replacement, desktop activation, and other flags, see [Non-interactive commands](docs/non-interactive-commands.md).
+For scripted rites, targeted selections, status, file replacement, desktop activation, and every other flag, see [the non-interactive rite](docs/non-interactive-commands.md).
 
-## Applications and settings
+## What Hallow summons
 
-Profiles draw from the [core](catalog/core.json) and [extended](catalog/extended.json) catalogs. Representative selections include:
+Circles draw from the [core](catalog/core.json) and [extended](catalog/extended.json) grimoires. A taste of each:
 
-| Profile     | Examples                                                                                |
+| Circle      | Examples                                                                                |
 | ----------- | --------------------------------------------------------------------------------------- |
 | `base`      | Helix, Micro, Git, Bat, eza, ripgrep, fd, jq, Starship, zoxide, fzf                     |
 | `terminal`  | btop, Fastfetch, Yazi, Zellij, VisiData, Atuin, glow, aerc, lnav                        |
@@ -44,16 +77,23 @@ Profiles draw from the [core](catalog/core.json) and [extended](catalog/extended
 | `ai`        | llama.cpp with Vulkan support, Hugging Face CLI                                         |
 | `other`     | Podman, OMP, rclone, Lazydocker, image and development utilities                        |
 
-The catalog specifies the exact packages, versions where supported, installation routes, and source approvals. It uses Arch/CachyOS packages, AUR, Flatpak, pinned vendor archives, and user-owned tool installations. Third-party approval is not a security audit: review sources before accepting them.
+The grimoire names the exact packages, versions where the route allows pinning, installation routes, and which sources are strangers. Hallow draws from Arch/CachyOS packages, the AUR, Flatpak, pinned vendor archives, and user-owned tool installations. An invitation is not a security audit: look at a stranger before you let it in.
 
-Managed appearance and shell files include Kitty and Yazi overrides in Ryoku's `~/.config/ryoku/user_edits/`, private Starship and Fastfetch configuration in `~/.config/vixygrey/`, a Zsh setup fragment, and palettes for supported terminal tools and OMP. Ryoku's active configs are not overwritten. The managed `.zshrc` is installed only when absent or explicitly approved for replacement; an existing shell setup remains yours to integrate. The OMP theme file is deployed but must be activated manually in your OMP configuration.
+## The sigils
 
-The guided setup deploys configuration files but does not activate a Ryogami desktop theme or wallpaper. Accounts, vaults, cloud credentials, and optional services such as Syncthing or Podman's socket remain manual setup steps.
+Hallow's appearance and shell files land in two places:
 
-## Development verification
+- Kitty and Yazi overrides go in Ryoku's `~/.config/ryoku/user_edits/`, so Ryoku's own active configs are never overwritten.
+- Private Starship and Fastfetch configuration and the Zsh setup fragment go in `~/.config/hallow/`.
 
-Install the development tools pinned by [mise.toml](mise.toml) and the project dependencies, then run `./scripts/verify`. The check covers formatting, linting, the safety tests, catalog validation, and read-only previews.
+Palettes are also drawn for supported terminal tools and for OMP. The managed `.zshrc` is placed only when none exists or when you explicitly approve replacing yours; an existing shell setup remains yours to integrate. The OMP theme file is deployed but must be activated by hand in your OMP configuration.
+
+The guided rite draws sigils but does not activate a Ryogami desktop theme or wallpaper. Accounts, vaults, cloud credentials, and optional services such as Syncthing or Podman's socket remain your own work.
+
+## Divining the repository
+
+Install the development tools pinned in [mise.toml](mise.toml) and the project dependencies, then run `./scripts/verify`. It checks formatting, linting, the safety tests, grimoire validation, and read-only scrying.
 
 ## License
 
-This repository is licensed under the [MIT License](LICENSE). Third-party applications retain their own licenses.
+Hallow is licensed under the [MIT License](LICENSE). Every application it summons keeps its own license.

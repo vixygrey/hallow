@@ -124,9 +124,7 @@ class Files:
         original = None
         if status == "replace":
             original = self.read(path)
-            backup = self.target(
-                f".local/state/vixygrey-setup/backups/{uuid.uuid4().hex}/{relative}"
-            )
+            backup = self.target(f".local/state/hallow/backups/{uuid.uuid4().hex}/{relative}")
             backup.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             fd = os.open(backup, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
             with os.fdopen(fd, "wb") as stream:
@@ -135,7 +133,7 @@ class Files:
                 os.fsync(stream.fileno())
             self.backups.append(backup)
             print(f"{paint('BACKUP')} {relative} -> {backup}")
-        fd, temporary = tempfile.mkstemp(prefix=".vixygrey-", dir=path.parent)
+        fd, temporary = tempfile.mkstemp(prefix=".hallow-", dir=path.parent)
         try:
             with os.fdopen(fd, "wb") as stream:
                 os.fchmod(stream.fileno(), mode)

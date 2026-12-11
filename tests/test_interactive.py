@@ -59,7 +59,7 @@ class PromptHelpers(unittest.TestCase):
         with patch("builtins.input", side_effect=["bogus", "terminal"]):
             with contextlib.redirect_stdout(output):
                 self.assertEqual(setup.ask_profiles(profile_map), ["terminal"])
-        self.assertIn("Unknown profile 'bogus'", output.getvalue())
+        self.assertIn("No circle named 'bogus'", output.getvalue())
 
     def test_yes_no_defaults_and_invalid_then_valid(self):
         with (
@@ -93,7 +93,7 @@ class InteractiveFlow(unittest.TestCase):
 
     def test_bare_run_declined_apply_changes_nothing(self):
         rc, home, output = self.run_main([], ["", "", "n"])
-        self.assertIn("Available profiles", output)
+        self.assertIn("The circles of Hallow", output)
         self.assertNotIn(".local/bin", str(home))
         self.assertFalse((home / ".config").exists())
         self.assertFalse((home / ".zshrc").exists())
@@ -111,13 +111,13 @@ class InteractiveFlow(unittest.TestCase):
             ["--interactive", "--profile", "terminal"], ["y", "n", "n", "n"]
         )
         self.assertEqual(rc, 2)
-        self.assertIn("Third-party source", output)
+        self.assertIn("stranger waits at the threshold: third-party source", output)
         self.assertFalse((home / ".local").exists())
         self.assertFalse((home / ".config").exists())
 
     def test_explicit_flags_skip_profile_prompt(self):
         rc, home, output = self.run_main(["--interactive", "--profile", "base"], ["n", "n"])
-        self.assertNotIn("Available profiles", output)
+        self.assertNotIn("The circles of Hallow", output)
         self.assertIn(rc, (0, 2))
 
     def test_bare_run_without_terminal_stays_non_interactive(self):
@@ -135,7 +135,66 @@ class InteractiveFlow(unittest.TestCase):
             with contextlib.redirect_stdout(output):
                 rc = setup.main([])
         self.assertEqual(rc, 2)
-        self.assertNotIn("Available profiles", output.getvalue())
+        self.assertNotIn("The circles of Hallow", output.getvalue())
+
+
+class ThemedAliases(unittest.TestCase):
+    """Themed flags are exact synonyms; they never add an implicit apply path."""
+
+    def run_quiet(self, argv):
+        temporary, home, env = temp_home()
+        self.addCleanup(temporary.cleanup)
+        output = io.StringIO()
+        with (
+            patch.dict(os.environ, env, clear=False),
+            contextlib.redirect_stdout(output),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            try:
+                rc = setup.main(argv)
+            except SystemExit as error:
+                rc = error.code
+        return rc, output.getvalue(), home
+
+    def test_aliases_match_plain_flags(self):
+        pairs = [
+            (
+                ["--list", "--profile", "base", "--skip", "micro", "--format", "json"],
+                ["--grimoire", "--circle", "base", "--banish", "micro", "--format", "json"],
+            ),
+            (
+                ["--list", "--only", "omp", "--trust", "omp"],
+                ["--grimoire", "--summon", "omp", "--invite", "omp"],
+            ),
+            (
+                ["--apps-only", "--only", "omp", "--trust", "omp"],
+                ["--apps-only", "--summon", "omp", "--invite", "omp"],
+            ),
+        ]
+        for plain, themed in pairs:
+            with self.subTest(themed=themed):
+                plain_rc, plain_out, _ = self.run_quiet(plain)
+                themed_rc, themed_out, home = self.run_quiet(themed)
+                self.assertEqual((themed_rc, themed_out), (plain_rc, plain_out))
+                self.assertFalse((home / ".config").exists())
+                self.assertFalse((home / ".local").exists())
+
+    def test_bind_is_rejected_wherever_apply_is(self):
+        for flag in ("--apply", "--bind"):
+            with self.subTest(flag=flag):
+                rc, output, _ = self.run_quiet(["--validate-catalog", flag])
+                self.assertEqual((rc, output), (2, ""))
+                rc, output, _ = self.run_quiet(["--doctor", flag])
+                self.assertEqual((rc, output), (2, ""))
+
+    def test_completion_offers_themed_flags(self):
+        for shell in ("bash", "zsh"):
+            with self.subTest(shell=shell):
+                rc, output, _ = self.run_quiet(["--completion", shell])
+                self.assertEqual(rc, 0)
+                for flag in ("--bind", "--invite", "--scry", "--circle", "--summon", "--banish"):
+                    self.assertIn(flag, output)
+                self.assertIn("--trust|--invite", output)
 
 
 if __name__ == "__main__":

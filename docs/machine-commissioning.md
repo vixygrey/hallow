@@ -1,14 +1,14 @@
-# Machine commissioning
+# The consecration
 
-Use this runbook before the first `--apply` on any Ryoku machine. It is a manual checklist,
-not installer behavior. It does not choose partitions, mount points, power policy, backup
-locations, or credentials for you.
+Walk through this before the first binding (`--bind` / `--apply`) on any Ryoku machine. It is the
+ground you prepare by hand before Hallow casts anything. Hallow does none of it for you: it does
+not choose partitions, mount points, power policy, backup locations, or credentials.
 
-Keep the machine decision record and unredacted evidence outside this repository. Do not commit
-host names, drive serials, repository URLs, passwords, recovery material, credentials, or command
-output that contains them.
+Keep the machine's decision record and its unredacted evidence outside this repository, in a
+private book of your own. Never commit host names, drive serials, repository URLs, passwords,
+recovery material, credentials, or command output that contains them.
 
-## 1. Firmware, boot, and encryption
+## 1. Firmware, boot, and encryption: the foundation stones
 
 Before writing data:
 
@@ -19,8 +19,8 @@ Before writing data:
    including its current Secure Boot guidance. Do not copy changing installer steps or recovery
    material into this repository.
 3. Record the encryption decision for every internal storage device. Ryoku's installer configures
-   encrypted Btrfs with automatic snapper/snap-pac snapshots unless turned off; this repository's
-   installer does not create, modify, or unlock encrypted volumes itself.
+   encrypted Btrfs with automatic snapper/snap-pac snapshots unless turned off; Hallow does not
+   create, modify, or unlock encrypted volumes itself.
 4. Ryoku ships `power-profiles-daemon` by default; use it for the machine's power profile. Do not
    add a competing power-tuning daemon without a separate, reviewed decision.
 5. On an AMD APU system with a large unified-memory pool (for example, a Framework Desktop's
@@ -44,7 +44,7 @@ Before writing data:
      decision record; reverting requires removing the line from `/etc/default/limine` and rerunning
      `sudo limine-update`.
 
-## 2. Storage decision record
+## 2. The storage record
 
 Complete a private row for every internal storage device before placing models, containers,
 workspaces, or large caches on it.
@@ -65,19 +65,19 @@ drive can improve capacity or local recovery options, but it is not an independe
 After normal Ryoku provisioning, capture the read-only result of:
 
 ```sh
-./setup.sh --doctor --format json
+./setup.sh --divine --format json
 ```
 
 Use its root and home free-space values with the decision record. Re-check capacity before a large
 model download, container image pull, or workspace migration.
 
-## 3. Data placement
+## 3. Where things rest
 
-The setup owns only its existing user-state locations:
+Hallow claims only its own ground in your home:
 
-- Receipts: `~/.local/state/vixygrey-setup/receipts/`
-- Explicit replacement backups: `~/.local/state/vixygrey-setup/backups/`
-- Portable application payloads: `~/.local/share/vixygrey/apps/`
+- Receipts: `~/.local/state/hallow/receipts/`
+- Explicit replacement backups: `~/.local/state/hallow/backups/`
+- Portable application payloads: `~/.local/share/hallow/apps/`
 
 Choose the location for every other large data class per machine:
 
@@ -89,9 +89,9 @@ Choose the location for every other large data class per machine:
 
 Do not make a path a repository default merely because it suits one machine.
 
-## 4. Backup and restore
+## 4. Backup and restore: the reliquary
 
-Backup software is not installed or configured by this setup. Choose it separately; the installer
+Hallow neither installs nor configures backup software. Choose it separately; Hallow
 does not configure credentials, write retention policy, enable timers, or run backups. Ryoku's own
 snapper/snap-pac snapshots around pacman transactions are a rollback convenience, not a backup:
 they live on the same disk and do not protect against drive failure.
@@ -109,16 +109,16 @@ Keep backup destination details, credentials, passphrases, and restore evidence 
 ## 5. Ryoku and developer prerequisites
 
 Complete Ryoku's normal installation first. `pacman`, `yay`, and `flatpak` ship with every Ryoku
-CachyOS install; this setup does not bootstrap them. Ryoku's own
+CachyOS install; Hallow does not bootstrap them. Ryoku's own
 [preinstalled inventory](https://github.com/Ryoku-dev/ryoku/blob/main/docs/preinstalled.md)
-already covers a broad base, developer-toolchain, and CLI/TUI set; this catalog adds only what is
-not already there, plus the pinned/versioned entries this setup wants exact control over
+already covers a broad base, developer-toolchain, and CLI/TUI set; the grimoire adds only what is
+not already there, plus the pinned/versioned entries Hallow wants exact control over
 (archive-method apps, uv/npm tools). Unlike Aurora's `ujust bbrew`/`ujust cncf` convenience
-bundles, Ryoku has no equivalent single-command extra-bundle installer: anything beyond this
-catalog and Ryoku's own defaults is a manual `pacman`/`yay`/RyoStore decision, not something
+bundles, Ryoku has no equivalent single-command extra-bundle installer: anything beyond the
+grimoire and Ryoku's own defaults is a manual `pacman`/`yay`/RyoStore decision, not something
 `./setup.sh` runs or checks for you.
 
-Podman is installed by the normal catalog/profile flow (a plain `pacman` package, no manual group
+Podman is installed through the grimoire and its circles (a plain `pacman` package, no manual group
 or service setup, unlike Docker Engine). If a selected tool needs Podman's Docker-API-compatible
 socket (Lazydocker), enable it yourself:
 
@@ -130,12 +130,12 @@ export DOCKER_HOST="unix:///run/user/$(id -u)/podman/podman.sock"
 This is an unprivileged per-user systemd unit, not a root-equivalent group grant; `./setup.sh`
 still never runs `systemctl enable` for you, consistent with every other application.
 
-The theme deployment installs `.zshrc` and `~/.config/vixygrey/setup.zsh`, but the setup never
+Drawing the sigils installs `.zshrc` and `~/.config/hallow/setup.zsh`, but Hallow never
 runs `chsh` or otherwise changes your login shell. Ryoku is a normal mutable Arch/CachyOS system,
 so `chsh` is fully available (unlike Aurora's Fedora Kinoite-family atomic desktop, which
 deliberately did not ship `util-linux-user` and warned against changing the login shell on
 atomic-desktop images at all). Changing the login shell here carries none of that specific risk,
-but this setup still does not do it for you, since it is a machine-wide, login-affecting change
+but Hallow still does not do it for you, since it is a machine-wide, login-affecting change
 that deserves an explicit decision:
 
 ```sh
@@ -153,47 +153,47 @@ were the login shell.
 After prerequisites are present, use this sequence:
 
 ```sh
-# Observe readiness. No installation or configuration writes.
-./setup.sh --doctor --format json
+# Divine readiness. Nothing is installed or written.
+./setup.sh --divine --format json
 
-# Review a narrow catalog selection. No installation or configuration writes.
-./setup.sh --apps-only --only helix,bat,eza,git,starship
+# Scry a narrow summoning. Nothing is installed or written.
+./setup.sh --apps-only --summon helix,bat,eza,git,starship
 
-# Save a reviewed selection artifact before an explicit apply.
-./setup.sh --apps-only --only omp --trust omp --format json --plan-out omp-plan.json
+# Inscribe a reviewed plan before an explicit binding.
+./setup.sh --apps-only --summon omp --invite omp --format json --inscribe omp-plan.json
 ```
 
-Run `--apply` only after reviewing the selection and plan. Source approval, conflict preservation,
-and explicit replacement rules remain in force. `--apply` itself will prompt for your password
+Bind (`--bind` / `--apply`) only after reading the selection and the scrying. Invitations, old
+wards, and explicit replacement rules remain in force. Binding itself will prompt for your password
 once per `sudo pacman`/`yay`-sourced catalog entry it installs; review the printed command before
 approving each prompt.
 
-The `base` profile selects Helix as the primary terminal editor; Micro remains
+The `base` circle selects Helix as the primary terminal editor; Micro remains
 selectable separately. Arch's package exposes `/usr/bin/helix`, so setup adds a
 conflict-preserving `~/.local/bin/hx` wrapper for `hx` when Helix is selected.
-Managed Zsh sets `EDITOR`/`VISUAL` to `hx` only if Helix and the wrapper are available
+Hallow's Zsh sets `EDITOR`/`VISUAL` to `hx` only if Helix and the wrapper are available
 and you have not already set those variables. It loads the Dracula-Sakura
-Starship config from `~/.config/vixygrey/starship.toml` when `STARSHIP_CONFIG`
-is unset and runs Fastfetch with `~/.config/vixygrey/fastfetch/config.jsonc`
+Starship config from `~/.config/hallow/starship.toml` when `STARSHIP_CONFIG`
+is unset and runs Fastfetch with `~/.config/hallow/fastfetch/config.jsonc`
 in new interactive terminals (not in `AI_AGENT` sessions). These private
 configs survive Ryoku doctor's overlay-fork cleanup without changing Ryoku's
 active Starship/Fastfetch files. Language servers and clipboard tools are
 optional integrations. Preview any additional selection before approving an apply:
 
 ```sh
-./setup.sh --apps-only --only pass,calibre,flameshot,libreoffice,prettier --trust prettier
-./setup.sh --apps-only --only eilmeldung --trust eilmeldung
+./setup.sh --apps-only --summon pass,calibre,flameshot,libreoffice,prettier --invite prettier
+./setup.sh --apps-only --summon eilmeldung --invite eilmeldung
 ```
 
 `pass` installs only its CLI; manually create or choose a GPG key and initialize your
 password store before use. The optional `hf` CLI comes from `python-huggingface-hub`;
 llama.cpp can use `-hf` without it, and setup does not download models. Prettier is pinned
 to `3.9.10` and installed via pacman `pnpm` into user-owned
-`~/.local/share/vixygrey/pnpm/`; its `bin/prettier` is on the managed Zsh PATH. Even a Prettier-only
-selection plans the pacman pnpm prerequisite if missing. This workstation CLI is distinct
+`~/.local/share/hallow/pnpm/`; its `bin/prettier` is on the managed Zsh PATH. Even summoning Prettier alone
+plans the pacman pnpm prerequisite if missing. This workstation CLI is distinct
 from the repository's `npm ci` developer dependency.
 
-After installing Eilmeldung, configure feeds yourself on first run; the setup does not
+After installing Eilmeldung, configure feeds yourself on first run; Hallow does not
 import feeds or touch an existing RSS database. Start Calibre and choose an ebook library
 manually; no books are imported by setup. Check launch/runtime compatibility for these
 apps on the target, not during a preview. Existing installed apps and personal
@@ -203,43 +203,43 @@ of Flameshot or LibreOffice, review them manually; LibreOffice now comes from pa
 `~/.local/bin/libreoffice` Flatpak wrappers may shadow pacman's commands. Review and remove
 only unwanted wrappers yourself, without touching documents.
 
-## 6. Cross-machine dotfile sync (chezmoi)
+## 6. Many machines, one coven: dotfile sync (chezmoi)
 
-This setup deploys the Dracula-Sakura theme and catalog applications; it does not sync general
+Hallow draws the Dracula-Sakura sigils and summons grimoire applications; it does not sync general
 personal configuration across your workstations. If you keep several machines aligned, do that
-with `chezmoi` as a separate, manual step run **after** `./setup.sh --apply` on each machine.
-`chezmoi` is a plain catalog entry (`pacman`, not in any profile), so select it explicitly:
+with `chezmoi` as a separate, manual step run **after** `./setup.sh --bind` on each machine.
+`chezmoi` is a plain grimoire entry (`pacman`, in no circle), so summon it explicitly:
 
 ```sh
-./setup.sh --apps-only --only chezmoi --apply
+./setup.sh --apps-only --summon chezmoi --bind
 chezmoi init --apply <your-dotfiles-remote>
 ```
 
 Keep ownership of every path non-overlapping, so the two tools never fight over the same file:
 
-- This repository owns everything under `dotfiles/`: `.zshrc`, `~/.config/vixygrey/setup.zsh`,
+- This repository owns everything under `dotfiles/`: `.zshrc`, `~/.config/hallow/setup.zsh`,
   the Ryoku-owned overlay files under `~/.config/ryoku/user_edits/` (Kitty, Fastfetch, Yazi,
   Starship), and the remaining Dracula-Sakura app configs (Bat, Micro, btop, Lazydocker, Lazygit,
   Trippy, and the OMP theme file). They are generated from `theme/palette.json` and
   reproduced
-  identically by `./setup.sh --theme-only --apply` on every workstation; that command already is
+  identically by `./setup.sh --theme-only --bind` on every workstation; that command already is
   your cross-machine sync for appearance. Do not also put these paths under chezmoi: `chezmoi
-apply` overwrites to match its source, and this setup's conflict-preserving deploy would then
-  treat the chezmoi-written file as a permanently preserved divergence on every later run. Also
+apply` overwrites to match its source, and Hallow's conflict-preserving deploy would then
+  treat the chezmoi-written file as an old ward it must preserve on every later run. Also
   keep chezmoi out of `~/.config/ryoku/` entirely: `ryoku materialize`/`ryoku update` already own
   parts of that tree outside the `user_edits` overlay.
-- `dotfiles/.zshrc` sources `~/.zshrc.local` when present, and this setup never creates or
+- `dotfiles/.zshrc` sources `~/.zshrc.local` when present, and Hallow never creates or
   writes that file. Point chezmoi at `~/.zshrc.local` and any other personal configuration this
   repository does not manage: git identity, SSH config, personal shell functions/aliases,
   secrets, and anything outside `dotfiles/`.
 
-On a new machine, run `./setup.sh --apply` (and `--theme-only --apply` if deploying the theme
+On a new machine, run `./setup.sh --bind` (and `--theme-only --bind` if drawing the sigils
 separately) first, then `chezmoi init --apply`; chezmoi layers your synced personal
 configuration on top without touching anything this repository manages.
 
-## 7. Target-specific follow-ons
+## 7. Rites for specific machines
 
-Keep target-specific validation separate from this machine-neutral runbook:
+Keep machine-specific validation separate from this machine-neutral consecration:
 
 - Ryoku install, desktop, Podman, and Vulkan acceptance: issue #25.
 - AMD Radeon local-model validation and model capacity evidence: issue #18.

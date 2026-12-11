@@ -143,7 +143,7 @@ class ReceiptSetup(unittest.TestCase):
     def test_archive_legacy_migrates_only_on_apply_without_redeploy(self):
         entry = self.archive()
         self.apply()
-        payload = self.home / ".local/share/vixygrey/apps/fixture-archive/1.0/bin/fixture"
+        payload = self.home / ".local/share/hallow/apps/fixture-archive/1.0/bin/fixture"
         wrapper = self.home / ".local/bin/fixture-command"
         self.assertEqual(payload.read_bytes(), b"#!/bin/sh\nexit 0\n")
         self.assertTrue(os.access(payload, os.X_OK))
@@ -241,7 +241,7 @@ class ReceiptSetup(unittest.TestCase):
         self.assertEqual(json.loads(self.receipt.read_text()), mismatched)
 
         self.receipt.write_text(json.dumps(old))
-        payload = self.home / ".local/share/vixygrey/apps/fixture-archive/1.0/bin/fixture"
+        payload = self.home / ".local/share/hallow/apps/fixture-archive/1.0/bin/fixture"
         payload.write_bytes(b"modified executable")
         self.assertEqual(self.app.app_status(entry)["state"], "stale-receipt")
         self.assertFalse(setup.archives.needs_receipt_migration(entry, self.app.files))

@@ -30,7 +30,7 @@ SURFACES = (
     CONFIG / "lazygit/config.yml",
     CONFIG / "trippy/trippy.toml",
     CONFIG / "yazi/theme.toml",
-    CONFIG / "vixygrey/setup.zsh",
+    CONFIG / "hallow/setup.zsh",
 )
 HEX = re.compile(r"#[0-9a-fA-F]{6}\Z")
 BARE = re.compile(r"[0-9a-fA-F]{6}\Z")
@@ -213,7 +213,7 @@ def validate(root):
     )
     for relative in SURFACES:
         require((root / relative).is_file(), root / relative, "surface", "missing themed file")
-    shell = root / CONFIG / "vixygrey/setup.zsh"
+    shell = root / CONFIG / "hallow/setup.zsh"
     bat_default = re.search(
         r'^export BAT_THEME="\$\{BAT_THEME:-([^}]+)\}"$', shell.read_text(encoding="utf-8"), re.M
     )

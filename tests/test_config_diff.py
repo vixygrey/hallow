@@ -119,8 +119,8 @@ class ConfigDiff(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         plan = json.loads(result.stdout)
         planned = {action["path"] for action in plan["actions"] if action["kind"] == "file"}
-        self.assertIn(".config/vixygrey/starship.toml", planned)
-        self.assertIn(".config/vixygrey/fastfetch/config.jsonc", planned)
+        self.assertIn(".config/hallow/starship.toml", planned)
+        self.assertIn(".config/hallow/fastfetch/config.jsonc", planned)
         self.assertNotIn(".config/ryoku/user_edits/starship.toml", planned)
         self.assertNotIn(".config/ryoku/user_edits/fastfetch/config.jsonc", planned)
         self.assertEqual(active_starship.read_bytes(), b"palette = 'mythos'\n")

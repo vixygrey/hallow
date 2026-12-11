@@ -28,7 +28,7 @@ smoke_preview() {
     shift
   fi
   local temporary status
-  temporary="$(mktemp -d "${TMPDIR:-/tmp}/vixygrey-setup-verify.XXXXXX")"
+  temporary="$(mktemp -d "${TMPDIR:-/tmp}/hallow-verify.XXXXXX")"
   temporary_directories+=("$temporary")
   if env HOME="$temporary" \
     XDG_CONFIG_HOME="$temporary/.config" \
@@ -65,12 +65,12 @@ npm run format:check
 ./scripts/format-python --check
 "$ROOT/.venv/bin/ruff" check --no-cache setup.py archives.py safe_files.py scripts/validate-palette.py tests
 ./scripts/format-shell --check
-compile_cache="$(mktemp -d "${TMPDIR:-/tmp}/vixygrey-setup-verify.XXXXXX")"
+compile_cache="$(mktemp -d "${TMPDIR:-/tmp}/hallow-verify.XXXXXX")"
 temporary_directories+=("$compile_cache")
 PYTHONPYCACHEPREFIX="$compile_cache/pycache" python3 -m py_compile setup.py archives.py safe_files.py scripts/validate-palette.py
 python3 -B scripts/validate-palette.py
 python3 -B -m unittest discover -s tests -v
-zsh -n dotfiles/.zshrc dotfiles/.config/vixygrey/setup.zsh
+zsh -n dotfiles/.zshrc dotfiles/.config/hallow/setup.zsh
 shellcheck setup.sh scripts/format-python scripts/format-shell scripts/verify
 ./setup.sh --validate-catalog >/dev/null
 ./setup.sh --list >/dev/null

@@ -336,7 +336,7 @@ class CommandSafety(unittest.TestCase):
                 "PATH": str(bin_path),
             }
             script = (
-                f'source {ROOT}/dotfiles/.config/vixygrey/setup.zsh; print -r -- "$EDITOR $VISUAL"'
+                f'source {ROOT}/dotfiles/.config/hallow/setup.zsh; print -r -- "$EDITOR $VISUAL"'
             )
             for available, values, expected in [
                 (True, {}, "hx hx"),
@@ -361,13 +361,13 @@ class CommandSafety(unittest.TestCase):
     def test_managed_zsh_selects_the_private_palette_and_preserves_user_config(self):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary)
-            managed = home / ".config/vixygrey/starship.toml"
+            managed = home / ".config/hallow/starship.toml"
             managed.parent.mkdir(parents=True)
             managed.write_bytes((ROOT / "dotfiles/.config/starship.toml").read_bytes())
             active = home / ".config/starship.toml"
             active.write_text('palette = "mythos"\n')
             script = (
-                f"source {ROOT}/dotfiles/.config/vixygrey/setup.zsh; "
+                f"source {ROOT}/dotfiles/.config/hallow/setup.zsh; "
                 'print -r -- "${STARSHIP_CONFIG:-$HOME/.config/starship.toml}"'
             )
             for present, user_config, expected in [
@@ -395,7 +395,7 @@ class CommandSafety(unittest.TestCase):
     def test_fastfetch_uses_private_config_in_terminal_not_agent(self):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary)
-            config = home / ".config/vixygrey/fastfetch/config.jsonc"
+            config = home / ".config/hallow/fastfetch/config.jsonc"
             config.parent.mkdir(parents=True)
             config.write_bytes((ROOT / "dotfiles/.config/fastfetch/config.jsonc").read_bytes())
             binary = home / "bin/fastfetch"
@@ -416,7 +416,7 @@ class CommandSafety(unittest.TestCase):
                             [
                                 shutil.which("zsh"),
                                 "-fic",
-                                f"source {ROOT}/dotfiles/.config/vixygrey/setup.zsh",
+                                f"source {ROOT}/dotfiles/.config/hallow/setup.zsh",
                             ],
                             env=environment | ({"AI_AGENT": "1"} if agent else {}),
                             stdin=slave,
@@ -692,7 +692,7 @@ class CommandSafety(unittest.TestCase):
     def test_status_reports_stale_receipts_conflicts_and_preserved_files_without_writes(self):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary)
-            receipt = home / ".local/state/vixygrey-setup/receipts/omp.json"
+            receipt = home / ".local/state/hallow/receipts/omp.json"
             receipt.parent.mkdir(parents=True)
             receipt.write_text("{}")
             command = home / ".local/bin/omp"

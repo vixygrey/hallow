@@ -60,7 +60,7 @@ def deployment_spec(entry: dict) -> str:
 def _archive_name(entry: dict, name: object) -> bool:
     if not isinstance(name, str):
         return False
-    base = f".local/share/vixygrey/apps/{entry['id']}/"
+    base = f".local/share/hallow/apps/{entry['id']}/"
     if name.startswith(base):
         suffix = name[len(base) :]
         parts = suffix.split("/")
@@ -230,7 +230,7 @@ def commands_for(entry: dict) -> dict[str, str]:
 
 
 def receipt_path(entry: dict) -> str:
-    return f".local/state/vixygrey-setup/receipts/{entry['id']}.json"
+    return f".local/state/hallow/receipts/{entry['id']}.json"
 
 
 def installed(entry: dict, files: Files) -> bool:
@@ -282,7 +282,7 @@ def download(artifact: dict, destination: Path, label: str = "") -> None:
     url = artifact["url"]
     if not url.startswith("https://"):
         raise SafetyError("Artifacts must use HTTPS")
-    request = urllib.request.Request(url, headers={"User-Agent": "vixygrey-linux-setup"})
+    request = urllib.request.Request(url, headers={"User-Agent": "hallow"})
     checksum = hashlib.sha256()
     size = 0
     reported = 0
@@ -377,7 +377,7 @@ def payload_for(path: Path, artifact: dict):
                 if size % 2:
                     stream.read(1)
                 if name in {"data.tar", "data.tar.gz", "data.tar.xz", "data.tar.bz2"}:
-                    with tempfile.TemporaryDirectory(prefix="vixygrey-deb-") as temporary:
+                    with tempfile.TemporaryDirectory(prefix="hallow-deb-") as temporary:
                         payload = Path(temporary) / name
                         payload.write_bytes(data)
                         yield from tar_payload(payload)
@@ -393,7 +393,7 @@ def wrappers(entry: dict, home: Path) -> dict[str, bytes]:
     # runtime_libs names pacman dependencies (see Setup.dependency); pacman
     # packages always install to the standard system library path, so no
     # LD_LIBRARY_PATH shim is needed the way Homebrew's keg-only prefix required.
-    base = home / ".local/share/vixygrey/apps" / entry["id"] / entry["version"]
+    base = home / ".local/share/hallow/apps" / entry["id"] / entry["version"]
     return {
         f".local/bin/{command}": (
             "#!/bin/sh\nexec " + shlex.quote(str(base / relative_path(member))) + ' "$@"\n'
@@ -407,7 +407,7 @@ def _install_font(entry: dict, files: Files) -> list[str]:
     relative = receipt_path(entry)
     receipt_protected = files.status(relative, b"") == "protected"
     old = {} if receipt_protected else font_receipt(entry, files)
-    with tempfile.TemporaryDirectory(prefix="vixygrey-font-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="hallow-font-") as temporary:
         root = Path(temporary)
         source = root / "artifact"
         download(artifact, source, label=entry["id"])
@@ -491,11 +491,11 @@ def install(entry: dict, files: Files) -> list[str]:
             raise SafetyError(
                 f"Command path conflict: {name}; explicitly --replace it or preserve the existing tool"
             )
-    with tempfile.TemporaryDirectory(prefix="vixygrey-download-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="hallow-download-") as temporary:
         path = Path(temporary) / "artifact"
         download(artifact, path, label=entry["id"])
         payload = payload_for(path, artifact)
-        base = f".local/share/vixygrey/apps/{entry['id']}/{entry['version']}"
+        base = f".local/share/hallow/apps/{entry['id']}/{entry['version']}"
         members = set()
         expanded = 0
         for name, data, mode in payload:
