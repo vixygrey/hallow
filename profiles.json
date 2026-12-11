@@ -30,8 +30,7 @@
     "grex",
     "kondo",
     "worktrunk",
-    "yq",
-    "kiro"
+    "yq"
   ],
   "other": [
     "podman",
