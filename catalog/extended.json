@@ -77,15 +77,6 @@
     "third_party": false
   },
   {
-    "id": "stu",
-    "name": "stu",
-    "method": "aur",
-    "package": "stu",
-    "source": "https://github.com/lusingander/stu",
-    "notes": "Terminal UI explorer for Amazon S3: browse buckets/objects, preview, and download. No official Arch package; AUR package stu, maintained by orhun (same maintainer as the existing oxker entry). Uses whatever AWS credentials are already configured. Known build break as of Rust 1.100 (Nov 2026): a transitive dependency, wl-clipboard-rs 0.9.0 (pinned in stu's own Cargo.lock), fails under Rust 1.100's never-type-fallback change (rust-lang/rust#148922); wl-clipboard-rs 0.9.5 already fixes it upstream, but stu's lockfile has not picked it up yet. Not fixable from this catalog; retry once stu's Cargo.lock updates.",
-    "third_party": true
-  },
-  {
     "id": "aws-sam-cli",
     "name": "aws sam cli",
     "method": "aur",
@@ -281,6 +272,16 @@
     "third_party": false
   },
   {
+    "id": "prettier",
+    "name": "Prettier",
+    "method": "pnpm",
+    "package": "prettier",
+    "source": "https://prettier.io/",
+    "notes": "Pinned user-owned pnpm CLI installation, independent of this repository's npm development dependency. Selecting Prettier alone plans the pnpm package-manager prerequisite.",
+    "version": "3.9.10",
+    "third_party": true
+  },
+  {
     "id": "yaml-py",
     "name": "yaml-py",
     "method": "python-helper",
@@ -334,10 +335,10 @@
   {
     "id": "libreoffice",
     "name": "libreoffice",
-    "method": "flatpak",
-    "package": "org.libreoffice.LibreOffice",
+    "method": "pacman",
+    "package": "libreoffice-fresh",
     "source": "https://www.libreoffice.org/",
-    "notes": "Verified Flathub build of the LibreOffice suite; soffice is its command name, not a separate application.",
+    "notes": "Arch extra repo LibreOffice fresh branch; soffice is included. Existing Flatpak installations and old user-owned Flatpak CLI wrappers are left untouched for manual review.",
     "aliases": ["soffice"],
     "third_party": false
   },
@@ -398,15 +399,6 @@
     "third_party": true
   },
   {
-    "id": "chamber",
-    "name": "chamber",
-    "method": "aur",
-    "package": "chamber",
-    "source": "https://github.com/segmentio/chamber",
-    "notes": "AWS SSM Parameter Store secrets CLI; AUR package chamber, not orphaned and unflagged for being out of date.",
-    "third_party": true
-  },
-  {
     "id": "bitwarden",
     "name": "bitwarden",
     "method": "flatpak",
@@ -417,6 +409,15 @@
     "third_party": false
   },
   {
+    "id": "calibre",
+    "name": "Calibre",
+    "method": "pacman",
+    "package": "calibre",
+    "source": "https://calibre-ebook.com/",
+    "notes": "Arch extra repo ebook manager; library creation, import, device configuration and book changes remain manual.",
+    "third_party": false
+  },
+  {
     "id": "posting",
     "name": "Posting",
     "method": "uv",
@@ -424,15 +425,6 @@
     "source": "https://github.com/darrenburns/posting",
     "notes": "Terminal HTTP client (Postman/Insomnia-like) built with Textual; requests are stored as plain YAML files. Installed as a uv tool, so it needs no desktop portal, Electron sandbox, or GUI launcher.",
     "version": "2.11.1",
-    "third_party": true
-  },
-  {
-    "id": "fresh-editor",
-    "name": "Fresh",
-    "method": "aur",
-    "package": "fresh-editor",
-    "source": "https://github.com/sinelaw/fresh",
-    "notes": "Terminal IDE: no-modes editing (Ctrl+S/Ctrl+C, mouse support), LSP, project search, magit-style git diff review, huge-file support, SSH remote editing, and a TypeScript plugin system. AUR package fresh-editor, maintained by the upstream author. Ships a built-in Dracula theme (select it in-app; the project's own philosophy is settings through its UI, not dotfiles, so this setup does not author a separate Dracula-Sakura variant). `fresh FILE` works as a drop-in $EDITOR/git core.editor.",
     "third_party": true
   },
   {
@@ -455,16 +447,6 @@
     "third_party": false
   },
   {
-    "id": "herdr",
-    "name": "Herdr",
-    "method": "aur",
-    "package": "herdr-bin",
-    "source": "https://github.com/herdrdev/herdr",
-    "notes": "Terminal-native agent multiplexer: persistent panes for coding-agent sessions (Claude Code, Codex, OMP, etc.) that keep running in a background server across detach/reattach, SSH, and restarts, with per-agent status detection (OSC 7501). A different fit than Zellij's general-purpose splits/sessions: Herdr is purpose-built around supervising multiple running agents rather than general terminal multiplexing. AUR package herdr-bin (prebuilt binary, tracks upstream releases) is actively maintained; the source-build herdr package is unmaintained, so herdr-bin is preferred. Deploys a Dracula-Sakura color override (~/.config/herdr/config.toml); no accounts or remote machines are configured by this setup.",
-    "aliases": ["herdr-bin"],
-    "third_party": true
-  },
-  {
     "id": "zellij",
     "name": "Zellij",
     "method": "pacman",
@@ -481,6 +463,33 @@
     "source": "https://aerc-mail.org/",
     "notes": "Terminal email client (IMAP/SMTP/Maildir, PGP); Arch extra repo. Accounts, mail, and PGP keys remain yours to configure; does not import Thunderbird's accounts or provide calendar support.",
     "third_party": false
+  },
+  {
+    "id": "herald",
+    "name": "Herald",
+    "method": "archive",
+    "package": "herald",
+    "source": "https://github.com/herald-email/herald-mail-app/releases/tag/v0.13.0-beta.1",
+    "notes": "Pre-release native Linux archives (SHA-256 pins computed locally from the downloaded artifacts; publisher checksums.txt agrees). Linux archives require glibc 2.39 or newer. The release tarball bundles the primary herald CLI plus herald-mcp-server and herald-ssh-server; only the herald command is deployed (MCP is exposed via `herald mcp`, SSH-friendly app mode via `herald ssh`). Accounts, calendars, AI providers, and MCP configuration are yours to set up; none are imported. Explicit source approval required.",
+    "version": "0.13.0-beta.1",
+    "aliases": ["herald-email"],
+    "artifacts": {
+      "x86_64": {
+        "url": "https://github.com/herald-email/herald-mail-app/releases/download/v0.13.0-beta.1/herald-v0.13.0-beta.1-linux-amd64.tar.gz",
+        "sha256": "9cd9c99f56ab7a977a1be7990275bccf9e2bd2f85e73787cccc4f2ec2cfafaa2",
+        "commands": {
+          "herald": "herald-v0.13.0-beta.1-linux-amd64/herald"
+        }
+      },
+      "aarch64": {
+        "url": "https://github.com/herald-email/herald-mail-app/releases/download/v0.13.0-beta.1/herald-v0.13.0-beta.1-linux-arm64.tar.gz",
+        "sha256": "19a3be51f787e3fc6d3e559a98bbfe022534bd2f01a43a4ef8f855cba10c50d4",
+        "commands": {
+          "herald": "herald-v0.13.0-beta.1-linux-arm64/herald"
+        }
+      }
+    },
+    "third_party": true
   },
   {
     "id": "ncdu",
@@ -537,30 +546,12 @@
     "third_party": false
   },
   {
-    "id": "dnsglobe",
-    "name": "dnsglobe",
-    "method": "aur",
-    "package": "dnsglobe",
-    "source": "https://github.com/514-labs/dnsglobe",
-    "notes": "DNS propagation TUI; AUR package dnsglobe, actively maintained. Requires outbound access to public DNS resolvers; no firewall or capability changes are applied.",
-    "third_party": true
-  },
-  {
-    "id": "oxker",
-    "name": "oxker",
-    "method": "aur",
-    "package": "oxker",
-    "source": "https://github.com/mrjackwills/oxker",
-    "notes": "Container TUI; AUR package oxker, actively maintained. Speaks the Docker Engine HTTP API like lazydocker, so it needs `DOCKER_HOST` pointed at Podman's API socket (`systemctl --user enable --now podman.socket`, unprivileged, not enabled by this setup) to manage Podman containers.",
-    "third_party": true
-  },
-  {
-    "id": "llmfit",
-    "name": "llmfit",
+    "id": "hf",
+    "name": "Hugging Face CLI",
     "method": "pacman",
-    "package": "llmfit",
-    "source": "https://github.com/AlexsJones/llmfit",
-    "notes": "Hardware-aware LLM recommendations; Arch extra repo. GPU detection depends on host drivers and probes; setup does not download models or start services.",
+    "package": "python-huggingface-hub",
+    "source": "https://huggingface.co/docs/huggingface_hub/guides/cli",
+    "notes": "Arch extra repo provides the hf executable. Optional for llama.cpp -hf model downloads; setup never downloads models or logs in to Hugging Face.",
     "third_party": false
   },
   {
@@ -619,12 +610,35 @@
     "third_party": false
   },
   {
+    "id": "eilmeldung",
+    "name": "Eilmeldung",
+    "method": "archive",
+    "package": "eilmeldung",
+    "source": "https://github.com/christo-auer/eilmeldung/releases/tag/1.10.1",
+    "notes": "Upstream checksum-pinned static Linux release executables. RSS feeds and providers are configured manually on first launch; no existing feed database is changed by setup. Explicit source approval required.",
+    "version": "1.10.1",
+    "artifacts": {
+      "x86_64": {
+        "url": "https://github.com/christo-auer/eilmeldung/releases/download/1.10.1/eilmeldung-x86_64-unknown-linux-musl-1.10.1.tar.gz",
+        "sha256": "5e3e6a1386ae45829f768c41537e8bbc168d16217680938c860b795c2b743f3c"
+      },
+      "aarch64": {
+        "url": "https://github.com/christo-auer/eilmeldung/releases/download/1.10.1/eilmeldung-aarch64-unknown-linux-musl-1.10.1.tar.gz",
+        "sha256": "8426b788dde7e6249616058327fadb68a1c15425cf916d081d253e87a6d5260d"
+      }
+    },
+    "commands": {
+      "eilmeldung": "eilmeldung/eilmeldung"
+    },
+    "third_party": true
+  },
+  {
     "id": "d2",
     "name": "d2",
-    "method": "aur",
-    "package": "d2-bin",
+    "method": "pacman",
+    "package": "d2",
     "source": "https://github.com/terrastruct/d2",
-    "notes": "Declarative diagram scripting language; no official Arch package, AUR d2-bin is an actively maintained prebuilt binary.",
-    "third_party": true
+    "notes": "Declarative diagram scripting language; Arch extra repo package d2. An existing AUR d2-bin installation is not automatically removed.",
+    "third_party": false
   }
 ]

@@ -21,6 +21,7 @@ format = "[$symbol ]($style)"
 
 [os.symbols]
 Linux = ""
+CachyOS = ""
 Fedora = ""
 Ubuntu = ""
 Debian = ""
