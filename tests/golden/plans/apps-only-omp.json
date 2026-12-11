@@ -1,0 +1,39 @@
+{
+  "actions": [
+    {
+      "id": "omp",
+      "kind": "app",
+      "method": "archive",
+      "package": "omp",
+      "source": "https://github.com/can1357/oh-my-pi/releases/tag/v18.11.2",
+      "version": "18.11.2"
+    }
+  ],
+  "blockers": [],
+  "catalog_digest": "18629fb156e50339928a5665a69350330d308e13791cb9bae7bc8755ed3b90fd",
+  "intent": {
+    "apps_only": true,
+    "desktop": false,
+    "fixed_theme": false,
+    "only": [
+      "omp"
+    ],
+    "profiles": [],
+    "replace": [],
+    "skip": [],
+    "theme_only": false,
+    "trust": [
+      "omp"
+    ]
+  },
+  "preflight": {
+    "architecture": "x86_64",
+    "is_ryoku_cachyos": false,
+    "platform": "linux"
+  },
+  "preserved_conflicts": [],
+  "schema_version": 4,
+  "selected_ids": [
+    "omp"
+  ]
+}

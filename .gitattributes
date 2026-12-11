@@ -1,0 +1,2 @@
+# Golden fixtures are byte-exact; never convert their line endings.
+tests/golden/** -text

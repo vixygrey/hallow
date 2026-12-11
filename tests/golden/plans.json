@@ -1,0 +1,30 @@
+{
+  "apps-only-omp": {
+    "arguments": [
+      "--apps-only",
+      "--only",
+      "omp",
+      "--trust",
+      "omp"
+    ],
+    "home": "empty temporary directory",
+    "path": "empty directory (no package managers)",
+    "preflight": {
+      "architecture": "x86_64",
+      "is_ryoku_cachyos": false,
+      "platform": "linux"
+    }
+  },
+  "theme-only": {
+    "arguments": [
+      "--theme-only"
+    ],
+    "home": "empty temporary directory",
+    "path": "empty directory (no package managers)",
+    "preflight": {
+      "architecture": "x86_64",
+      "is_ryoku_cachyos": false,
+      "platform": "linux"
+    }
+  }
+}
