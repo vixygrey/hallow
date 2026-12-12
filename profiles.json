@@ -1,7 +1,7 @@
 {
   "ai": ["llama-cpp-vulkan", "hf"],
   "cloud": ["aws-cli", "granted", "aws-cdk-cli", "session-manager-plugin"],
-  "desktop": ["libreoffice", "calibre", "bitwarden", "obsidian", "zed", "dracula-sakura-wallpaper"],
+  "desktop": ["libreoffice", "calibre", "bitwarden", "obsidian", "zed"],
   "developer": [
     "uv",
     "xh",

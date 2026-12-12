@@ -10,7 +10,7 @@
     }
   ],
   "blockers": [],
-  "catalog_digest": "18629fb156e50339928a5665a69350330d308e13791cb9bae7bc8755ed3b90fd",
+  "catalog_digest": "5e2a39a2d1a45a3507dd9ce3c7f917062fd68ed90c58aa8dffebd077520e2889",
   "intent": {
     "apps_only": true,
     "desktop": false,
