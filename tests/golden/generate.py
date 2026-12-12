@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 GOLDEN = Path(__file__).resolve().parent
@@ -476,6 +477,89 @@ def commands() -> list[dict]:
     return [run_command(arguments) for arguments in command_cases()]
 
 
+# Flatpak's user repo/config, read the way Setup.flatpak_remotes() reads it: a
+# configparser keyfile. Each case is text, raw bytes (hex), or a filler size.
+FLATPAK_CONFIGS = {
+    "flatpak-default": (
+        "[core]\nrepo_version=1\nmode=bare-user-only\nmin-free-space-size=500MB\n\n"
+        '[remote "flathub"]\nurl=https://dl.flathub.org/repo/\nxa.title=Flathub\n'
+        "gpg-verify=true\ngpg-verify-summary=true\n"
+    ),
+    "empty": "",
+    "no-remotes": "[core]\nmode=bare-user-only\n",
+    "several": (
+        '[remote "flathub"]\nurl=https://dl.flathub.org/repo/\n'
+        '[remote "beta"]\nurl = https://example.invalid/beta \n'
+    ),
+    "no-url": '[remote "flathub"]\ngpg-verify=true\n',
+    "default-url": (
+        '[DEFAULT]\nurl=https://example.invalid/\n[remote "a"]\n[remote "b"]\nurl=b\n'
+        "[DEFAULT]\nother=1\n"
+    ),
+    "case-and-colon": '[remote "flathub"]\nURL : https://dl.flathub.org/repo/\nurl2=x=y:z\n',
+    "continuation": '[remote "a"]\nurl=first\n  second\n\n  third\n\n\n# comment\nnext=1\n',
+    "continuation-trailing-space": '[remote "a"]\nurl=first\n  　\n\n',
+    "comments": '# top\n; also\n[remote "a"]\n  # indented comment\nurl=x\n  ; inline? no\n',
+    "inline-markers-kept": '[remote "a"]\nurl=x # not a comment ; either\n',
+    "crlf": '[remote "a"]\r\nurl=x\r\n',
+    "cr-only": '[remote "a"]\rurl=x\r',
+    "unicode-space": '　[remote "a"]　\nurl = x \n\x1curl2=y\x1f\n',
+    "quirky-names": (
+        '[remote "]\nurl=empty\n[remote "a"b"]\nurl=inner\n[remote x"]\nurl=no\n'
+        '[[remote "y"]]\nurl=brackets\n'
+    ),
+    "unclosed-header": '[remote "a"]\nurl=x\n[remote "z"\nurl=y\n',
+    "header-with-trailer": '[remote "a"] trailing ] more\nurl=x\n',
+    "indented-header-continues": '[remote "a"]\nurl=x\n  [remote "b"]\n',
+    "indented-option-after-header": '[remote "a"]\n    url=x\n  other=y\n',
+    "bom": '﻿[remote "a"]\nurl=x\n',
+    "non-ascii": '[remote "café"]\nurl=https://example.invalid/zoë\n',
+    "missing-header": "url=x\n",
+    "missing-header-later-line": "\n# c\n  url=x\n",
+    "duplicate-section": '[remote "a"]\n[remote "a"]\n',
+    "duplicate-option": '[remote "a"]\nurl=1\nURL=2\n',
+    "duplicate-default-option": "[DEFAULT]\nurl=1\n[DEFAULT]\nurl=2\n",
+    "parse-errors": '[remote "a"]\nnodelim\n=v\nurl=ok\n',
+    "parse-error-then-duplicate": "[a]\nbad\n[a]\n",
+    "empty-option-then-indented": "[a]\n=v\n  more\n",
+    "repr-of-bad-line": '[a]\n\tit\'s "odd" \\ \x7fé\n',
+    "line-twelve": "[a]\n" + "\n" * 10 + "bad\n",
+    "invalid-start": bytes.fromhex("5b615d0a75726c3dff0a"),
+    "invalid-continuation": bytes.fromhex("5b615d0a75726c3de228a10a"),
+    "invalid-continuation-pair": bytes.fromhex("5b615d0ae28228"),
+    "truncated-one": bytes.fromhex("5b615d0a75726c3de2"),
+    "truncated-two": bytes.fromhex("5b615d0a75726c3de282"),
+    "overlong": bytes.fromhex("5b615d0ac0af0a"),
+    "surrogate": bytes.fromhex("5b615d0aeda0800a"),
+    "limit": 64 * 1024,
+    "oversized": 64 * 1024 + 1,
+}
+
+
+def flatpak_remotes() -> list[dict]:
+    cases = []
+    for name, config in FLATPAK_CONFIGS.items():
+        if isinstance(config, int):
+            data, recorded = b"[a]\n" + b"#" * (config - 4), {"filler": config}
+        elif isinstance(config, bytes):
+            data, recorded = config, {"bytes": config.hex()}
+        else:
+            data, recorded = config.encode(), {"config": config}
+        with tempfile.TemporaryDirectory(prefix="hallow-golden-") as temporary:
+            home = Path(temporary).resolve()
+            path = home / ".local/share/flatpak/repo/config"
+            path.parent.mkdir(parents=True)
+            path.write_bytes(data)
+            with patch.dict(setup.os.environ, {"HOME": str(home)}, clear=True):
+                app = setup.Setup(SimpleNamespace(replace=[], trust=[]))
+            try:
+                result = {"remotes": app.flatpak_remotes()}
+            except SafetyError as error:
+                result = {"error": str(error).replace(str(path), "<config>")}
+        cases.append({"name": name, **recorded, **result})
+    return cases
+
+
 # Synthetic archive entries: one per identity rule deployment_spec() has.
 def artifact(label: str, **extra) -> dict:
     return {"url": f"https://example.invalid/{label}", "sha256": sha(label), **extra}
@@ -727,6 +811,7 @@ def fixtures() -> dict[str, bytes]:
         "catalog-errors.json": document(catalog_errors()),
         "cli-errors.json": document(cli_errors()),
         "commands.json": document(commands()),
+        "flatpak-remotes.json": document(flatpak_remotes()),
         "spec-digests.json": document(spec_digests()),
         "launchers.json": document(launchers()),
         "catalog-digest.txt": (setup.catalog_digest() + "\n").encode(),

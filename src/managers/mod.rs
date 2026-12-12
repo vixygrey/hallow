@@ -2,6 +2,7 @@
 //! whether an entry is already installed, reading each manager's state once
 //! and never changing anything; installs arrive with #128.
 
+pub mod flatpak;
 mod pacman;
 
 use crate::catalog::Entry;
@@ -19,6 +20,8 @@ pub struct Detector<'a> {
     vars: &'a Vars,
     runner: &'a mut dyn Runner,
     pacman: Option<BTreeSet<String>>,
+    /// The system flatpak installation; tests point it elsewhere.
+    system_flatpak: PathBuf,
 }
 
 impl<'a> Detector<'a> {
@@ -30,6 +33,7 @@ impl<'a> Detector<'a> {
             vars,
             runner,
             pacman: None,
+            system_flatpak: PathBuf::from(flatpak::SYSTEM_DATA),
         }
     }
 
@@ -57,6 +61,7 @@ impl<'a> Detector<'a> {
     pub fn is_installed(&mut self, entry: &Entry) -> Result<bool> {
         match entry.method() {
             "pacman" => self.pacman_has(entry),
+            "flatpak" => self.flatpak_has(entry),
             method => Err(Error::Safety(format!(
                 "{method} detection is not ported yet"
             ))),
