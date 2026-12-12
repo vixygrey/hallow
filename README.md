@@ -1,4 +1,4 @@
-<img src="assets/hallow-social.png" alt="Hallow: a candle in a warded circle, flanked by sakura in bloom. Nothing enters uninvited." width="960">
+<img src=".assets/hallow-masthead.png" alt="Hallow: consecrated ground. Candles on an altar under a crescent moon." width="100%">
 
 # 🕯️ Hallow
 
