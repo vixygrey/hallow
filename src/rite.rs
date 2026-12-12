@@ -1,7 +1,7 @@
 //! The rite's top-level flow: `main()` in `setup.py`, ported one command at a
-//! time. `--validate-catalog`, `--grimoire` (#115), `--completion` (#116), and
-//! the text scrying (#120) are complete; every other command is refused until
-//! its port lands.
+//! time. `--validate-catalog`, `--grimoire` (#115), `--completion` (#116), the
+//! scrying and its plans (#120, #121), and `--vigil` (#122) are complete; every
+//! other command is refused until its port lands.
 
 use crate::catalog::{self, Catalog};
 use crate::cli::{self, Args, Format, Intent};
@@ -13,6 +13,7 @@ use crate::managers::Detector;
 use crate::plan::Planner;
 use crate::plan::document::{self, Preflight};
 use crate::pyfmt::{self, Style};
+use crate::report;
 use crate::runner::Runner;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -94,14 +95,20 @@ pub fn run(
         grimoire(&catalog, &selected, json, out).map_err(error)?;
         return Ok(0);
     }
-    // Binding (Phase 4), --scry (#124), --vigil (#122), --divine (#123), and
-    // the fixed theme (#131) are not ported yet.
-    if args.apply || !args.diff.is_empty() || args.status || args.doctor || args.fixed_theme {
+    // Binding (Phase 4), --scry (#124), --divine (#123), and the fixed theme
+    // (#131) are not ported yet.
+    if args.apply || !args.diff.is_empty() || args.doctor || args.fixed_theme {
         return Err(not_ready());
     }
     let files = Files::new(&env.home, &intent.replace).map_err(error)?;
     let vars = env.command_vars(files.home());
-    let detector = Detector::new(&files, &vars, runner, env.architecture());
+    let mut detector = Detector::new(&files, &vars, runner, env.architecture());
+    if args.status {
+        let document = report::status_document(&mut detector, &intent, &selected).map_err(error)?;
+        let json = args.format == Some(Format::Json);
+        report::print_report(&document, json, color, out).map_err(error)?;
+        return Ok(0);
+    }
     let mut planner = Planner::new(detector, env, &intent, selected, args.quiet, false, color);
     if args.format == Some(Format::Json) {
         // The scrying is planned silently; the document is the output.
@@ -284,7 +291,6 @@ mod tests {
     #[test]
     fn unported_commands_are_refused_without_output() {
         for list in [
-            &["--vigil"][..],
             &["--divine"][..],
             &["--bind", "--theme-only"][..],
             &["--scry", ".zshrc"][..],

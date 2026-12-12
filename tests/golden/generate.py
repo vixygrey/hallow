@@ -452,6 +452,16 @@ def command_cases() -> list[list[str]]:
         ["--theme-only", "--replace", ".zshrc", "--replace", "./.config//bat/config"],
         ["--circle", "terminal", "--banish", "micro,zellij", "--quiet"],
     ]
+    # Vigils in the same empty machine: text and JSON, every method, the theme.
+    cases += [
+        ["--vigil"],
+        ["--status", "--format", "json"],
+        ["--vigil", "--circle", "terminal"],
+        ["--vigil", "--apps-only", "--only", "omp,granted,prettier,posting", "--invite", "omp"],
+        ["--vigil", "--apps-only", "--only", "bitwarden,d2,aws-cdk-cli", "--format", "json"],
+        ["--vigil", "--theme-only", "--format", "json"],
+        ["--vigil", "--quiet", "--banish", "micro"],
+    ]
     return cases
 
 
