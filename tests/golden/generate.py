@@ -334,6 +334,81 @@ def catalog_errors() -> list[dict]:
     return cases
 
 
+# Command-line combination rules: the message parser.error() prints for each
+# conflicting argument list, or None when the arguments are accepted. Runs
+# setup.py without a terminal, an empty PATH, and an empty home. Accepted cases
+# must stay read-only: never --apply.
+CLI_CASES = [
+    ["--interactive"],
+    ["-i", "--doctor"],
+    ["--scry", ".zshrc", "--bind"],
+    ["--diff", ".zshrc", "--format", "json"],
+    ["--diff", ".zshrc", "--replace", ".zshrc"],
+    ["--diff", ".zshrc", "--completion", "bash"],
+    ["--diff", ".zshrc", "--grimoire"],
+    ["--validate-catalog", "--format", "text"],
+    ["--validate-catalog", "--summon", "micro"],
+    ["--validate-catalog", "--apply"],
+    ["--validate-catalog", "--quiet"],
+    ["--apply-plan", "plan.json", "--format", "json"],
+    ["--bind-plan", "plan.json", "--only", "micro"],
+    ["--bind-plan", "plan.json", "--apply"],
+    ["--vigil", "--bind"],
+    ["--status", "--replace", ".zshrc"],
+    ["--status", "--inscribe", "plan.json"],
+    ["--divine", "--summon", "micro"],
+    ["--doctor", "--apps-only"],
+    ["--doctor", "--status"],
+    ["--plan-out", "plan.json"],
+    ["--inscribe", "plan.json", "--format", "text"],
+    ["--only", ""],
+    ["--summon", " , "],
+    ["--profile", ","],
+    ["--desktop", "--apps-only"],
+    ["--fixed-theme", "--apps-only"],
+    ["--theme-only", "--only", "micro"],
+    ["--theme-only", "--invite", "omp"],
+    ["--theme-only", "--circle", "terminal"],
+    ["--theme-only", "--banish", "micro"],
+    ["--list"],
+    ["--grimoire", "--format", "json"],
+    ["--doctor", "--format", "json"],
+    ["--validate-catalog"],
+    ["--status", "--format", "json", "--apps-only", "--only", "omp", "--trust", "omp"],
+    ["--apps-only", "--only", "omp", "--trust", "omp", "--quiet"],
+    ["--quiet", "--quiet", "--list"],
+    ["--format", "text", "--format", "json", "--grimoire"],
+    ["--only", "micro,zellij", "--only", "glow", "--skip", "zellij", "--format", "json"],
+]
+
+
+def cli_errors() -> list[dict]:
+    cases = []
+    for arguments in CLI_CASES:
+        with tempfile.TemporaryDirectory(prefix="hallow-golden-") as temporary:
+            home = Path(temporary) / "home"
+            empty = Path(temporary) / "bin"
+            home.mkdir()
+            empty.mkdir()
+            result = subprocess.run(
+                [sys.executable, "-B", str(ROOT / "setup.py"), *arguments],
+                env={"HOME": str(home), "PATH": str(empty)},
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                check=False,
+                cwd=temporary,
+            )
+        prefix = "setup.py: error: "
+        errors = [
+            line[len(prefix) :] for line in result.stderr.splitlines() if line.startswith(prefix)
+        ]
+        if errors and result.returncode != 2:
+            raise SystemExit(f"{arguments}: parser error with exit code {result.returncode}")
+        cases.append({"arguments": arguments, "error": errors[-1] if errors else None})
+    return cases
+
+
 # Synthetic archive entries: one per identity rule deployment_spec() has.
 def artifact(label: str, **extra) -> dict:
     return {"url": f"https://example.invalid/{label}", "sha256": sha(label), **extra}
@@ -583,6 +658,7 @@ def fixtures() -> dict[str, bytes]:
         "close-matches.json": document(close_matches()),
         "suggestions.json": document(suggestions()),
         "catalog-errors.json": document(catalog_errors()),
+        "cli-errors.json": document(cli_errors()),
         "spec-digests.json": document(spec_digests()),
         "launchers.json": document(launchers()),
         "catalog-digest.txt": (setup.catalog_digest() + "\n").encode(),

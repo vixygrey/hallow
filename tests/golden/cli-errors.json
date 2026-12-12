@@ -1,0 +1,325 @@
+[
+  {
+    "arguments": [
+      "--interactive"
+    ],
+    "error": "--interactive requires a terminal"
+  },
+  {
+    "arguments": [
+      "-i",
+      "--doctor"
+    ],
+    "error": "--interactive requires a terminal"
+  },
+  {
+    "arguments": [
+      "--scry",
+      ".zshrc",
+      "--bind"
+    ],
+    "error": "--diff cannot be combined with apply, JSON, plan output, reports, listing, desktop, completion, or replacement"
+  },
+  {
+    "arguments": [
+      "--diff",
+      ".zshrc",
+      "--format",
+      "json"
+    ],
+    "error": "--diff cannot be combined with apply, JSON, plan output, reports, listing, desktop, completion, or replacement"
+  },
+  {
+    "arguments": [
+      "--diff",
+      ".zshrc",
+      "--replace",
+      ".zshrc"
+    ],
+    "error": "--diff cannot be combined with apply, JSON, plan output, reports, listing, desktop, completion, or replacement"
+  },
+  {
+    "arguments": [
+      "--diff",
+      ".zshrc",
+      "--completion",
+      "bash"
+    ],
+    "error": "--diff cannot be combined with apply, JSON, plan output, reports, listing, desktop, completion, or replacement"
+  },
+  {
+    "arguments": [
+      "--diff",
+      ".zshrc",
+      "--grimoire"
+    ],
+    "error": "--diff cannot be combined with apply, JSON, plan output, reports, listing, desktop, completion, or replacement"
+  },
+  {
+    "arguments": [
+      "--validate-catalog",
+      "--format",
+      "text"
+    ],
+    "error": "--validate-catalog cannot be combined with other options"
+  },
+  {
+    "arguments": [
+      "--validate-catalog",
+      "--summon",
+      "micro"
+    ],
+    "error": "--validate-catalog cannot be combined with other options"
+  },
+  {
+    "arguments": [
+      "--validate-catalog",
+      "--apply"
+    ],
+    "error": "--validate-catalog cannot be combined with other options"
+  },
+  {
+    "arguments": [
+      "--validate-catalog",
+      "--quiet"
+    ],
+    "error": null
+  },
+  {
+    "arguments": [
+      "--apply-plan",
+      "plan.json",
+      "--format",
+      "json"
+    ],
+    "error": "--apply-plan cannot be combined with other plan options"
+  },
+  {
+    "arguments": [
+      "--bind-plan",
+      "plan.json",
+      "--only",
+      "micro"
+    ],
+    "error": "--apply-plan cannot be combined with other plan options"
+  },
+  {
+    "arguments": [
+      "--bind-plan",
+      "plan.json",
+      "--apply"
+    ],
+    "error": "--apply-plan cannot be combined with other plan options"
+  },
+  {
+    "arguments": [
+      "--vigil",
+      "--bind"
+    ],
+    "error": "--status cannot be combined with apply, planning, replacement, or desktop options"
+  },
+  {
+    "arguments": [
+      "--status",
+      "--replace",
+      ".zshrc"
+    ],
+    "error": "--status cannot be combined with apply, planning, replacement, or desktop options"
+  },
+  {
+    "arguments": [
+      "--status",
+      "--inscribe",
+      "plan.json"
+    ],
+    "error": "--status cannot be combined with apply, planning, replacement, or desktop options"
+  },
+  {
+    "arguments": [
+      "--divine",
+      "--summon",
+      "micro"
+    ],
+    "error": "--doctor cannot be combined with selection, apply, or planning options"
+  },
+  {
+    "arguments": [
+      "--doctor",
+      "--apps-only"
+    ],
+    "error": "--doctor cannot be combined with selection, apply, or planning options"
+  },
+  {
+    "arguments": [
+      "--doctor",
+      "--status"
+    ],
+    "error": "--status cannot be combined with apply, planning, replacement, or desktop options"
+  },
+  {
+    "arguments": [
+      "--plan-out",
+      "plan.json"
+    ],
+    "error": "--plan-out requires --format json"
+  },
+  {
+    "arguments": [
+      "--inscribe",
+      "plan.json",
+      "--format",
+      "text"
+    ],
+    "error": "--plan-out requires --format json"
+  },
+  {
+    "arguments": [
+      "--only",
+      ""
+    ],
+    "error": "--only requires at least one application"
+  },
+  {
+    "arguments": [
+      "--summon",
+      " , "
+    ],
+    "error": "--only requires at least one application"
+  },
+  {
+    "arguments": [
+      "--profile",
+      ","
+    ],
+    "error": "--profile requires at least one profile"
+  },
+  {
+    "arguments": [
+      "--desktop",
+      "--apps-only"
+    ],
+    "error": "--desktop and --fixed-theme cannot be used with --apps-only"
+  },
+  {
+    "arguments": [
+      "--fixed-theme",
+      "--apps-only"
+    ],
+    "error": "--desktop and --fixed-theme cannot be used with --apps-only"
+  },
+  {
+    "arguments": [
+      "--theme-only",
+      "--only",
+      "micro"
+    ],
+    "error": "Application selection flags cannot be used with --theme-only"
+  },
+  {
+    "arguments": [
+      "--theme-only",
+      "--invite",
+      "omp"
+    ],
+    "error": "Application selection flags cannot be used with --theme-only"
+  },
+  {
+    "arguments": [
+      "--theme-only",
+      "--circle",
+      "terminal"
+    ],
+    "error": "Application selection flags cannot be used with --theme-only"
+  },
+  {
+    "arguments": [
+      "--theme-only",
+      "--banish",
+      "micro"
+    ],
+    "error": "Application selection flags cannot be used with --theme-only"
+  },
+  {
+    "arguments": [
+      "--list"
+    ],
+    "error": null
+  },
+  {
+    "arguments": [
+      "--grimoire",
+      "--format",
+      "json"
+    ],
+    "error": null
+  },
+  {
+    "arguments": [
+      "--doctor",
+      "--format",
+      "json"
+    ],
+    "error": null
+  },
+  {
+    "arguments": [
+      "--validate-catalog"
+    ],
+    "error": null
+  },
+  {
+    "arguments": [
+      "--status",
+      "--format",
+      "json",
+      "--apps-only",
+      "--only",
+      "omp",
+      "--trust",
+      "omp"
+    ],
+    "error": null
+  },
+  {
+    "arguments": [
+      "--apps-only",
+      "--only",
+      "omp",
+      "--trust",
+      "omp",
+      "--quiet"
+    ],
+    "error": null
+  },
+  {
+    "arguments": [
+      "--quiet",
+      "--quiet",
+      "--list"
+    ],
+    "error": null
+  },
+  {
+    "arguments": [
+      "--format",
+      "text",
+      "--format",
+      "json",
+      "--grimoire"
+    ],
+    "error": null
+  },
+  {
+    "arguments": [
+      "--only",
+      "micro,zellij",
+      "--only",
+      "glow",
+      "--skip",
+      "zellij",
+      "--format",
+      "json"
+    ],
+    "error": null
+  }
+]
