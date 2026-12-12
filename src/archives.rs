@@ -1,5 +1,7 @@
-//! Archive installs: how Hallow recognizes one (#119), downloading an
-//! artifact ([`download`]), and reading its payload ([`payload`], #129).
+//! Archive installs: how Hallow recognizes one (#119), and how it installs
+//! one (#129): download the artifact ([`download`]), read its payload
+//! ([`payload`]), deploy it with renamed copies and launchers, then write the
+//! receipt.
 //!
 //! An archive install is recognized by its receipt in
 //! `~/.local/state/hallow/receipts/<id>.json`: the artifact's SHA-256, a digest
@@ -8,9 +10,12 @@
 //! malformed fails closed.
 
 use crate::catalog::Entry;
-use crate::files::{self, Error, Files, Result, digest};
+use crate::fetch::Fetcher;
+use crate::files::{self, Error, Files, Result, Status, digest};
 use crate::pyfmt::{self, Style};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
@@ -324,5 +329,206 @@ pub fn launchers(entry: &Entry, home: &Path, architecture: &str) -> Result<Vec<(
         .collect()
 }
 
+/// `_receipt_bytes`: `json.dumps(receipt, sort_keys=True)` and a newline.
+pub fn receipt_bytes(receipt: &Value) -> Vec<u8> {
+    let mut text = pyfmt::to_json(receipt, Style::Default).expect("receipts contain no floats");
+    text.push('\n');
+    text.into_bytes()
+}
+
+/// `_save_receipt`: write the receipt, refusing if the one read before the
+/// deployment (`original`, or none) changed meanwhile. Rewriting an existing
+/// receipt is approved for this write, and backed up like any replacement.
+fn save_receipt(
+    entry: &Entry,
+    files: &Files,
+    receipt: &Value,
+    original: Option<&[u8]>,
+) -> Result<()> {
+    let relative = receipt_path(entry);
+    let path = files.target(&relative)?;
+    let changed = || safety(format!("Receipt changed during deployment: {relative}"));
+    let status = match original {
+        None => {
+            if path.exists() {
+                return changed();
+            }
+            files.put(&relative, &receipt_bytes(receipt), 0o600)?
+        }
+        Some(original) => {
+            if Files::read(&path)? != original {
+                return changed();
+            }
+            files.put_approved(&relative, &receipt_bytes(receipt), 0o600)?
+        }
+    };
+    if matches!(status, Status::Preserve | Status::Protected) {
+        return safety(format!("Protected receipt: {relative}"));
+    }
+    Ok(())
+}
+
+/// The receipt file's bytes, if the entry has a receipt.
+fn original_receipt(
+    entry: &Entry,
+    files: &Files,
+    receipt: &Option<Receipt>,
+) -> Result<Option<Vec<u8>>> {
+    match receipt {
+        Some(_) => Ok(Some(Files::read(&files.target(&receipt_path(entry))?)?)),
+        None => Ok(None),
+    }
+}
+
+/// `migrate_receipt`: rewrite an intact version 0 receipt as version 1,
+/// without touching what it deployed. Anything else is refused.
+pub fn migrate_receipt(entry: &Entry, files: &Files, architecture: &str) -> Result<()> {
+    let receipt = read_receipt(entry, files)?;
+    let relative = receipt_path(entry);
+    let original = original_receipt(entry, files, &receipt)?;
+    if let (Some(original), Some(receipt)) = (&original, &receipt) {
+        let data = original.strip_prefix(b"\xef\xbb\xbf").unwrap_or(original);
+        let parsed: Option<Value> = serde_json::from_slice(data).ok();
+        if parsed.as_ref() != Some(&Value::Object(receipt.raw().clone())) {
+            return safety(format!("Receipt changed during migration: {relative}"));
+        }
+    }
+    let Some(receipt) = receipt else {
+        return safety(format!("Incompatible receipt: {relative}"));
+    };
+    if !identity_matches(entry, &receipt, architecture)? || !deployed_files_match(&receipt, files)?
+    {
+        return safety(format!("Incompatible receipt: {relative}"));
+    }
+    if receipt.version() == SPEC_VERSION {
+        return Ok(());
+    }
+    let mut updated = receipt.raw().clone();
+    updated.insert("spec_version".into(), json!(SPEC_VERSION));
+    updated.insert("spec".into(), json!(deployment_spec(entry, architecture)?));
+    save_receipt(entry, files, &Value::Object(updated), original.as_deref())
+}
+
+/// The payload as it is deployed: every path once, within the expanded cap,
+/// recording what was written and what was left alone.
+struct Deployment<'f> {
+    files: &'f Files,
+    base: String,
+    members: BTreeSet<String>,
+    expanded: u64,
+    outputs: BTreeMap<String, Value>,
+    preserved: Vec<String>,
+}
+
+impl Deployment<'_> {
+    fn deploy(&mut self, name: String, data: &[u8], mode: u32) -> Result<()> {
+        self.expanded += data.len() as u64;
+        if self.expanded > payload::MAX_EXPANDED {
+            return safety("Payload exceeds expanded size limit".to_string());
+        }
+        if !self.members.insert(name.clone()) {
+            return safety(format!("Duplicate payload path: {name}"));
+        }
+        let target = format!("{}/{name}", self.base);
+        self.record(target, data, mode)
+    }
+
+    /// Write one home file; a conflict is left alone and reported.
+    fn record(&mut self, target: String, data: &[u8], mode: u32) -> Result<()> {
+        match self.files.put(&target, data, mode)? {
+            Status::Preserve | Status::Protected => self.preserved.push(target),
+            _ => {
+                self.outputs
+                    .insert(target, json!({"sha256": digest(data), "mode": mode}));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// `install`: download and deploy an archive entry, its renamed copies, and
+/// its launchers, then write its receipt. Returns the home files left alone
+/// as conflicts; when there are any, no receipt is written, so the entry
+/// still reads as not installed. Progress goes to `err`.
+pub fn install(
+    entry: &Entry,
+    files: &Files,
+    fetcher: &mut dyn Fetcher,
+    architecture: &str,
+    err: &mut dyn Write,
+) -> Result<Vec<String>> {
+    let existing = read_receipt(entry, files)?;
+    let original = original_receipt(entry, files, &existing)?;
+    let artifact = artifact_for(entry, architecture)?;
+    let wrappers = launchers(entry, files.home(), architecture)?;
+    for (name, data) in &wrappers {
+        if matches!(
+            files.status(name, data, 0o600)?,
+            Status::Preserve | Status::Protected
+        ) {
+            return safety(format!(
+                "Command path conflict: {name}; explicitly --replace it or preserve the existing tool"
+            ));
+        }
+    }
+    let temporary = tempfile::Builder::new()
+        .prefix("hallow-download-")
+        .tempdir()?;
+    let path = temporary.path().join("artifact");
+    download::download(fetcher, artifact, &path, entry.id(), err)?;
+    let mut deployment = Deployment {
+        files,
+        base: format!(
+            ".local/share/hallow/apps/{}/{}",
+            entry.id(),
+            entry.version()
+        ),
+        members: BTreeSet::new(),
+        expanded: 0,
+        outputs: BTreeMap::new(),
+        preserved: Vec::new(),
+    };
+    let copies = copies_for(entry);
+    let wanted: BTreeSet<&str> = copies.iter().map(|(_, source)| source.as_str()).collect();
+    let mut sources: HashMap<String, (Vec<u8>, u32)> = HashMap::new();
+    payload::payload(&path, artifact, entry.id(), &mut |name, data, mode| {
+        if wanted.contains(name.as_str()) {
+            sources.insert(name.clone(), (data.clone(), mode));
+        }
+        deployment.deploy(name, &data, mode)
+    })?;
+    for (name, source) in &copies {
+        let Some((data, mode)) = sources.get(source) else {
+            return safety(format!(
+                "Archive does not contain the source of copy {name}: {source}"
+            ));
+        };
+        deployment.deploy(normalized(name)?, data, *mode)?;
+    }
+    for (_, member) in commands_for(entry, architecture)? {
+        if !deployment.members.contains(&member) {
+            return safety(format!(
+                "Archive does not contain declared command: {member}"
+            ));
+        }
+    }
+    for (name, data) in wrappers {
+        deployment.record(name, &data, 0o755)?;
+    }
+    drop(temporary);
+    if deployment.preserved.is_empty() {
+        let receipt = json!({
+            "sha256": artifact.get("sha256").cloned().unwrap_or(Value::Null),
+            "spec_version": SPEC_VERSION,
+            "spec": deployment_spec(entry, architecture)?,
+            "files": deployment.outputs,
+        });
+        save_receipt(entry, files, &receipt, original.as_deref())?;
+    }
+    Ok(deployment.preserved)
+}
+
+#[cfg(test)]
+mod install_tests;
 #[cfg(test)]
 mod tests;

@@ -6,6 +6,7 @@ use hallow::bind::{Binding, LOCK};
 use hallow::catalog::{Catalog, Entry};
 use hallow::cli::Intent;
 use hallow::env::{Env, Vars};
+use hallow::fetch::FixtureFetcher;
 use hallow::files::Files;
 use hallow::managers::Detector;
 use hallow::plan::Planner;
@@ -176,7 +177,12 @@ impl Machine {
             color: false,
         };
         binding
-            .bind(&mut ProcessRunner, &mut std::io::sink())
+            .bind(
+                &mut ProcessRunner,
+                &mut FixtureFetcher::new(),
+                &mut std::io::sink(),
+                &mut std::io::sink(),
+            )
             .map_err(|error| error.to_string())
     }
 

@@ -11,6 +11,7 @@ use crate::completion;
 use crate::console::Console;
 use crate::diff;
 use crate::env::Env;
+use crate::fetch::Fetcher;
 use crate::files::{self, Files};
 use crate::managers::Detector;
 use crate::plan::Planner;
@@ -47,17 +48,19 @@ fn not_ready() -> Failure {
 }
 
 /// Run the rite for parsed arguments on the machine `env`, running commands
-/// through `runner` and writing reports to the console. Returns the exit code
+/// through `runner`, downloading through `fetcher`, and writing reports to
+/// the console. Returns the exit code
 /// on success.
 pub fn run(
     args: &Args,
     env: &Env,
     runner: &mut dyn Runner,
+    fetcher: &mut dyn Fetcher,
     console: &mut dyn Console,
 ) -> Result<u8, Failure> {
     let terminal = console.is_terminal();
     let color = console.stdout_is_terminal() && env.var("NO_COLOR").is_none_or(str::is_empty);
-    let out = console.out();
+    let (out, err) = console.streams();
     args.check(terminal).map_err(Failure::Usage)?;
     if args.validate_catalog {
         let catalog = Catalog::load().map_err(error)?;
@@ -169,10 +172,12 @@ pub fn run(
             quiet: args.quiet,
             color,
         };
-        preserved = binding.bind(runner, out).map_err(|stop| match stop {
-            files::Error::Interrupted => Failure::Interrupted,
-            stop => error(stop),
-        })?;
+        preserved = binding
+            .bind(runner, fetcher, out, err)
+            .map_err(|stop| match stop {
+                files::Error::Interrupted => Failure::Interrupted,
+                stop => error(stop),
+            })?;
     }
     Ok(if preserved.is_empty() { 0 } else { 3 })
 }
@@ -282,6 +287,7 @@ mod tests {
     use super::*;
     use crate::console::MemoryConsole;
     use crate::env::Vars;
+    use crate::fetch::FixtureFetcher;
     use crate::runner::RecordingRunner;
     use std::ffi::OsString;
 
@@ -314,7 +320,13 @@ mod tests {
         let home = tempfile::tempdir().unwrap();
         let args = cli::parse(std::iter::once("hallow").chain(list.iter().copied())).unwrap();
         let mut runner = RecordingRunner::new();
-        let result = run(&args, &machine(home.path(), vars), &mut runner, console);
+        let result = run(
+            &args,
+            &machine(home.path(), vars),
+            &mut runner,
+            &mut FixtureFetcher::new(),
+            console,
+        );
         assert!(runner.calls.is_empty(), "nothing on PATH runs");
         assert_eq!(
             std::fs::read_dir(home.path()).unwrap().count(),
@@ -349,10 +361,22 @@ mod tests {
         ryoku.euid = 0;
         let args = cli::parse(["hallow", "--bind", "--theme-only"]).unwrap();
         let mut console = MemoryConsole::new();
-        let result = run(&args, &ryoku, &mut RecordingRunner::new(), &mut console);
+        let result = run(
+            &args,
+            &ryoku,
+            &mut RecordingRunner::new(),
+            &mut FixtureFetcher::new(),
+            &mut console,
+        );
         assert_eq!(result, Err(error(BIND_HOST)), "not as root");
         ryoku.euid = 1000;
-        let result = run(&args, &ryoku, &mut RecordingRunner::new(), &mut console);
+        let result = run(
+            &args,
+            &ryoku,
+            &mut RecordingRunner::new(),
+            &mut FixtureFetcher::new(),
+            &mut console,
+        );
         assert_eq!(
             result,
             Err(error(

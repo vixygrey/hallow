@@ -10,6 +10,9 @@ pub trait Console {
     fn stdin_is_terminal(&self) -> bool;
     fn stdout_is_terminal(&self) -> bool;
 
+    /// stdout and stderr together, for work that writes to both.
+    fn streams(&mut self) -> (&mut dyn Write, &mut dyn Write);
+
     /// Both stdin and stdout are terminals: the guided rite is possible.
     fn is_terminal(&self) -> bool {
         self.stdin_is_terminal() && self.stdout_is_terminal()
@@ -48,6 +51,10 @@ impl Console for ProcessConsole {
 
     fn err(&mut self) -> &mut dyn Write {
         &mut self.err
+    }
+
+    fn streams(&mut self) -> (&mut dyn Write, &mut dyn Write) {
+        (&mut self.out, &mut self.err)
     }
 
     fn stdin_is_terminal(&self) -> bool {
@@ -100,6 +107,10 @@ impl Console for MemoryConsole {
 
     fn err(&mut self) -> &mut dyn Write {
         &mut self.err
+    }
+
+    fn streams(&mut self) -> (&mut dyn Write, &mut dyn Write) {
+        (&mut self.out, &mut self.err)
     }
 
     fn stdin_is_terminal(&self) -> bool {
