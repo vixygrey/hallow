@@ -1,0 +1,143 @@
+{
+  "actions": [
+    {
+      "id": "dracula-sakura-wallpaper",
+      "kind": "app",
+      "method": "archive",
+      "package": "dracula-sakura-wallpaper",
+      "source": "https://wallhaven.cc/w/8og89j",
+      "version": "1"
+    },
+    {
+      "digest": "d58eb4673456e2322c9de7fef2958b314b3ecb05d6d74f200d5c3e894dbfe0b3",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/bat/config"
+    },
+    {
+      "digest": "59ad0c2feda9d416ebe831ec410fc908f52ba33b17600e8d388ab6195f160b06",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/bat/themes/Dracula-Sakura.tmTheme"
+    },
+    {
+      "digest": "b557a0076d2599670c5927ea93fc56a9a17240e522c255429ef676ad71f4e8c6",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/btop/btop.conf"
+    },
+    {
+      "digest": "fa526c6f5d8e846e0e2a6f1524abc9cd4b38f6cd8a9f6c61df42069a680690a1",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/btop/themes/dracula-sakura.theme"
+    },
+    {
+      "digest": "7b9cf2a410dc6d8831b39fdb382fec6ca11a59d6a648e307d2f2806b70e378ba",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/hallow/fastfetch/config.jsonc"
+    },
+    {
+      "digest": "ddf05de60397fee0e478bc509b8a14da923d4a2025df9cbcbde739c9081051bf",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/hallow/setup.zsh"
+    },
+    {
+      "digest": "9c0168768b45a4e3a71a4088627293c15cba650592903cdf13598a9cc63042a2",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/ryoku/user_edits/kitty/kitty.conf"
+    },
+    {
+      "digest": "e79f2b533fb72e5e592f4b8f4edb72d4a0adf7190da0e4c421883e9b5e29276c",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/lazydocker/config.yml"
+    },
+    {
+      "digest": "213dd43c4e659a82b5abbcf0122729a98ac052537d8b9db28644c36aa39a6142",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/lazygit/config.yml"
+    },
+    {
+      "digest": "d0052945c66d7bccdf24f1146accc981e4da10796f564b189bb2a335044e90ac",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/micro/colorschemes/dracula-sakura.micro"
+    },
+    {
+      "digest": "cebadab144c7080e07e94f6ed911d8d9111cbd2d702a3e39a8477217376a1c36",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/micro/settings.json"
+    },
+    {
+      "digest": "42376ffee6b3f23fcc2421e4854efd48795b5a14bbadff173db162cdfebe0bdd",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/hallow/starship.toml"
+    },
+    {
+      "digest": "71a4e11977e83a2d6ee693d1b6bce1bc0c484e1ee6d85e11eb885db56f7c627e",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/trippy/trippy.toml"
+    },
+    {
+      "digest": "6206c7e82aee5bf3ea5b59735edd4b2141b544a6b2bee5f41b6ae6204965215d",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/ryoku/user_edits/yazi/theme.toml"
+    },
+    {
+      "digest": "8551dff7d0ccbae1acc96eada39e16ef8c8f920ca478593b278b992e60de99d8",
+      "kind": "file",
+      "mode": 384,
+      "path": ".config/ryoku/user_edits/yazi/yazi.toml"
+    },
+    {
+      "digest": "31a842fa75be4eacee6959da4df34dffe0447a184fb8065360b1819fafed36a7",
+      "kind": "file",
+      "mode": 384,
+      "path": ".omp/agent/themes/dracula-sakura.json"
+    },
+    {
+      "digest": "fe89f4a09de9c9db72abf5319dfca7a0e886983d454f70898225a773c64cc1cc",
+      "kind": "file",
+      "mode": 384,
+      "path": ".zshrc"
+    }
+  ],
+  "blockers": [
+    "--desktop requires ryogami (the Ryoku wallpaper daemon) to be available"
+  ],
+  "catalog_digest": "18629fb156e50339928a5665a69350330d308e13791cb9bae7bc8755ed3b90fd",
+  "intent": {
+    "apps_only": false,
+    "desktop": true,
+    "fixed_theme": false,
+    "only": [
+      "dracula-sakura-wallpaper"
+    ],
+    "profiles": [],
+    "replace": [],
+    "skip": [],
+    "theme_only": false,
+    "trust": [
+      "dracula-sakura-wallpaper"
+    ]
+  },
+  "preflight": {
+    "architecture": "x86_64",
+    "is_ryoku_cachyos": false,
+    "platform": "linux"
+  },
+  "preserved_conflicts": [],
+  "schema_version": 4,
+  "selected_ids": [
+    "dracula-sakura-wallpaper"
+  ]
+}

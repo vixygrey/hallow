@@ -7,6 +7,55 @@
       "--trust",
       "omp"
     ],
+    "exit_code": 0,
+    "home": "empty temporary directory",
+    "path": "empty directory (no package managers)",
+    "preflight": {
+      "architecture": "x86_64",
+      "is_ryoku_cachyos": false,
+      "platform": "linux"
+    }
+  },
+  "delta-blocked": {
+    "arguments": [
+      "--apps-only",
+      "--only",
+      "delta"
+    ],
+    "exit_code": 2,
+    "home": "empty temporary directory",
+    "path": "empty directory (no package managers)",
+    "preflight": {
+      "architecture": "x86_64",
+      "is_ryoku_cachyos": false,
+      "platform": "linux"
+    }
+  },
+  "desktop": {
+    "arguments": [
+      "--desktop",
+      "--only",
+      "dracula-sakura-wallpaper",
+      "--trust",
+      "dracula-sakura-wallpaper"
+    ],
+    "exit_code": 2,
+    "home": "empty temporary directory",
+    "path": "empty directory (no package managers)",
+    "preflight": {
+      "architecture": "x86_64",
+      "is_ryoku_cachyos": false,
+      "platform": "linux"
+    }
+  },
+  "terminal-circle": {
+    "arguments": [
+      "--circle",
+      "terminal",
+      "--banish",
+      "zellij"
+    ],
+    "exit_code": 2,
     "home": "empty temporary directory",
     "path": "empty directory (no package managers)",
     "preflight": {
@@ -19,6 +68,24 @@
     "arguments": [
       "--theme-only"
     ],
+    "exit_code": 0,
+    "home": "empty temporary directory",
+    "path": "empty directory (no package managers)",
+    "preflight": {
+      "architecture": "x86_64",
+      "is_ryoku_cachyos": false,
+      "platform": "linux"
+    }
+  },
+  "theme-replace": {
+    "arguments": [
+      "--theme-only",
+      "--replace",
+      "./.zshrc",
+      "--replace",
+      ".config//bat/config"
+    ],
+    "exit_code": 0,
     "home": "empty temporary directory",
     "path": "empty directory (no package managers)",
     "preflight": {

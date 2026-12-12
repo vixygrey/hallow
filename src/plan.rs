@@ -2,7 +2,9 @@
 //! a binding would take, the blockers that stop it, and the home files left
 //! alone, printing the text scrying as it goes. Planning never writes.
 //!
-//! Plan documents, `--inscribe`, and plan loading follow with #121.
+//! Plan documents, `--inscribe`, and plan loading are in [`document`].
+
+pub mod document;
 
 use crate::archives;
 use crate::catalog::Entry;

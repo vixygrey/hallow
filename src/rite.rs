@@ -11,6 +11,7 @@ use crate::env::Env;
 use crate::files::Files;
 use crate::managers::Detector;
 use crate::plan::Planner;
+use crate::plan::document::{self, Preflight};
 use crate::pyfmt::{self, Style};
 use crate::runner::Runner;
 use serde_json::{Value, json};
@@ -59,7 +60,9 @@ pub fn run(
         .map_err(error)?;
         return Ok(0);
     }
-    if args.apply_plan.is_some() {
+    if let Some(path) = &args.apply_plan {
+        // The plan is checked now; binding it arrives with #133.
+        document::load(path, &env.cwd).map_err(error)?;
         return Err(not_ready());
     }
     args.check_selection().map_err(Failure::Usage)?;
@@ -91,22 +94,31 @@ pub fn run(
         grimoire(&catalog, &selected, json, out).map_err(error)?;
         return Ok(0);
     }
-    // Binding (Phase 4), JSON plans (#121), --scry (#124), --vigil (#122),
-    // --divine (#123), and the fixed theme (#131) are not ported yet.
-    if args.apply
-        || args.format == Some(Format::Json)
-        || !args.diff.is_empty()
-        || args.status
-        || args.doctor
-        || args.fixed_theme
-    {
+    // Binding (Phase 4), --scry (#124), --vigil (#122), --divine (#123), and
+    // the fixed theme (#131) are not ported yet.
+    if args.apply || !args.diff.is_empty() || args.status || args.doctor || args.fixed_theme {
         return Err(not_ready());
     }
     let files = Files::new(&env.home, &intent.replace).map_err(error)?;
     let vars = env.command_vars(files.home());
     let detector = Detector::new(&files, &vars, runner, env.architecture());
     let mut planner = Planner::new(detector, env, &intent, selected, args.quiet, false, color);
-    planner.plan(out).map_err(error)?;
+    if args.format == Some(Format::Json) {
+        // The scrying is planned silently; the document is the output.
+        planner.plan(&mut std::io::sink()).map_err(error)?;
+        let preflight = Preflight {
+            architecture: env.architecture().to_string(),
+            is_ryoku_cachyos: env.ryoku_cachyos().map_err(error)?,
+            platform: env.platform.clone(),
+        };
+        let data = document::bytes(&planner.document(&catalog::digest(), &preflight));
+        if let Some(path) = &args.plan_out {
+            document::write(path, &env.cwd, &data).map_err(error)?;
+        }
+        out.write_all(&data).map_err(error)?;
+    } else {
+        planner.plan(out).map_err(error)?;
+    }
     Ok(if !planner.blocks.is_empty() {
         2
     } else if !planner.preserved.is_empty() {
@@ -274,9 +286,7 @@ mod tests {
         for list in [
             &["--vigil"][..],
             &["--divine"][..],
-            &["--bind-plan", "plan.json"][..],
             &["--bind", "--theme-only"][..],
-            &["--theme-only", "--format", "json"][..],
             &["--scry", ".zshrc"][..],
             &["--fixed-theme"][..],
         ] {
