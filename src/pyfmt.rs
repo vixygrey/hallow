@@ -263,6 +263,34 @@ fn python_printable(character: char) -> bool {
     )
 }
 
+/// Python's `repr()` (and `str()`) of a JSON value: `None`, `True`, and
+/// `False`, quoted strings, and `[...]` and `{...}` with `", "` and `": "`,
+/// keys in their stored order. A float is refused, as in [`to_json`].
+pub fn repr_value(value: &Value) -> Result<String, UnsupportedFloat> {
+    Ok(match value {
+        Value::Null => "None".to_string(),
+        Value::Bool(true) => "True".to_string(),
+        Value::Bool(false) => "False".to_string(),
+        Value::Number(number) => match (number.as_i64(), number.as_u64()) {
+            (Some(integer), _) => integer.to_string(),
+            (_, Some(integer)) => integer.to_string(),
+            _ => return Err(UnsupportedFloat(number.to_string())),
+        },
+        Value::String(text) => repr(text),
+        Value::Array(items) => {
+            let items: Result<Vec<String>, _> = items.iter().map(repr_value).collect();
+            format!("[{}]", items?.join(", "))
+        }
+        Value::Object(map) => {
+            let fields: Result<Vec<String>, UnsupportedFloat> = map
+                .iter()
+                .map(|(key, value)| Ok(format!("{}: {}", repr(key), repr_value(value)?)))
+                .collect();
+            format!("{{{}}}", fields?.join(", "))
+        }
+    })
+}
+
 /// Python's `str.isspace()`: Unicode whitespace plus the ASCII information
 /// separators U+001C to U+001F, which Rust doesn't count.
 pub fn isspace(character: char) -> bool {
@@ -442,5 +470,18 @@ mod tests {
     fn floats_are_refused() {
         let error = to_json(&json!({ "ratio": 0.5 }), Style::Default).unwrap_err();
         assert_eq!(error.to_string(), "Cannot write the non-integer number 0.5");
+    }
+
+    #[test]
+    fn values_repr_like_python_dicts() {
+        let value: Value = serde_json::from_str(
+            r#"{"id": "app", "third_party": true, "none": null, "n": [0, -1, 9223372036854775808], "nested": {"s": "it's \"q\" é 🕯️", "e": {}}, "empty": []}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            repr_value(&value).unwrap(),
+            "{'id': 'app', 'third_party': True, 'none': None, 'n': [0, -1, 9223372036854775808], 'nested': {'s': 'it\\'s \"q\" é 🕯\u{fe0f}', 'e': {}}, 'empty': []}"
+        );
+        assert!(repr_value(&serde_json::json!([1.5])).is_err());
     }
 }
