@@ -1,5 +1,6 @@
 use clap::error::ErrorKind;
 use hallow::cli;
+use hallow::rite::{self, Failure};
 use std::io::IsTerminal;
 use std::process::ExitCode;
 
@@ -10,11 +11,15 @@ fn main() -> ExitCode {
         Err(error) => error.exit(),
     };
     let terminal = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
-    if let Err(message) = args.check(terminal).and_then(|()| args.check_selection()) {
-        cli::command()
+    let mut stdout = std::io::stdout().lock();
+    match rite::run(&args, terminal, &mut stdout) {
+        Ok(code) => ExitCode::from(code),
+        Err(Failure::Usage(message)) => cli::command()
             .error(ErrorKind::ArgumentConflict, message)
-            .exit();
+            .exit(),
+        Err(Failure::Error(message)) => {
+            eprintln!("ERROR: {message}");
+            ExitCode::from(2)
+        }
     }
-    eprintln!("ERROR: the Rust rite is not ready yet; run ./setup.sh");
-    ExitCode::from(2)
 }
