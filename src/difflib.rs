@@ -1,20 +1,24 @@
-//! A port of the parts of Python's `difflib.SequenceMatcher` Hallow relies on
-//! (#113), so "did you mean" suggestions match Python's exactly. Its ratio comes
-//! from Ratcliff/Obershelp matching blocks, which LCS-based diff crates don't
-//! reproduce, and `get_close_matches` breaks ties by the larger string.
+//! A port of the parts of Python's `difflib` Hallow relies on: the
+//! `SequenceMatcher` behind "did you mean" suggestions (#113) and the
+//! `unified_diff` behind `--scry` (#124), so both match Python's exactly.
+//! Ratcliff/Obershelp matching blocks give different results from the
+//! LCS-based diff crates, and `get_close_matches` breaks ties by the larger
+//! string.
 //!
-//! Sequences are compared by Unicode scalar value, as Python compares `str`
-//! characters. There is no junk function (Python's default `isjunk=None`), but
-//! the "popular element" heuristic (`autojunk=True`) is kept.
+//! Strings are compared by Unicode scalar value, as Python compares `str`
+//! characters, and diffs line by line. There is no junk function (Python's
+//! default `isjunk=None`), but the "popular element" heuristic
+//! (`autojunk=True`) is kept.
 
 use std::collections::HashMap;
+use std::hash::Hash;
 
-/// Python's `SequenceMatcher(None, a, b)`.
-pub struct SequenceMatcher {
-    a: Vec<char>,
-    b: Vec<char>,
+/// Python's `SequenceMatcher(None, a, b)`, over characters by default.
+pub struct SequenceMatcher<T = char> {
+    a: Vec<T>,
+    b: Vec<T>,
     /// Where each element of `b` occurs, minus popular elements.
-    b2j: HashMap<char, Vec<usize>>,
+    b2j: HashMap<T, Vec<usize>>,
 }
 
 /// A matching block: `a[a..a + size] == b[b..b + size]`.
@@ -25,13 +29,38 @@ pub struct Match {
     pub size: usize,
 }
 
-impl SequenceMatcher {
+impl SequenceMatcher<char> {
+    /// A matcher over the characters of two strings.
     pub fn new(a: &str, b: &str) -> Self {
-        let a: Vec<char> = a.chars().collect();
-        let b: Vec<char> = b.chars().collect();
-        let mut b2j: HashMap<char, Vec<usize>> = HashMap::new();
-        for (index, &element) in b.iter().enumerate() {
-            b2j.entry(element).or_default().push(index);
+        SequenceMatcher::of(a.chars().collect(), b.chars().collect())
+    }
+}
+
+/// One step turning `a` into `b`: `a[a_start..a_end]` becomes
+/// `b[b_start..b_end]`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Opcode {
+    pub tag: Tag,
+    pub a_start: usize,
+    pub a_end: usize,
+    pub b_start: usize,
+    pub b_end: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tag {
+    Equal,
+    Replace,
+    Delete,
+    Insert,
+}
+
+impl<T: Eq + Hash + Clone> SequenceMatcher<T> {
+    /// A matcher over any two sequences.
+    pub fn of(a: Vec<T>, b: Vec<T>) -> Self {
+        let mut b2j: HashMap<T, Vec<usize>> = HashMap::new();
+        for (index, element) in b.iter().enumerate() {
+            b2j.entry(element.clone()).or_default().push(index);
         }
         // autojunk: in sequences of 200 or more, elements making up more than 1%
         // (plus one) of b are "popular" and left out of b2j.
@@ -147,13 +176,13 @@ impl SequenceMatcher {
 
     /// Python's `quick_ratio()`: an upper bound from shared character counts.
     pub fn quick_ratio(&self) -> f64 {
-        let mut counts: HashMap<char, isize> = HashMap::new();
-        for &element in &self.b {
+        let mut counts: HashMap<&T, isize> = HashMap::new();
+        for element in &self.b {
             *counts.entry(element).or_default() += 1;
         }
         let mut matches = 0;
         for element in &self.a {
-            let available = counts.entry(*element).or_default();
+            let available = counts.entry(element).or_default();
             if *available > 0 {
                 matches += 1;
             }
@@ -167,6 +196,137 @@ impl SequenceMatcher {
         let (la, lb) = (self.a.len(), self.b.len());
         calculate_ratio(la.min(lb), la + lb)
     }
+
+    /// Python's `get_opcodes()`: the steps from `a` to `b`, in order.
+    pub fn opcodes(&self) -> Vec<Opcode> {
+        let (mut i, mut j) = (0, 0);
+        let mut answer = Vec::new();
+        for block in self.matching_blocks() {
+            let tag = match (i < block.a, j < block.b) {
+                (true, true) => Some(Tag::Replace),
+                (true, false) => Some(Tag::Delete),
+                (false, true) => Some(Tag::Insert),
+                (false, false) => None,
+            };
+            if let Some(tag) = tag {
+                answer.push(Opcode {
+                    tag,
+                    a_start: i,
+                    a_end: block.a,
+                    b_start: j,
+                    b_end: block.b,
+                });
+            }
+            (i, j) = (block.a + block.size, block.b + block.size);
+            if block.size > 0 {
+                answer.push(Opcode {
+                    tag: Tag::Equal,
+                    a_start: block.a,
+                    a_end: i,
+                    b_start: block.b,
+                    b_end: j,
+                });
+            }
+        }
+        answer
+    }
+
+    /// Python's `get_grouped_opcodes(n)`: hunks of changes with up to `n`
+    /// lines of context around them.
+    pub fn grouped_opcodes(&self, n: usize) -> Vec<Vec<Opcode>> {
+        let mut codes = self.opcodes();
+        if codes.is_empty() {
+            codes.push(Opcode {
+                tag: Tag::Equal,
+                a_start: 0,
+                a_end: 1,
+                b_start: 0,
+                b_end: 1,
+            });
+        }
+        if let Some(first) = codes.first_mut().filter(|code| code.tag == Tag::Equal) {
+            first.a_start = first.a_start.max(first.a_end.saturating_sub(n));
+            first.b_start = first.b_start.max(first.b_end.saturating_sub(n));
+        }
+        if let Some(last) = codes.last_mut().filter(|code| code.tag == Tag::Equal) {
+            last.a_end = last.a_end.min(last.a_start + n);
+            last.b_end = last.b_end.min(last.b_start + n);
+        }
+        let mut groups = Vec::new();
+        let mut group = Vec::new();
+        for mut code in codes {
+            if code.tag == Tag::Equal && code.a_end - code.a_start > 2 * n {
+                group.push(Opcode {
+                    a_end: code.a_end.min(code.a_start + n),
+                    b_end: code.b_end.min(code.b_start + n),
+                    ..code
+                });
+                groups.push(std::mem::take(&mut group));
+                code.a_start = code.a_start.max(code.a_end.saturating_sub(n));
+                code.b_start = code.b_start.max(code.b_end.saturating_sub(n));
+            }
+            group.push(code);
+        }
+        if !group.is_empty() && !(group.len() == 1 && group[0].tag == Tag::Equal) {
+            groups.push(group);
+        }
+        groups
+    }
+}
+
+/// `_format_range_unified`: `start,length`, or just the line for one line.
+fn unified_range(start: usize, stop: usize) -> String {
+    let length = stop - start;
+    match length {
+        1 => format!("{}", start + 1),
+        0 => format!("{start},0"),
+        _ => format!("{},{length}", start + 1),
+    }
+}
+
+/// Python's `difflib.unified_diff(a, b, fromfile, tofile)` with three lines
+/// of context: the lines it yields, each ending as the input line did, and
+/// nothing at all when `a` and `b` are equal.
+pub fn unified_diff(a: &[&str], b: &[&str], fromfile: &str, tofile: &str) -> Vec<String> {
+    let matcher = SequenceMatcher::of(a.to_vec(), b.to_vec());
+    let mut lines = Vec::new();
+    for group in matcher.grouped_opcodes(3) {
+        if lines.is_empty() {
+            lines.push(format!("--- {fromfile}\n"));
+            lines.push(format!("+++ {tofile}\n"));
+        }
+        let (first, last) = (group[0], group[group.len() - 1]);
+        lines.push(format!(
+            "@@ -{} +{} @@\n",
+            unified_range(first.a_start, last.a_end),
+            unified_range(first.b_start, last.b_end)
+        ));
+        for code in group {
+            if code.tag == Tag::Equal {
+                lines.extend(
+                    a[code.a_start..code.a_end]
+                        .iter()
+                        .map(|line| format!(" {line}")),
+                );
+                continue;
+            }
+            if matches!(code.tag, Tag::Replace | Tag::Delete) {
+                lines.extend(
+                    a[code.a_start..code.a_end]
+                        .iter()
+                        .map(|line| format!("-{line}")),
+                );
+            }
+            if matches!(code.tag, Tag::Replace | Tag::Insert) {
+                lines.extend(
+                    b[code.b_start..code.b_end]
+                        .iter()
+                        .map(|line| format!("+{line}")),
+                );
+            }
+        }
+    }
+    lines
 }
 
 fn calculate_ratio(matches: usize, length: usize) -> f64 {
