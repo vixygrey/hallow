@@ -3,16 +3,16 @@
   "logo": {
     "type": "small",
     "color": {
-      "1": "#ff9fe3",
-      "2": "#d4b2ff",
+      "1": "#e85d8f",
+      "2": "#a99bd8",
     },
     "padding": { "top": 1, "left": 2, "right": 3 },
   },
   "display": {
     "separator": "  ",
     "color": {
-      "keys": "#d4b2ff",
-      "title": "#9be7ff",
+      "keys": "#a99bd8",
+      "title": "#7fc4c0",
     },
     "bar": {
       "char": { "elapsed": "█", "total": "░" },

@@ -2,7 +2,7 @@
 
 # 🕯️ Hallow
 
-Hallow consecrates a **Ryoku (CachyOS edition)** workstation. It lays out a chosen set of CLI, TUI, and desktop applications and draws the Dracula-Sakura sigils (configuration) for the tools that wear them. Nothing crosses the threshold until you see it in the preview and say yes.
+Hallow consecrates a **Ryoku (CachyOS edition)** workstation. It lays out a chosen set of CLI, TUI, and desktop applications and draws the Estate sigils (configuration) for the tools that wear them. Nothing crosses the threshold until you see it in the preview and say yes.
 
 The [grimoire](catalog/) records every application and where it comes from. The [circles](profiles.json) group those applications so you can choose them together.
 

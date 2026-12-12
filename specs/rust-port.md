@@ -273,7 +273,7 @@ Help (`?`) and quit (`q`, with confirmation once binding has started) are always
 - **Terminals only.** The TUI starts only when stdin and stdout are both TTYs and the terminal is at least 80 × 24. Otherwise Hallow falls back to the plain guided rite.
 - **Accessible fallback.** `--plain` keeps the line-based prompts for screen readers, very small terminals, and anyone who prefers them. `NO_COLOR` is honored.
 - **Never color alone.** Focus and state always have a visible marker or label as well as a color.
-- **Dracula-Sakura by default.** The palette comes from `theme/palette.json` (lilac focus, rose accents, mint success, peach warnings) and degrades to the terminal's 16 colors when truecolor isn't available.
+- **Estate by default.** The palette comes from `theme/palette.json` (lilac focus, rose accents, mint success, peach warnings) and degrades to the terminal's 16 colors when truecolor isn't available.
 - **The voice.** Headings and prompts use the Hallow vocabulary, always next to the plain meaning, as the rest of Hallow does.
 
 ### TUI architecture and tests

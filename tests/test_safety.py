@@ -325,7 +325,7 @@ class CommandSafety(unittest.TestCase):
                 'print -r -- "${STARSHIP_CONFIG:-$HOME/.config/starship.toml}"'
             )
             for present, user_config, expected in [
-                (True, None, "dracula_sakura"),
+                (True, None, "estate"),
                 (True, str(active), "mythos"),
                 (False, None, "mythos"),
             ]:

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 /// Circle definitions, embedded under this repository-relative name.
 pub const PROFILES: &str = "profiles.json";
 
-/// The Dracula-Sakura palette, embedded under this repository-relative name.
+/// The Estate palette, embedded under this repository-relative name.
 pub const PALETTE: &str = "theme/palette.json";
 
 /// Catalog files, `catalog/*.json`, sorted by name as `catalog_paths()` sorts them.

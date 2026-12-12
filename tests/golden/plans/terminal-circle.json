@@ -121,85 +121,85 @@
       "version": "1.10.1"
     },
     {
-      "digest": "d58eb4673456e2322c9de7fef2958b314b3ecb05d6d74f200d5c3e894dbfe0b3",
+      "digest": "ec27f5ba441a55f6a6fea1dde3810b6753274b088552e625d31d5578fad37e26",
       "kind": "file",
       "mode": 384,
       "path": ".config/bat/config"
     },
     {
-      "digest": "59ad0c2feda9d416ebe831ec410fc908f52ba33b17600e8d388ab6195f160b06",
+      "digest": "824597dd4ba0796c3b74ea950e60acf3bec59ea8e7c192a2be37b04b1021b106",
       "kind": "file",
       "mode": 384,
-      "path": ".config/bat/themes/Dracula-Sakura.tmTheme"
+      "path": ".config/bat/themes/Estate.tmTheme"
     },
     {
-      "digest": "b557a0076d2599670c5927ea93fc56a9a17240e522c255429ef676ad71f4e8c6",
+      "digest": "0ec2efe06808663e245df3225c6b2d05ae017ddfe5a5882fc14b64d0ad9cf0a5",
       "kind": "file",
       "mode": 384,
       "path": ".config/btop/btop.conf"
     },
     {
-      "digest": "fa526c6f5d8e846e0e2a6f1524abc9cd4b38f6cd8a9f6c61df42069a680690a1",
+      "digest": "efb0ad91fc8d0ad6b8843fac4ddf17500faffea1e17a1bc22319d9a492edfd95",
       "kind": "file",
       "mode": 384,
-      "path": ".config/btop/themes/dracula-sakura.theme"
+      "path": ".config/btop/themes/estate.theme"
     },
     {
-      "digest": "7b9cf2a410dc6d8831b39fdb382fec6ca11a59d6a648e307d2f2806b70e378ba",
+      "digest": "0dfc9d026e420a1105fef3502709d086b96e63ec45eb24a3dfc953916a2cbc6d",
       "kind": "file",
       "mode": 384,
       "path": ".config/hallow/fastfetch/config.jsonc"
     },
     {
-      "digest": "ddf05de60397fee0e478bc509b8a14da923d4a2025df9cbcbde739c9081051bf",
+      "digest": "e5ac3ae8f691e7fd6820b248a5969e0f2b8262b2e61cbb95510f7977329ebbec",
       "kind": "file",
       "mode": 384,
       "path": ".config/hallow/setup.zsh"
     },
     {
-      "digest": "9c0168768b45a4e3a71a4088627293c15cba650592903cdf13598a9cc63042a2",
+      "digest": "3bb1d0eb3f925cb4e7d3cdee3c0848bb23b7bbf039cd24c5df176b75add95f4d",
       "kind": "file",
       "mode": 384,
       "path": ".config/ryoku/user_edits/kitty/kitty.conf"
     },
     {
-      "digest": "e79f2b533fb72e5e592f4b8f4edb72d4a0adf7190da0e4c421883e9b5e29276c",
+      "digest": "cf158225487e7c218a478b33931c6a261ed3320603a79948f7bee9be6397e3a3",
       "kind": "file",
       "mode": 384,
       "path": ".config/lazydocker/config.yml"
     },
     {
-      "digest": "213dd43c4e659a82b5abbcf0122729a98ac052537d8b9db28644c36aa39a6142",
+      "digest": "202617b3f531b6a50e809e9014aec450df35ddd842c5e11a4f168a7bf447cc9c",
       "kind": "file",
       "mode": 384,
       "path": ".config/lazygit/config.yml"
     },
     {
-      "digest": "d0052945c66d7bccdf24f1146accc981e4da10796f564b189bb2a335044e90ac",
+      "digest": "6b0f8f533cc460beccd89541b6e3f0cbd406fa7e98f9315b1de61d0bda30a88a",
       "kind": "file",
       "mode": 384,
-      "path": ".config/micro/colorschemes/dracula-sakura.micro"
+      "path": ".config/micro/colorschemes/estate.micro"
     },
     {
-      "digest": "cebadab144c7080e07e94f6ed911d8d9111cbd2d702a3e39a8477217376a1c36",
+      "digest": "058cd76cdaf6e08edf7d70fc76a9ec27ddc2e825452915e469406ae3ef3b7e8c",
       "kind": "file",
       "mode": 384,
       "path": ".config/micro/settings.json"
     },
     {
-      "digest": "42376ffee6b3f23fcc2421e4854efd48795b5a14bbadff173db162cdfebe0bdd",
+      "digest": "b4d3ea6e248242d2e91930fee7e0ee0ac94590db7a4105468389d8dff465a3ee",
       "kind": "file",
       "mode": 384,
       "path": ".config/hallow/starship.toml"
     },
     {
-      "digest": "71a4e11977e83a2d6ee693d1b6bce1bc0c484e1ee6d85e11eb885db56f7c627e",
+      "digest": "aab093091295015607aaaef29f318dbab74fe5f26090a9d092f803f7cc18dc8c",
       "kind": "file",
       "mode": 384,
       "path": ".config/trippy/trippy.toml"
     },
     {
-      "digest": "6206c7e82aee5bf3ea5b59735edd4b2141b544a6b2bee5f41b6ae6204965215d",
+      "digest": "f3087ece2095e8c92773af263997764fbd9c9c003443eb653649ff400144c3cc",
       "kind": "file",
       "mode": 384,
       "path": ".config/ryoku/user_edits/yazi/theme.toml"
@@ -211,10 +211,10 @@
       "path": ".config/ryoku/user_edits/yazi/yazi.toml"
     },
     {
-      "digest": "31a842fa75be4eacee6959da4df34dffe0447a184fb8065360b1819fafed36a7",
+      "digest": "74f5245f88a1faea4881b0dc0a5d4b188ad86e858125dfa99b5eab1b31d3cb87",
       "kind": "file",
       "mode": 384,
-      "path": ".omp/agent/themes/dracula-sakura.json"
+      "path": ".omp/agent/themes/estate.json"
     },
     {
       "digest": "fe89f4a09de9c9db72abf5319dfca7a0e886983d454f70898225a773c64cc1cc",
