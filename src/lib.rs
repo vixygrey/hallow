@@ -6,6 +6,7 @@ pub mod catalog;
 pub mod cli;
 pub mod completion;
 pub mod diff;
+pub mod difflib;
 pub mod embedded;
 pub mod files;
 pub mod managers;
