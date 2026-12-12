@@ -46,7 +46,7 @@ impl Planner<'_> {
                     "mode": mode,
                     "path": path,
                 }),
-                Step::Dependency(value) | Step::Desktop(value) => {
+                Step::Dependency(value) => {
                     json!({"kind": step.kind(), "value": value})
                 }
                 Step::Flathub | Step::GitDeltaConfig | Step::BatCache => {
@@ -143,7 +143,7 @@ const KEYS: [&str; 8] = [
     "selected_ids",
 ];
 
-const SWITCHES: [&str; 4] = ["apps_only", "desktop", "fixed_theme", "theme_only"];
+const SWITCHES: [&str; 3] = ["apps_only", "fixed_theme", "theme_only"];
 const LISTS: [&str; 5] = ["only", "profiles", "replace", "skip", "trust"];
 
 fn refuse<T>(message: impl Into<String>) -> Result<T> {
@@ -207,7 +207,7 @@ pub fn load(path: &str, cwd: &Path) -> Result<Loaded> {
     {
         return refuse("Invalid plan catalog digest");
     }
-    let mut switches = [false; 4];
+    let mut switches = [false; 3];
     for (index, name) in SWITCHES.iter().enumerate() {
         match intent[*name].as_bool() {
             Some(value) => switches[index] = value,
@@ -225,13 +225,12 @@ pub fn load(path: &str, cwd: &Path) -> Result<Loaded> {
         return refuse("Invalid plan selected IDs");
     };
     let [only, profiles, replace, skip, trust] = lists.try_into().expect("five lists");
-    let [apps_only, desktop, fixed_theme, theme_only] = switches;
+    let [apps_only, fixed_theme, theme_only] = switches;
     Ok(Loaded {
         catalog_digest: catalog_digest.to_string(),
         selected_ids,
         intent: Intent {
             apps_only,
-            desktop,
             fixed_theme,
             only,
             profiles,

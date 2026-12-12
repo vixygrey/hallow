@@ -54,7 +54,6 @@ pub struct Args {
     pub apps_only: bool,
     pub theme_only: bool,
     pub replace: Vec<String>,
-    pub desktop: bool,
     pub fixed_theme: bool,
     pub completion: Option<Shell>,
 }
@@ -203,14 +202,6 @@ pub fn command() -> Command {
             "RELATIVE_PATH",
             "Break one old ward: back up and replace exactly this conflicting home file; never symlinks",
         ))
-        .arg(
-            switch(
-                "desktop",
-                None,
-                "Set the Dracula-Sakura wallpaper via ryogami; Ryoku's matugen derives the live palette from it",
-            )
-            .conflicts_with("fixed-theme"),
-        )
         .arg(switch(
             "fixed-theme",
             None,
@@ -267,7 +258,6 @@ where
         apps_only: matches.get_flag("apps-only"),
         theme_only: matches.get_flag("theme-only"),
         replace: strings(&matches, "replace"),
-        desktop: matches.get_flag("desktop"),
         fixed_theme: matches.get_flag("fixed-theme"),
         completion: string(&matches, "completion").map(|shell| match shell.as_str() {
             "zsh" => Shell::Zsh,
@@ -335,7 +325,6 @@ impl Args {
                 || self.doctor
                 || self.list
                 || self.validate_catalog
-                || self.desktop
                 || self.fixed_theme
                 || !self.replace.is_empty()
                 || self.completion.is_some())
@@ -356,7 +345,6 @@ impl Args {
                 || self.apps_only
                 || self.theme_only
                 || !self.replace.is_empty()
-                || self.desktop
                 || self.fixed_theme
                 || self.completion.is_some())
         {
@@ -373,7 +361,6 @@ impl Args {
                 || self.apps_only
                 || self.theme_only
                 || !self.replace.is_empty()
-                || self.desktop
                 || self.fixed_theme
                 || self.completion.is_some())
         {
@@ -386,7 +373,6 @@ impl Args {
                 || self.list
                 || self.plan_out.is_some()
                 || !self.replace.is_empty()
-                || self.desktop
                 || self.fixed_theme
                 || self.completion.is_some())
         {
@@ -404,7 +390,6 @@ impl Args {
                 || self.apps_only
                 || self.theme_only
                 || !self.replace.is_empty()
-                || self.desktop
                 || self.fixed_theme
                 || self.completion.is_some())
         {
@@ -433,8 +418,8 @@ impl Args {
         if !self.profile.is_empty() && tokens(&self.profile).is_empty() {
             return refuse("--profile requires at least one profile");
         }
-        if (self.desktop || self.fixed_theme) && self.apps_only {
-            return refuse("--desktop and --fixed-theme cannot be used with --apps-only");
+        if self.fixed_theme && self.apps_only {
+            return refuse("--fixed-theme cannot be used with --apps-only");
         }
         if self.theme_only && self.has_selection() {
             return refuse("Application selection flags cannot be used with --theme-only");
@@ -448,7 +433,6 @@ impl Args {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Intent {
     pub apps_only: bool,
-    pub desktop: bool,
     pub fixed_theme: bool,
     pub only: BTreeSet<String>,
     pub profiles: BTreeSet<String>,
@@ -475,7 +459,6 @@ impl Intent {
             .collect::<files::Result<_>>()?;
         Ok(Intent {
             apps_only: args.apps_only,
-            desktop: args.desktop,
             fixed_theme: args.fixed_theme,
             only,
             profiles,
@@ -490,7 +473,6 @@ impl Intent {
     pub fn to_json(&self) -> Value {
         json!({
             "apps_only": self.apps_only,
-            "desktop": self.desktop,
             "fixed_theme": self.fixed_theme,
             "only": self.only,
             "profiles": self.profiles,

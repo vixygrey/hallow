@@ -206,7 +206,7 @@ fn loading_enforces_the_schema() {
     }
     for (field, value) in [
         ("apps_only", json!(1)),
-        ("desktop", json!(null)),
+        ("fixed_theme", json!(null)),
         ("only", json!(["omp", "micro"])),
         ("profiles", json!(["a", "a"])),
         ("replace", json!("a")),

@@ -1,5 +1,5 @@
 //! Sigils: where each dotfile deploys (#120). The Ryoku fixed theme over
-//! ryogami and the desktop wallpaper follow with #131.
+//! ryogami follows with #131.
 
 use crate::embedded;
 use std::path::{Component, Path};

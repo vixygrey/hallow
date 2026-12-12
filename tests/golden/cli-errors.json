@@ -195,17 +195,10 @@
   },
   {
     "arguments": [
-      "--desktop",
-      "--apps-only"
-    ],
-    "error": "--desktop and --fixed-theme cannot be used with --apps-only"
-  },
-  {
-    "arguments": [
       "--fixed-theme",
       "--apps-only"
     ],
-    "error": "--desktop and --fixed-theme cannot be used with --apps-only"
+    "error": "--fixed-theme cannot be used with --apps-only"
   },
   {
     "arguments": [

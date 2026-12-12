@@ -37,7 +37,6 @@ METHODS = {
     "archive",
 }
 FLATHUB = "https://dl.flathub.org/repo/"
-WALLPAPER_ID = "dracula-sakura-wallpaper"
 PROFILE_PATH = ROOT / "profiles.json"
 DIFF_FILE_LIMIT = 64 * 1024
 DIFF_OUTPUT_LIMIT = 256 * 1024
@@ -377,7 +376,6 @@ def catalog_digest() -> str:
 def intent(args) -> dict:
     return {
         "apps_only": args.apps_only,
-        "desktop": args.desktop,
         "fixed_theme": args.fixed_theme,
         "only": sorted(set(args.only)),
         "profiles": sorted(set(args.profile)),
@@ -490,7 +488,6 @@ def load_plan(path: str) -> dict:
     fields = {
         "apps_only",
         "fixed_theme",
-        "desktop",
         "only",
         "profiles",
         "replace",
@@ -509,7 +506,7 @@ def load_plan(path: str) -> dict:
     for name in fields:
         expected = (
             isinstance(value[name], bool)
-            if name in {"apps_only", "desktop", "fixed_theme", "theme_only"}
+            if name in {"apps_only", "fixed_theme", "theme_only"}
             else isinstance(value[name], list)
             and value[name] == sorted(set(value[name]))
             and all(isinstance(item, str) for item in value[name])
@@ -692,11 +689,6 @@ class Setup:
             base = package.split("[")[0].lower().replace("_", "-")
             return f"{base} v{entry['version']}" in self.manager_packages[method]
         return False
-
-    def wallpaper_path(self, entry: dict) -> Path:
-        artifact = archives.artifact_for(entry)
-        base = f".local/share/hallow/apps/{entry['id']}/{entry['version']}"
-        return self.files.target(f"{base}/{artifact['filename']}")
 
     def app_status(self, entry: dict) -> dict:
         identifier, method = entry["id"], entry["method"]
@@ -938,20 +930,6 @@ class Setup:
             self.plan_file(name, source.read_bytes())
         if self.executable("bat") or any(entry["id"] == "bat" for entry in self.selected):
             self.steps.append(("bat-cache", None))
-        if self.args.desktop:
-            wallpaper = next(
-                (entry for entry in self.selected if entry["id"] == WALLPAPER_ID), None
-            )
-            if wallpaper is None:
-                self.blocks.append(
-                    f"--desktop requires the {WALLPAPER_ID} catalog entry to be selected and trusted"
-                )
-            elif not self.executable("ryogami"):
-                self.blocks.append(
-                    "--desktop requires ryogami (the Ryoku wallpaper daemon) to be available"
-                )
-            else:
-                self.steps.append(("desktop", str(self.wallpaper_path(wallpaper))))
         if self.args.fixed_theme:
             self.plan_fixed_theme()
 
@@ -1203,8 +1181,6 @@ class Setup:
                     print(f"{paint(status.upper())} {name}")
                     if status in {"preserve", "protected"}:
                         self.preserved.append(name)
-                elif kind == "desktop":
-                    self.command(["ryogami", "wallpaper", "set", "--screen", "*", payload])
                 elif kind == "fixed-theme":
                     self.apply_fixed_theme()
                 elif kind == "bat-cache":
@@ -1468,13 +1444,7 @@ def main(argv=None) -> int:
         metavar="RELATIVE_PATH",
         help="Break one old ward: back up and replace exactly this conflicting home file; never symlinks",
     )
-    desktop_group = parser.add_mutually_exclusive_group()
-    desktop_group.add_argument(
-        "--desktop",
-        action="store_true",
-        help="Set the Dracula-Sakura wallpaper via ryogami; Ryoku's matugen derives the live palette from it",
-    )
-    desktop_group.add_argument(
+    parser.add_argument(
         "--fixed-theme",
         action="store_true",
         help="Save and select the fixed Estate palette through Ryogami",
@@ -1514,7 +1484,6 @@ def main(argv=None) -> int:
             args.doctor,
             args.list,
             args.validate_catalog,
-            args.desktop,
             args.fixed_theme,
             args.replace,
             args.completion,
@@ -1541,7 +1510,6 @@ def main(argv=None) -> int:
                 args.apps_only,
                 args.theme_only,
                 args.replace,
-                args.desktop,
                 args.fixed_theme,
                 args.completion,
             )
@@ -1564,7 +1532,6 @@ def main(argv=None) -> int:
             args.apps_only,
             args.theme_only,
             args.replace,
-            args.desktop,
             args.fixed_theme,
             args.completion,
         )
@@ -1578,7 +1545,6 @@ def main(argv=None) -> int:
             args.list,
             args.plan_out,
             args.replace,
-            args.desktop,
             args.fixed_theme,
             args.completion,
         )
@@ -1600,7 +1566,6 @@ def main(argv=None) -> int:
             args.apps_only,
             args.theme_only,
             args.replace,
-            args.desktop,
             args.fixed_theme,
             args.completion,
         )
@@ -1618,8 +1583,8 @@ def main(argv=None) -> int:
         parser.error("--only requires at least one application")
     if args.profile and not tokens(args.profile):
         parser.error("--profile requires at least one profile")
-    if (args.desktop or args.fixed_theme) and args.apps_only:
-        parser.error("--desktop and --fixed-theme cannot be used with --apps-only")
+    if args.fixed_theme and args.apps_only:
+        parser.error("--fixed-theme cannot be used with --apps-only")
     if args.theme_only and (args.only or args.profile or args.skip or args.trust):
         parser.error("Application selection flags cannot be used with --theme-only")
     entries = catalog()

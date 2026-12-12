@@ -24,9 +24,6 @@ use std::path::Path;
 /// The Flathub remote Hallow adds and expects.
 pub const FLATHUB: &str = "https://dl.flathub.org/repo/";
 
-/// The catalog entry `--desktop` sets as the wallpaper.
-pub const WALLPAPER_ID: &str = "dracula-sakura-wallpaper";
-
 /// One step a binding would take.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Step {
@@ -48,8 +45,6 @@ pub enum Step {
     },
     /// Rebuild bat's theme cache.
     BatCache,
-    /// Set the wallpaper at this path.
-    Desktop(String),
 }
 
 impl Step {
@@ -63,14 +58,13 @@ impl Step {
             Step::App(_) => "app",
             Step::File { .. } => "file",
             Step::BatCache => "bat-cache",
-            Step::Desktop(_) => "desktop",
         }
     }
 
     /// `f"{payload or ''}"`: the payload as Python prints it.
     fn payload(&self) -> String {
         match self {
-            Step::Dependency(text) | Step::Desktop(text) => text.clone(),
+            Step::Dependency(text) => text.clone(),
             Step::ReceiptMigrate(entry) | Step::App(entry) => {
                 pyfmt::repr_value(&Value::Object(entry.raw().clone()))
                     .expect("catalog entries contain no floats")
@@ -406,7 +400,7 @@ impl<'a> Planner<'a> {
         Ok(())
     }
 
-    /// `Setup.plan_theme`: the dotfiles, bat's cache, and `--desktop`. A
+    /// `Setup.plan_theme`: the dotfiles and bat's cache. A
     /// nonstandard XDG directory blocks, since the files would land where
     /// the tools don't look.
     fn plan_theme(&mut self, out: &mut dyn Write) -> Result<()> {
@@ -435,46 +429,9 @@ impl<'a> Planner<'a> {
         {
             self.steps.push(Step::BatCache);
         }
-        if self.intent.desktop {
-            self.plan_desktop()?;
-        }
         if self.intent.fixed_theme {
             return Err(Error::Safety("--fixed-theme is not ported yet".to_string()));
         }
-        Ok(())
-    }
-
-    /// `--desktop` needs the wallpaper entry selected and ryogami present.
-    fn plan_desktop(&mut self) -> Result<()> {
-        let Some(wallpaper) = self
-            .selected
-            .iter()
-            .find(|entry| entry.id() == WALLPAPER_ID)
-        else {
-            self.blocks.push(format!(
-                "--desktop requires the {WALLPAPER_ID} catalog entry to be selected and trusted"
-            ));
-            return Ok(());
-        };
-        if self.detector.executable("ryogami").is_none() {
-            self.blocks.push(
-                "--desktop requires ryogami (the Ryoku wallpaper daemon) to be available"
-                    .to_string(),
-            );
-            return Ok(());
-        }
-        let artifact = archives::artifact_for(wallpaper, self.detector.architecture())?;
-        let filename = artifact
-            .get("filename")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        let relative = format!(
-            ".local/share/hallow/apps/{}/{}/{filename}",
-            wallpaper.id(),
-            wallpaper.version()
-        );
-        let path = self.detector.files().target(&relative)?;
-        self.steps.push(Step::Desktop(path.display().to_string()));
         Ok(())
     }
 }

@@ -73,15 +73,13 @@ Inscribed plans can include local conflict details, so read them before sharing.
 ./setup.sh --theme-only --replace .config/ryoku/user_edits/kitty/kitty.conf --bind
 ```
 
-`--theme-only` scries or draws the sigils without packages. The vestments are separate. `--fixed-theme` saves and selects the Estate palette through Ryogami in an active session. `--desktop` sets the pinned wallpaper, which must first be summoned, invited, and installed. The two are mutually exclusive, change nothing without an explicit `--bind`, and cannot be used with `--apps-only`.
+`--theme-only` scries or draws the sigils without packages. The vestments are separate. `--fixed-theme` saves and selects the Estate palette through Ryogami in an active session. It changes nothing without an explicit `--bind` and cannot be used with `--apps-only`. Hallow doesn't set a wallpaper.
 
 ```sh
 ./setup.sh --theme-only
 ./setup.sh --theme-only --bind
 ./setup.sh --theme-only --fixed-theme
 ./setup.sh --theme-only --fixed-theme --bind
-./setup.sh --apps-only --summon dracula-sakura-wallpaper --invite dracula-sakura-wallpaper --bind
-./setup.sh --theme-only --desktop --bind
 ```
 
 If your `.zshrc` already differs from Hallow's, it is preserved. To fold Hallow into an existing Zsh setup, read the fragment and source `~/.config/hallow/setup.zsh` yourself, or scry and explicitly approve the replacement. Hallow does not change your login shell.
