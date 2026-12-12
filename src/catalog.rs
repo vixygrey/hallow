@@ -44,6 +44,12 @@ fn safety<T>(message: String) -> Result<T> {
 pub struct Entry(Map<String, Value>);
 
 impl Entry {
+    /// An entry from raw fields, unvalidated, for tests.
+    #[cfg(test)]
+    pub(crate) fn from_raw(fields: Map<String, Value>) -> Self {
+        Entry(fields)
+    }
+
     /// The entry exactly as it appears in the catalog, keys in file order.
     pub fn raw(&self) -> &Map<String, Value> {
         &self.0
