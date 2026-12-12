@@ -1,10 +1,12 @@
 //! Binding (#127): `Setup.apply()`. Take the setup lock, plan again inside it,
 //! refuse if anything new blocks, then run each step in order. Package-manager
-//! installs (#128) are confirmed before the rite moves on.
+//! (#128) and archive (#129) installs are confirmed before the rite moves on.
 
+use crate::archives;
 use crate::catalog::Entry;
 use crate::cli::Intent;
 use crate::env::{Env, Vars};
+use crate::fetch::Fetcher;
 use crate::files::{Error, Files, Result};
 use crate::managers::{self, Detector};
 use crate::plan::{Planner, Step};
@@ -34,11 +36,9 @@ const FLATHUB_REPO: &str = "https://dl.flathub.org/repo/flathub.flatpakrepo";
 fn unported(step: &Step) -> Option<&'static str> {
     match step {
         Step::Dependency(_) | Step::Flathub => None,
-        Step::App(entry) if entry.method() == "archive" => Some("#129"),
         // Its Vulkan smoke check is ported with #132.
         Step::App(entry) if entry.id() == "llama-cpp-vulkan" => Some("#132"),
-        Step::App(_) => None,
-        Step::ReceiptMigrate(_) => Some("#129"),
+        Step::App(_) | Step::ReceiptMigrate(_) => None,
         Step::File { .. } | Step::BatCache | Step::GitDeltaConfig => Some("#130"),
     }
 }
@@ -59,8 +59,15 @@ impl Binding<'_> {
     /// `Setup.apply`: take the lock, plan again inside it (printing the
     /// scrying), stop if anything blocks, then run each step and print the
     /// sealed message. Returns the old wards left standing. Ctrl-C stops it
-    /// with [`Error::Interrupted`]; what was bound stays bound.
-    pub fn bind(&self, runner: &mut dyn Runner, out: &mut dyn Write) -> Result<Vec<String>> {
+    /// with [`Error::Interrupted`]; what was bound stays bound. Archives
+    /// download through `fetcher`, reporting progress on `err`.
+    pub fn bind(
+        &self,
+        runner: &mut dyn Runner,
+        fetcher: &mut dyn Fetcher,
+        out: &mut dyn Write,
+        err: &mut dyn Write,
+    ) -> Result<Vec<String>> {
         let _lock = lock(self.files)?;
         runner.catch_interrupts()?;
         // Replan inside the lock, not from stale preflight state: a fresh
@@ -94,7 +101,7 @@ impl Binding<'_> {
                 step.kind()
             )));
         }
-        run_steps(&steps, &mut detector, self.color, out)?;
+        run_steps(&steps, &mut detector, fetcher, self.color, out, err)?;
         if preserved.is_empty() {
             writeln!(out, "The rite is sealed. 🕯️")?;
         } else {
@@ -108,59 +115,95 @@ impl Binding<'_> {
     }
 }
 
-/// Run each step in order; the first failure stops the rite.
+/// Run each step in order; the first failure stops the rite. A step that
+/// stops because of Ctrl-C (a download, say) reports the interrupt.
 fn run_steps(
     steps: &[Step],
     detector: &mut Detector,
+    fetcher: &mut dyn Fetcher,
     color: bool,
     out: &mut dyn Write,
+    err: &mut dyn Write,
 ) -> Result<()> {
     for step in steps {
         if detector.runner().0.interrupted() {
             return Err(Error::Interrupted);
         }
-        match step {
-            Step::Dependency(package) => command(
-                detector,
-                &["sudo", "pacman", "-S", "--needed", package],
-                out,
-            )?,
-            Step::App(entry) => install_app(entry, detector, color, out)?,
-            Step::Flathub => command(
-                detector,
-                &[
-                    "flatpak",
-                    "remote-add",
-                    "--user",
-                    "--if-not-exists",
-                    "flathub",
-                    FLATHUB_REPO,
-                ],
-                out,
-            )?,
-            step => {
-                return Err(Error::Safety(format!(
-                    "binding {} steps is not ported yet",
-                    step.kind()
-                )));
-            }
+        let result = run_step(step, detector, fetcher, color, out, err);
+        if detector.runner().0.interrupted() {
+            return Err(Error::Interrupted);
         }
+        result?;
     }
     Ok(())
 }
 
-/// `Setup.install_app` for the package managers: run the install, then
-/// confirm it. Package state was read before the binding, so an install the
-/// cached report doesn't show is checked once more with fresh reports.
+/// One step of a binding.
+fn run_step(
+    step: &Step,
+    detector: &mut Detector,
+    fetcher: &mut dyn Fetcher,
+    color: bool,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> Result<()> {
+    match step {
+        Step::Dependency(package) => command(
+            detector,
+            &["sudo", "pacman", "-S", "--needed", package],
+            out,
+        ),
+        Step::App(entry) => install_app(entry, detector, fetcher, color, out, err),
+        Step::ReceiptMigrate(entry) => {
+            archives::migrate_receipt(entry, detector.files(), detector.architecture())
+        }
+        Step::Flathub => command(
+            detector,
+            &[
+                "flatpak",
+                "remote-add",
+                "--user",
+                "--if-not-exists",
+                "flathub",
+                FLATHUB_REPO,
+            ],
+            out,
+        ),
+        step => Err(Error::Safety(format!(
+            "binding {} steps is not ported yet",
+            step.kind()
+        ))),
+    }
+}
+
+/// `Setup.install_app`: install, then confirm it. A package manager runs its
+/// install command; an archive is downloaded and deployed by Hallow, and any
+/// conflict it left alone stops the rite. Package state was read before the
+/// binding, so an install the cached report doesn't show is checked once more
+/// with fresh reports.
 fn install_app(
     entry: &Entry,
     detector: &mut Detector,
+    fetcher: &mut dyn Fetcher,
     color: bool,
     out: &mut dyn Write,
+    err: &mut dyn Write,
 ) -> Result<()> {
-    let argv = managers::install_command(entry)?;
-    let argv: Vec<&str> = argv.iter().map(String::as_str).collect();
-    command(detector, &argv, out)?;
+    if entry.method() == "archive" {
+        out.flush()?;
+        let (files, architecture) = (detector.files(), detector.architecture());
+        let preserved = archives::install(entry, files, fetcher, architecture, err)?;
+        if !preserved.is_empty() {
+            return Err(Error::Safety(format!(
+                "Archive installation preserved conflicts: {}",
+                preserved.join(", ")
+            )));
+        }
+    } else {
+        let argv = managers::install_command(entry)?;
+        let argv: Vec<&str> = argv.iter().map(String::as_str).collect();
+        command(detector, &argv, out)?;
+    }
     if !detector.is_installed(entry)? {
         detector.forget();
         if !detector.is_installed(entry)? {
@@ -222,6 +265,7 @@ pub fn lock(files: &Files) -> Result<File> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fetch::FixtureFetcher;
     use crate::managers::testing::{entry, tool};
     use crate::runner::{Output, RecordingRunner};
     use crate::theme;
@@ -277,7 +321,12 @@ mod tests {
             color: false,
         };
         let mut out = Vec::new();
-        let result = binding.bind(runner, &mut out);
+        let result = binding.bind(
+            runner,
+            &mut FixtureFetcher::new(),
+            &mut out,
+            &mut std::io::sink(),
+        );
         (result, String::from_utf8(out).unwrap())
     }
 
@@ -396,7 +445,14 @@ mod tests {
     fn run_on(bench: &Bench, steps: &[Step], runner: &mut RecordingRunner) -> (Result<()>, String) {
         let mut detector = Detector::new(&bench.files, &bench.vars, runner, "x86_64");
         let mut out = Vec::new();
-        let result = run_steps(steps, &mut detector, false, &mut out);
+        let result = run_steps(
+            steps,
+            &mut detector,
+            &mut FixtureFetcher::new(),
+            false,
+            &mut out,
+            &mut std::io::sink(),
+        );
         (result, String::from_utf8(out).unwrap())
     }
 
@@ -466,9 +522,9 @@ mod tests {
     }
 
     #[test]
-    fn archives_and_the_vulkan_check_wait_for_their_ports() {
+    fn the_vulkan_check_waits_for_its_port() {
         let archive = entry(json!({"id": "omp", "method": "archive"}));
-        assert_eq!(unported(&Step::App(archive)), Some("#129"));
+        assert_eq!(unported(&Step::App(archive)), None);
         let vulkan = entry(json!({"id": "llama-cpp-vulkan", "method": "pacman"}));
         assert_eq!(unported(&Step::App(vulkan)), Some("#132"));
         assert_eq!(unported(&Step::App(pacman_entry("ncdu"))), None);

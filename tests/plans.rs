@@ -4,6 +4,7 @@
 use hallow::cli;
 use hallow::console::MemoryConsole;
 use hallow::env::{Env, Vars};
+use hallow::fetch::FixtureFetcher;
 use hallow::plan::document::{self, SCHEMA_VERSION};
 use hallow::rite;
 use hallow::runner::RecordingRunner;
@@ -54,7 +55,13 @@ fn run(env: &Env, arguments: &[&str]) -> (Result<u8, rite::Failure>, MemoryConso
     let args = cli::parse(std::iter::once("hallow").chain(arguments.iter().copied())).unwrap();
     let mut console = MemoryConsole::new();
     let mut runner = RecordingRunner::new();
-    let result = rite::run(&args, env, &mut runner, &mut console);
+    let result = rite::run(
+        &args,
+        env,
+        &mut runner,
+        &mut FixtureFetcher::new(),
+        &mut console,
+    );
     assert!(runner.calls.is_empty());
     (result, console)
 }
