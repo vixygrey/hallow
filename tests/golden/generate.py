@@ -409,6 +409,67 @@ def cli_errors() -> list[dict]:
     return cases
 
 
+# Read-only commands: what setup.py prints and returns for each argument list,
+# run like CLI_CASES. Later ports add cases here as their commands land.
+def command_cases() -> list[list[str]]:
+    circles = list(setup.profiles(setup.catalog()))
+    cases = [["--validate-catalog"], ["--list"], ["--grimoire", "--format", "json"]]
+    for circle in circles:
+        cases.append(["--list", "--circle", circle])
+        cases.append(["--grimoire", "--profile", circle, "--format", "json"])
+    cases += [
+        ["--list", "--only", "micro,Zellij", "--summon", " glow ", "--skip", "zellij"],
+        ["--list", "--circle", "Terminal,ai", "--banish", "micro", "--format", "json"],
+        ["--list", "--trust", "omp"],
+        ["--list", "--theme-only"],
+        ["--list", "--theme-only", "--format", "json"],
+        ["--list", "--summon", "mcro"],
+        ["--list", "--only", "mcro,granteed,zzzzzzzzzzz"],
+        ["--list", "--only", "zzzzzzzzzzz"],
+        ["--list", "--circle", "develper,termnal"],
+        ["--list", "--banish", "zzzz"],
+        ["--list", "--invite", "omp,nope"],
+    ]
+    return cases
+
+
+def run_command(arguments: list[str]) -> dict:
+    with tempfile.TemporaryDirectory(prefix="hallow-golden-") as temporary:
+        home = Path(temporary) / "home"
+        empty = Path(temporary) / "bin"
+        home.mkdir()
+        empty.mkdir()
+        result = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "setup.py"), *arguments],
+            env={"HOME": str(home), "PATH": str(empty)},
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            check=False,
+            cwd=temporary,
+        )
+        if any(home.iterdir()):
+            raise SystemExit(f"{arguments} wrote to its home directory")
+    stderr = result.stderr.decode()
+    usage = [line for line in stderr.splitlines() if line.startswith("setup.py: error: ")]
+    errors = [line for line in stderr.splitlines() if line.startswith("ERROR: ")]
+    if usage:
+        failure = {"kind": "usage", "message": usage[-1][len("setup.py: error: ") :]}
+    elif errors:
+        failure = {"kind": "error", "message": errors[-1][len("ERROR: ") :]}
+    else:
+        failure = None
+    return {
+        "arguments": arguments,
+        "exit_code": result.returncode,
+        "stdout": result.stdout.decode(),
+        "failure": failure,
+    }
+
+
+def commands() -> list[dict]:
+    return [run_command(arguments) for arguments in command_cases()]
+
+
 # Synthetic archive entries: one per identity rule deployment_spec() has.
 def artifact(label: str, **extra) -> dict:
     return {"url": f"https://example.invalid/{label}", "sha256": sha(label), **extra}
@@ -659,6 +720,7 @@ def fixtures() -> dict[str, bytes]:
         "suggestions.json": document(suggestions()),
         "catalog-errors.json": document(catalog_errors()),
         "cli-errors.json": document(cli_errors()),
+        "commands.json": document(commands()),
         "spec-digests.json": document(spec_digests()),
         "launchers.json": document(launchers()),
         "catalog-digest.txt": (setup.catalog_digest() + "\n").encode(),
