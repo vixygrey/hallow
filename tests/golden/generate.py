@@ -107,6 +107,29 @@ def shell() -> dict:
     }
 
 
+# repr(): error messages quote user-supplied paths the way Python does.
+REPR_INPUTS = [
+    "../escape",
+    "",
+    "it's",
+    'say "hi"',
+    'it\'s "both"',
+    "back\\slash",
+    "tab\tline\ncr\r",
+    "\x00\x1f\x7f",
+    "café zoë",
+    "\xa0\xad\x85",
+    "\u2028\u2029\u200b\ufeff",
+    "\ue000",
+    "🕯️ \U0001f600",
+    "\U000f0000",
+]
+
+
+def python_repr() -> list[dict]:
+    return [{"input": value, "output": repr(value)} for value in REPR_INPUTS]
+
+
 # Synthetic archive entries: one per identity rule deployment_spec() has.
 def artifact(label: str, **extra) -> dict:
     return {"url": f"https://example.invalid/{label}", "sha256": sha(label), **extra}
@@ -352,6 +375,7 @@ def fixtures() -> dict[str, bytes]:
     return {
         "json-writer.json": document(json_writer()),
         "shlex.json": document(shell()),
+        "repr.json": document(python_repr()),
         "spec-digests.json": document(spec_digests()),
         "launchers.json": document(launchers()),
         "catalog-digest.txt": (setup.catalog_digest() + "\n").encode(),
