@@ -332,14 +332,17 @@ mod tests {
     #[test]
     fn ctrl_c_during_a_command_is_caught_and_stops_the_rite() {
         // The only test that raises SIGINT in this process, so the only one
-        // that reads the real runner's flag.
+        // that reads the real runner's flag. The test harness is
+        // multithreaded, so another thread may take the signal; the command
+        // lingers to let the handler run before it returns. (Hallow itself is
+        // single-threaded here, so the handler runs before `wait` returns.)
         let mut runner = ProcessRunner;
         assert!(!runner.interrupted());
         runner.catch_interrupts().unwrap();
         let error = run(
             &mut runner,
             &vars("/usr/bin:/bin"),
-            &["sh", "-c", "kill -INT $PPID"],
+            &["sh", "-c", "kill -INT $PPID; sleep 1"],
             false,
         )
         .unwrap_err();
