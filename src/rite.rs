@@ -1,9 +1,10 @@
 //! The rite's top-level flow: `main()` in `setup.py`, ported one command at a
-//! time. `--validate-catalog` and `--grimoire` are complete (#115); every other
-//! command is refused until its port lands.
+//! time. `--validate-catalog`, `--grimoire` (#115), and `--completion` (#116)
+//! are complete; every other command is refused until its port lands.
 
 use crate::catalog::{self, Catalog};
 use crate::cli::{self, Args, Format, Intent};
+use crate::completion;
 use crate::pyfmt::{self, Style};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -47,7 +48,12 @@ pub fn run(args: &Args, terminal: bool, out: &mut dyn Write) -> Result<u8, Failu
     }
     args.check_selection().map_err(Failure::Usage)?;
     let catalog = Catalog::load().map_err(error)?;
-    if args.completion.is_some() || args.interactive(terminal) {
+    if let Some(shell) = args.completion {
+        let flags = completion::flags(&cli::command());
+        writeln!(out, "{}", completion::script(shell, &flags, &catalog)).map_err(error)?;
+        return Ok(0);
+    }
+    if args.interactive(terminal) {
         return Err(not_ready());
     }
     let profiles = resolve_circles(&catalog, &args.profile)?;
@@ -188,7 +194,6 @@ mod tests {
         for list in [
             &["--vigil"][..],
             &["--divine"][..],
-            &["--completion", "bash"][..],
             &["--bind-plan", "plan.json"][..],
             &["--theme-only"][..],
         ] {

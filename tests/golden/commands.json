@@ -314,5 +314,47 @@
       "message": "Unknown --trust entries: nope; use --list"
     },
     "stdout": ""
+  },
+  {
+    "arguments": [
+      "--completion",
+      "bash"
+    ],
+    "exit_code": 0,
+    "failure": null,
+    "stdout": "_setup_sh_complete() {\n  local cur prev\n  cur=\"${COMP_WORDS[COMP_CWORD]}\"\n  prev=\"${COMP_WORDS[COMP_CWORD-1]}\"\n  case \"$prev\" in\n    --only|--summon|--skip|--banish|--trust|--invite) COMPREPLY=($(compgen -W \"actionlint aerc age aria2 ast-grep atuin aws-cdk-cli aws-cli bandwhich bitwarden calcurse calibre caligula d2 delta dive doggo dracula-sakura-wallpaper duf eilmeldung gitleaks gitlogue glow granted hadolint harlequin hf iamlive jless jpegoptim lazydocker libreoffice llama-cpp-vulkan lnav micro mkcert ncdu nmap obsidian omp ouch oxipng pnpm podman podman-compose posting pre-commit prettier rclone rsync ruff session-manager-plugin shellcheck shfmt ssh-audit trippy trivy typos uv vivid watchexec xh yq zed zellij\" -- \"$cur\")); return 0 ;;\n    --profile|--circle) COMPREPLY=($(compgen -W \"ai cloud desktop developer other security terminal\" -- \"$cur\")); return 0 ;;\n    --format) COMPREPLY=($(compgen -W \"text json\" -- \"$cur\")); return 0 ;;\n    --completion) COMPREPLY=($(compgen -W \"bash zsh\" -- \"$cur\")); return 0 ;;\n  esac\n  COMPREPLY=($(compgen -W \"--apply --apply-plan --apps-only --banish --bind --bind-plan --circle --completion --desktop --diff --divine --doctor --fixed-theme --format --grimoire --help --inscribe --interactive --invite --list --only --plan-out --profile --quiet --replace --scry --skip --status --summon --theme-only --trust --validate-catalog --vigil -h -i\" -- \"$cur\"))\n}\ncomplete -F _setup_sh_complete setup.sh\ncomplete -F _setup_sh_complete ./setup.sh\n\n"
+  },
+  {
+    "arguments": [
+      "--completion",
+      "zsh"
+    ],
+    "exit_code": 0,
+    "failure": null,
+    "stdout": "#compdef setup.sh\n_setup_sh() {\n  local -a flags ids names\n  flags=(--apply --apply-plan --apps-only --banish --bind --bind-plan --circle --completion --desktop --diff --divine --doctor --fixed-theme --format --grimoire --help --inscribe --interactive --invite --list --only --plan-out --profile --quiet --replace --scry --skip --status --summon --theme-only --trust --validate-catalog --vigil -h -i)\n  ids=(actionlint aerc age aria2 ast-grep atuin aws-cdk-cli aws-cli bandwhich bitwarden calcurse calibre caligula d2 delta dive doggo dracula-sakura-wallpaper duf eilmeldung gitleaks gitlogue glow granted hadolint harlequin hf iamlive jless jpegoptim lazydocker libreoffice llama-cpp-vulkan lnav micro mkcert ncdu nmap obsidian omp ouch oxipng pnpm podman podman-compose posting pre-commit prettier rclone rsync ruff session-manager-plugin shellcheck shfmt ssh-audit trippy trivy typos uv vivid watchexec xh yq zed zellij)\n  names=(ai cloud desktop developer other security terminal)\n  case \"$words[CURRENT-1]\" in\n    --only|--summon|--skip|--banish|--trust|--invite) _values -s , 'catalog id' $ids; return ;;\n    --profile|--circle) _values -s , 'profile' $names; return ;;\n    --format) _values 'format' text json; return ;;\n    --completion) _values 'shell' bash zsh; return ;;\n  esac\n  _describe 'flag' flags\n}\ncompdef _setup_sh setup.sh ./setup.sh\n\n"
+  },
+  {
+    "arguments": [
+      "--completion",
+      "zsh",
+      "--only",
+      "not-in-the-grimoire"
+    ],
+    "exit_code": 0,
+    "failure": null,
+    "stdout": "#compdef setup.sh\n_setup_sh() {\n  local -a flags ids names\n  flags=(--apply --apply-plan --apps-only --banish --bind --bind-plan --circle --completion --desktop --diff --divine --doctor --fixed-theme --format --grimoire --help --inscribe --interactive --invite --list --only --plan-out --profile --quiet --replace --scry --skip --status --summon --theme-only --trust --validate-catalog --vigil -h -i)\n  ids=(actionlint aerc age aria2 ast-grep atuin aws-cdk-cli aws-cli bandwhich bitwarden calcurse calibre caligula d2 delta dive doggo dracula-sakura-wallpaper duf eilmeldung gitleaks gitlogue glow granted hadolint harlequin hf iamlive jless jpegoptim lazydocker libreoffice llama-cpp-vulkan lnav micro mkcert ncdu nmap obsidian omp ouch oxipng pnpm podman podman-compose posting pre-commit prettier rclone rsync ruff session-manager-plugin shellcheck shfmt ssh-audit trippy trivy typos uv vivid watchexec xh yq zed zellij)\n  names=(ai cloud desktop developer other security terminal)\n  case \"$words[CURRENT-1]\" in\n    --only|--summon|--skip|--banish|--trust|--invite) _values -s , 'catalog id' $ids; return ;;\n    --profile|--circle) _values -s , 'profile' $names; return ;;\n    --format) _values 'format' text json; return ;;\n    --completion) _values 'shell' bash zsh; return ;;\n  esac\n  _describe 'flag' flags\n}\ncompdef _setup_sh setup.sh ./setup.sh\n\n"
+  },
+  {
+    "arguments": [
+      "--completion",
+      "bash",
+      "--status"
+    ],
+    "exit_code": 2,
+    "failure": {
+      "kind": "usage",
+      "message": "--status cannot be combined with apply, planning, replacement, or desktop options"
+    },
+    "stdout": ""
   }
 ]
