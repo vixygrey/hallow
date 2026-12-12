@@ -411,6 +411,8 @@ def cli_errors() -> list[dict]:
 
 # Read-only commands: what setup.py prints and returns for each argument list,
 # run like CLI_CASES. Later ports add cases here as their commands land.
+# argparse's own parse errors (unknown flags, bad choices) don't belong here:
+# the Rust port words those as clap does.
 def command_cases() -> list[list[str]]:
     circles = list(setup.profiles(setup.catalog()))
     cases = [["--validate-catalog"], ["--list"], ["--grimoire", "--format", "json"]]
@@ -429,6 +431,10 @@ def command_cases() -> list[list[str]]:
         ["--list", "--circle", "develper,termnal"],
         ["--list", "--banish", "zzzz"],
         ["--list", "--invite", "omp,nope"],
+        ["--completion", "bash"],
+        ["--completion", "zsh"],
+        ["--completion", "zsh", "--only", "not-in-the-grimoire"],
+        ["--completion", "bash", "--status"],
     ]
     return cases
 
