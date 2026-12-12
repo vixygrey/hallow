@@ -1,6 +1,6 @@
 //! `pyfmt` against the golden fixtures Python wrote (tests/golden, #110).
 
-use hallow::pyfmt::{Style, join, quote, to_json};
+use hallow::pyfmt::{Style, join, quote, repr, to_json};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -102,5 +102,12 @@ fn launchers_quote_their_target_like_python() {
             assert!(target.starts_with(text(&case["home"])), "{name}: {target}");
             assert_eq!(quote(&target), quoted, "{name}");
         }
+    }
+}
+
+#[test]
+fn repr_matches_python() {
+    for case in fixture("repr.json").as_array().unwrap() {
+        assert_eq!(repr(text(&case["input"])), text(&case["output"]));
     }
 }

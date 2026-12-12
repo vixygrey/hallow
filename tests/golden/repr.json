@@ -1,0 +1,58 @@
+[
+  {
+    "input": "../escape",
+    "output": "'../escape'"
+  },
+  {
+    "input": "",
+    "output": "''"
+  },
+  {
+    "input": "it's",
+    "output": "\"it's\""
+  },
+  {
+    "input": "say \"hi\"",
+    "output": "'say \"hi\"'"
+  },
+  {
+    "input": "it's \"both\"",
+    "output": "'it\\'s \"both\"'"
+  },
+  {
+    "input": "back\\slash",
+    "output": "'back\\\\slash'"
+  },
+  {
+    "input": "tab\tline\ncr\r",
+    "output": "'tab\\tline\\ncr\\r'"
+  },
+  {
+    "input": "\u0000\u001f\u007f",
+    "output": "'\\x00\\x1f\\x7f'"
+  },
+  {
+    "input": "caf\u00e9 zo\u00eb",
+    "output": "'caf\u00e9 zo\u00eb'"
+  },
+  {
+    "input": "\u00a0\u00ad\u0085",
+    "output": "'\\xa0\\xad\\x85'"
+  },
+  {
+    "input": "\u2028\u2029\u200b\ufeff",
+    "output": "'\\u2028\\u2029\\u200b\\ufeff'"
+  },
+  {
+    "input": "\ue000",
+    "output": "'\\ue000'"
+  },
+  {
+    "input": "\ud83d\udd6f\ufe0f \ud83d\ude00",
+    "output": "'\ud83d\udd6f\ufe0f \ud83d\ude00'"
+  },
+  {
+    "input": "\udb80\udc00",
+    "output": "'\\U000f0000'"
+  }
+]

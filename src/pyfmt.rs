@@ -183,6 +183,86 @@ where
         .join(" ")
 }
 
+/// Python's `repr()` of a string, as Hallow's error messages quote paths:
+/// single quotes unless the text contains `'` and no `"`; backslash, the quote,
+/// `\t`, `\n`, and `\r` escaped; other non-printable characters as `\xNN`,
+/// `\uNNNN`, or `\UNNNNNNNN`.
+///
+/// Python decides "printable" from the full Unicode database. This covers the
+/// categories Python escapes (control, format, separators other than the space,
+/// and private use) for every assigned code point, but treats unassigned code
+/// points as printable, where Python would escape them.
+pub fn repr(text: &str) -> String {
+    let quote = if text.contains('\'') && !text.contains('"') {
+        '"'
+    } else {
+        '\''
+    };
+    let mut out = String::new();
+    out.push(quote);
+    for character in text.chars() {
+        match character {
+            '\\' => out.push_str("\\\\"),
+            '\t' => out.push_str("\\t"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            _ if character == quote => {
+                out.push('\\');
+                out.push(character);
+            }
+            ' '..='~' => out.push(character),
+            _ if character.is_ascii() || !python_printable(character) => {
+                let code = u32::from(character);
+                if code <= 0xff {
+                    write!(out, "\\x{code:02x}").unwrap();
+                } else if code <= 0xffff {
+                    write!(out, "\\u{code:04x}").unwrap();
+                } else {
+                    write!(out, "\\U{code:08x}").unwrap();
+                }
+            }
+            _ => out.push(character),
+        }
+    }
+    out.push(quote);
+    out
+}
+
+/// Non-ASCII code points Python's `str.isprintable()` rejects: categories Cc,
+/// Cf, Zs (other than the space), Zl, Zp, and Co.
+fn python_printable(character: char) -> bool {
+    !matches!(
+        u32::from(character),
+        0x80..=0xa0
+            | 0xad
+            | 0x600..=0x605
+            | 0x61c
+            | 0x6dd
+            | 0x70f
+            | 0x890..=0x891
+            | 0x8e2
+            | 0x1680
+            | 0x180e
+            | 0x2000..=0x200f
+            | 0x2028..=0x202f
+            | 0x205f..=0x2064
+            | 0x2066..=0x206f
+            | 0x3000
+            | 0xe000..=0xf8ff
+            | 0xfeff
+            | 0xfff9..=0xfffb
+            | 0x110bd
+            | 0x110cd
+            | 0x13430..=0x1343f
+            | 0x1bca0..=0x1bca3
+            | 0x1d173..=0x1d17a
+            | 0xe0001
+            | 0xe0020..=0xe007f
+            | 0xf0000..=0xffffd
+            | 0x100000..=0x10fffd
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
