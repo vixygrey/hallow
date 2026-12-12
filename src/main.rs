@@ -2,6 +2,7 @@ use clap::error::ErrorKind;
 use hallow::cli;
 use hallow::console::{Console, ProcessConsole};
 use hallow::env::Env;
+use hallow::files::INTERRUPTED;
 use hallow::rite::{self, Failure};
 use hallow::runner::ProcessRunner;
 use std::process::ExitCode;
@@ -23,6 +24,10 @@ fn main() -> ExitCode {
             // If stderr itself is gone there is nowhere left to report to.
             let _ = writeln!(console.err(), "ERROR: {message}");
             ExitCode::from(2)
+        }
+        Err(Failure::Interrupted) => {
+            let _ = writeln!(console.err(), "{INTERRUPTED}");
+            ExitCode::from(130)
         }
     }
 }

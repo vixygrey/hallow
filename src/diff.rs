@@ -147,6 +147,7 @@ pub fn scry(requested: &[String], files: &Files, env: &Env, apps_only: bool) -> 
             let kind = match &error {
                 Error::Safety(_) => "SafetyError",
                 Error::Io(error) => python_error_name(error),
+                Error::Interrupted => return Err(Error::Interrupted),
             };
             refuse(format!(
                 "Protected or unsuitable --diff path: {name} ({kind})"
