@@ -8,6 +8,7 @@ pub mod completion;
 pub mod diff;
 pub mod difflib;
 pub mod embedded;
+pub mod env;
 pub mod files;
 pub mod managers;
 pub mod plan;

@@ -274,6 +274,43 @@ pub fn strip(text: &str) -> &str {
     text.trim_matches(isspace)
 }
 
+/// Python's `str.splitlines()`: splits on every line boundary Python knows
+/// (`\n`, `\r`, `\r\n`, and the Unicode separators), with no trailing empty line.
+pub fn splitlines(text: &str) -> Vec<&str> {
+    let boundary = |c: char| {
+        matches!(
+            c,
+            '\n' | '\r'
+                | '\u{0b}'
+                | '\u{0c}'
+                | '\u{1c}'
+                | '\u{1d}'
+                | '\u{1e}'
+                | '\u{85}'
+                | '\u{2028}'
+                | '\u{2029}'
+        )
+    };
+    let mut lines = Vec::new();
+    let mut start = 0;
+    let mut characters = text.char_indices().peekable();
+    while let Some((index, character)) = characters.next() {
+        if boundary(character) {
+            lines.push(&text[start..index]);
+            let mut end = index + character.len_utf8();
+            if character == '\r' && characters.peek().map(|(_, next)| *next) == Some('\n') {
+                characters.next();
+                end += 1;
+            }
+            start = end;
+        }
+    }
+    if start < text.len() {
+        lines.push(&text[start..]);
+    }
+    lines
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -363,6 +400,16 @@ mod tests {
         assert!(isspace('\u{1f}') && isspace(' ') && isspace('\u{85}'));
         assert!(!isspace('\u{200b}'));
         assert_eq!(strip("\u{1c} a b \t"), "a b");
+    }
+
+    #[test]
+    fn splitlines_follows_python() {
+        assert_eq!(
+            splitlines("a\nb\r\nc\rd\u{2028}e\n"),
+            ["a", "b", "c", "d", "e"]
+        );
+        assert_eq!(splitlines("a\n\nb"), ["a", "", "b"]);
+        assert!(splitlines("").is_empty());
     }
 
     #[test]
