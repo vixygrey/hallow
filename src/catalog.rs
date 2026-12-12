@@ -288,15 +288,9 @@ pub fn digest_of(files: &[(&str, &[u8])]) -> String {
 
 // Python string semantics the rules depend on.
 
-/// Python's `str.isspace()`: Unicode whitespace plus the ASCII information
-/// separators U+001C to U+001F, which Rust doesn't count.
-fn py_isspace(character: char) -> bool {
-    character.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&character)
-}
-
 /// Python's `name.lower().strip()`.
 fn alias_key(name: &str) -> String {
-    name.to_lowercase().trim_matches(py_isspace).to_string()
+    pyfmt::strip(&name.to_lowercase()).to_string()
 }
 
 /// Python's `str()` of an ID in error messages.
@@ -551,7 +545,7 @@ fn check_entry(entry: &Map<String, Value>, seen: &mut HashSet<String>) -> Result
     let Some(package) = str_of(entry, "package") else {
         return invalid();
     };
-    if package.is_empty() || package.starts_with('-') || package.chars().any(py_isspace) {
+    if package.is_empty() || package.starts_with('-') || package.chars().any(pyfmt::isspace) {
         return safety(format!("Invalid package: {identifier}"));
     }
     if VERSIONED.contains(&method) && !str_of(entry, "version").is_some_and(is_version) {
@@ -637,9 +631,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn whitespace_follows_python() {
-        assert!(py_isspace('\u{1f}') && py_isspace(' ') && py_isspace('\u{85}'));
-        assert!(!py_isspace('\u{200b}'));
+    fn alias_keys_lowercase_and_strip_like_python() {
         assert_eq!(alias_key("  Micro\u{1c}"), "micro");
     }
 
