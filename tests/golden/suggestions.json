@@ -1,0 +1,35 @@
+[
+  {
+    "candidates": "aliases",
+    "hint": "micro (not 'mcro')",
+    "unknown": [
+      "mcro"
+    ]
+  },
+  {
+    "candidates": "aliases",
+    "hint": "granted (not 'granteed'); micro (not 'mcro')",
+    "unknown": [
+      "mcro",
+      "zzzzzzzzzzz",
+      "granteed",
+      "lazygit"
+    ]
+  },
+  {
+    "candidates": "aliases",
+    "hint": "",
+    "unknown": [
+      "zzzzzzzzzzz"
+    ]
+  },
+  {
+    "candidates": "circles",
+    "hint": "developer (not 'develper'); terminal (not 'termnal')",
+    "unknown": [
+      "develper",
+      "termnal",
+      "it's"
+    ]
+  }
+]
