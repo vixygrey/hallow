@@ -355,7 +355,7 @@ mod tests {
 
     #[test]
     fn old_wards_are_counted_in_the_sealed_message() {
-        let (root, mut files) = home();
+        let (root, files) = home();
         let mut names = Vec::new();
         for (name, data) in theme::dotfiles() {
             files.put(&name, data, 0o600).unwrap();
