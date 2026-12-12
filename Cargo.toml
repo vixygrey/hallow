@@ -9,7 +9,7 @@ publish = false
 
 [dependencies]
 clap = { version = "4.6.10", default-features = false, features = ["std", "help", "usage", "error-context", "suggestions"] }
-rustix = { version = "1.1.6", features = ["fs"] }
+rustix = { version = "1.1.6", features = ["fs", "process", "system"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 sha2 = "0.11.3"
 tempfile = "3.27.0"
