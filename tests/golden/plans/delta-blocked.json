@@ -16,7 +16,7 @@
   "blockers": [
     "delta: pacman is unavailable in preview; apply requires a Ryoku CachyOS host"
   ],
-  "catalog_digest": "5e2a39a2d1a45a3507dd9ce3c7f917062fd68ed90c58aa8dffebd077520e2889",
+  "catalog_digest": "53880ff91a974417b630e96354d0c811f74c0d589f1819f294310e73a874c2fd",
   "intent": {
     "apps_only": true,
     "fixed_theme": false,
