@@ -764,6 +764,16 @@ def receipts() -> dict[str, bytes]:
 PLANS = {
     "apps-only-omp": ["--apps-only", "--only", "omp", "--trust", "omp"],
     "theme-only": ["--theme-only"],
+    "theme-replace": ["--theme-only", "--replace", "./.zshrc", "--replace", ".config//bat/config"],
+    "delta-blocked": ["--apps-only", "--only", "delta"],
+    "terminal-circle": ["--circle", "terminal", "--banish", "zellij"],
+    "desktop": [
+        "--desktop",
+        "--only",
+        "dracula-sakura-wallpaper",
+        "--trust",
+        "dracula-sakura-wallpaper",
+    ],
 }
 PINNED = """
 import sys
@@ -779,6 +789,7 @@ with patch.object(archives, "machine_arch", return_value="x86_64"), \\
 
 def plans() -> dict[str, bytes]:
     outputs = {}
+    exit_codes = {}
     for name, arguments in PLANS.items():
         with tempfile.TemporaryDirectory(prefix="hallow-golden-") as temporary:
             home = Path(temporary) / "home"
@@ -793,15 +804,17 @@ def plans() -> dict[str, bytes]:
                 capture_output=True,
                 check=False,
             )
-            if result.returncode != 0 or not plan.exists():
+            if result.returncode not in (0, 2) or not plan.exists():
                 raise SystemExit(
                     f"Plan {name} failed ({result.returncode}): {result.stderr.decode()}"
                 )
             outputs[f"plans/{name}.json"] = plan.read_bytes()
+            exit_codes[name] = result.returncode
     outputs["plans.json"] = document(
         {
             name: {
                 "arguments": arguments,
+                "exit_code": exit_codes[name],
                 "home": "empty temporary directory",
                 "path": "empty directory (no package managers)",
                 "preflight": {

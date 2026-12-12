@@ -1,0 +1,43 @@
+{
+  "actions": [
+    {
+      "kind": "git-delta-config",
+      "value": null
+    },
+    {
+      "id": "delta",
+      "kind": "app",
+      "method": "pacman",
+      "package": "git-delta",
+      "source": "https://github.com/dandavison/delta",
+      "version": ""
+    }
+  ],
+  "blockers": [
+    "delta: pacman is unavailable in preview; apply requires a Ryoku CachyOS host"
+  ],
+  "catalog_digest": "18629fb156e50339928a5665a69350330d308e13791cb9bae7bc8755ed3b90fd",
+  "intent": {
+    "apps_only": true,
+    "desktop": false,
+    "fixed_theme": false,
+    "only": [
+      "delta"
+    ],
+    "profiles": [],
+    "replace": [],
+    "skip": [],
+    "theme_only": false,
+    "trust": []
+  },
+  "preflight": {
+    "architecture": "x86_64",
+    "is_ryoku_cachyos": false,
+    "platform": "linux"
+  },
+  "preserved_conflicts": [],
+  "schema_version": 4,
+  "selected_ids": [
+    "delta"
+  ]
+}
