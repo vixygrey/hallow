@@ -16,6 +16,7 @@ pub mod prompts;
 pub mod pyfmt;
 pub mod report;
 pub mod rite;
+pub mod runner;
 pub mod theme;
 
 // The build script's data rules, compiled into the tests so the cases that
