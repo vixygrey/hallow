@@ -274,7 +274,7 @@ mod tests {
             std::fs::write(&path, "[Application]\nname=com.bitwarden.desktop\n").unwrap();
         };
         {
-            let mut detector = Detector::new(&files, &vars, &mut runner);
+            let mut detector = Detector::new(&files, &vars, &mut runner, "x86_64");
             detector.system_flatpak = system.clone();
             metadata(&detector.flatpak_data());
             assert!(
@@ -285,7 +285,7 @@ mod tests {
         tool(&bin, "flatpak");
         let custom = root.path().join("data");
         vars.insert("XDG_DATA_HOME".into(), custom.clone().into());
-        let mut detector = Detector::new(&files, &vars, &mut runner);
+        let mut detector = Detector::new(&files, &vars, &mut runner, "x86_64");
         detector.system_flatpak = system.clone();
         assert_eq!(detector.flatpak_data(), custom.join("flatpak"));
         assert!(
@@ -308,7 +308,7 @@ mod tests {
         let mut vars = path(root.path());
         vars.insert("XDG_DATA_HOME".into(), "".into());
         let mut runner = RecordingRunner::new();
-        let detector = Detector::new(&files, &vars, &mut runner);
+        let detector = Detector::new(&files, &vars, &mut runner, "x86_64");
         assert_eq!(
             detector.flatpak_data(),
             files.home().join(".local/share/flatpak")
@@ -322,7 +322,7 @@ mod tests {
         let files = Files::new(root.path(), Vec::<String>::new()).unwrap();
         let vars = path(root.path());
         let mut runner = RecordingRunner::new();
-        let detector = Detector::new(&files, &vars, &mut runner);
+        let detector = Detector::new(&files, &vars, &mut runner, "x86_64");
         let config = detector.flatpak_data().join("repo/config");
         std::fs::create_dir_all(config.parent().unwrap()).unwrap();
         let real = root.path().join("real-config");

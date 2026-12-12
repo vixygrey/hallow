@@ -137,7 +137,7 @@ mod tests {
         let vars = path(&machine.bin);
         command(&machine.home, 0o755);
         let mut runner = listing(&installed("3.9.10"));
-        let mut detector = Detector::new(&machine.files, &vars, &mut runner);
+        let mut detector = Detector::new(&machine.files, &vars, &mut runner, "x86_64");
         assert!(detector.is_installed(&prettier()).unwrap());
         assert!(detector.is_installed(&prettier()).unwrap());
         drop(detector);
@@ -154,7 +154,7 @@ mod tests {
         let vars = path(&machine.bin);
         command(&machine.home, 0o755);
         let mut runner = listing(&installed("0.0.1"));
-        let mut detector = Detector::new(&machine.files, &vars, &mut runner);
+        let mut detector = Detector::new(&machine.files, &vars, &mut runner, "x86_64");
         assert!(!detector.is_installed(&prettier()).unwrap());
     }
 
@@ -163,7 +163,7 @@ mod tests {
         let machine = machine();
         let vars = path(&machine.bin);
         let mut runner = listing(&installed("3.9.10"));
-        let mut detector = Detector::new(&machine.files, &vars, &mut runner);
+        let mut detector = Detector::new(&machine.files, &vars, &mut runner, "x86_64");
         assert!(!detector.is_installed(&prettier()).unwrap(), "no command");
         let path = command(&machine.home, 0o644);
         assert!(
@@ -187,7 +187,7 @@ mod tests {
         let vars = path(&machine.bin);
         command(&machine.home, 0o755);
         let mut runner = listing(&installed("3.9.10"));
-        let mut detector = Detector::new(&machine.files, &vars, &mut runner);
+        let mut detector = Detector::new(&machine.files, &vars, &mut runner, "x86_64");
         assert_eq!(detector.pnpm_version("prettier").unwrap(), None);
         assert!(!detector.is_installed(&prettier()).unwrap());
         drop(detector);
@@ -208,7 +208,7 @@ mod tests {
             {"dependencies": {"prettier": {"version": "9.9.9"}}}
         ]);
         let mut runner = listing(&report.to_string());
-        let mut detector = Detector::new(&machine.files, &vars, &mut runner);
+        let mut detector = Detector::new(&machine.files, &vars, &mut runner, "x86_64");
         assert_eq!(
             detector.pnpm_version("prettier").unwrap().as_deref(),
             Some("3.9.10")
@@ -234,7 +234,7 @@ mod tests {
                     ..Output::default()
                 },
             );
-            let mut detector = Detector::new(&machine.files, &vars, &mut runner);
+            let mut detector = Detector::new(&machine.files, &vars, &mut runner, "x86_64");
             let error = detector.pnpm_version("prettier").unwrap_err();
             assert_eq!(error.to_string(), message);
         }

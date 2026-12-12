@@ -7,6 +7,7 @@ mod pacman;
 pub mod pnpm;
 mod uv;
 
+use crate::archives;
 use crate::catalog::Entry;
 use crate::env::{self, Vars};
 use crate::files::{Error, Files, Result};
@@ -21,6 +22,8 @@ pub struct Detector<'a> {
     files: &'a Files,
     vars: &'a Vars,
     runner: &'a mut dyn Runner,
+    /// The architecture archive artifacts are chosen for (`Env::architecture`).
+    architecture: &'a str,
     pacman: Option<BTreeSet<String>>,
     pnpm: Option<Vec<serde_json::Value>>,
     uv: Option<Vec<String>>,
@@ -30,12 +33,18 @@ pub struct Detector<'a> {
 
 impl<'a> Detector<'a> {
     /// A detector for the home in `files`, running commands with `vars`
-    /// (`Env::command_vars`) through `runner`.
-    pub fn new(files: &'a Files, vars: &'a Vars, runner: &'a mut dyn Runner) -> Self {
+    /// (`Env::command_vars`) through `runner`, on `architecture`.
+    pub fn new(
+        files: &'a Files,
+        vars: &'a Vars,
+        runner: &'a mut dyn Runner,
+        architecture: &'a str,
+    ) -> Self {
         Detector {
             files,
             vars,
             runner,
+            architecture,
             pacman: None,
             pnpm: None,
             uv: None,
@@ -70,10 +79,7 @@ impl<'a> Detector<'a> {
             "flatpak" => self.flatpak_has(entry),
             "pnpm" => self.pnpm_has(entry),
             "uv" => self.uv_has(entry),
-            // Archive receipts are read with #119.
-            "archive" => Err(Error::Safety(
-                "archive detection is not ported yet".to_string(),
-            )),
+            "archive" => archives::installed(entry, self.files, self.architecture),
             _ => Ok(false),
         }
     }

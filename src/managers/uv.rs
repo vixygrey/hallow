@@ -68,7 +68,7 @@ mod tests {
                 ..Output::default()
             },
         );
-        let mut detector = Detector::new(&files, &vars, &mut runner);
+        let mut detector = Detector::new(&files, &vars, &mut runner, "x86_64");
         for (package, version, expected) in [
             ("posting", "2.7.0", true),
             ("posting", "2.6.0", false),
@@ -100,7 +100,7 @@ mod tests {
             },
         );
         let posting = tool_entry("posting", "2.7.0");
-        let mut detector = Detector::new(&files, &vars, &mut runner);
+        let mut detector = Detector::new(&files, &vars, &mut runner, "x86_64");
         assert!(!detector.is_installed(&posting).unwrap());
         tool(root.path(), "uv");
         let error = detector.is_installed(&posting).unwrap_err();
