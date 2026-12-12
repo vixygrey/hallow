@@ -366,7 +366,6 @@ fn matrix(catalog: &Catalog) -> Vec<(Machine, Vec<String>)> {
         &["--scry", kitty, "--format", "json"],
         &["--scry", kitty, "--vigil"],
         &["--scry", kitty, "--replace", kitty],
-        &["--scry", kitty, "--desktop"],
         &["--scry", kitty, "--completion", "bash"],
         &["--scry", kitty, "--inscribe", "plan.json"],
         &["--validate-catalog", "--grimoire"],
@@ -379,7 +378,6 @@ fn matrix(catalog: &Catalog) -> Vec<(Machine, Vec<String>)> {
         &["--vigil", "--bind"],
         &["--vigil", "--format", "json", "--inscribe", "plan.json"],
         &["--vigil", "--replace", ".zshrc"],
-        &["--vigil", "--desktop"],
         &["--vigil", "--divine"],
         &["--divine", "--only", "micro"],
         &["--divine", "--theme-only"],
@@ -388,7 +386,6 @@ fn matrix(catalog: &Catalog) -> Vec<(Machine, Vec<String>)> {
         &["--format", "text", "--inscribe", "plan.json"],
         &["--only", ","],
         &["--circle", " , "],
-        &["--desktop", "--apps-only"],
         &["--fixed-theme", "--apps-only"],
         &["--theme-only", "--only", "micro"],
         &["--theme-only", "--banish", "micro"],
@@ -458,16 +455,6 @@ fn matrix(catalog: &Catalog) -> Vec<(Machine, Vec<String>)> {
         on(
             machine,
             &["--circle", "terminal,developer", "--banish", "micro,zellij"],
-        );
-        on(
-            machine,
-            &[
-                "--desktop",
-                "--only",
-                "dracula-sakura-wallpaper",
-                "--invite",
-                "dracula-sakura-wallpaper",
-            ],
         );
         // Plans, printed and inscribed.
         on(machine, &["--format", "json"]);
@@ -576,7 +563,6 @@ fn python_and_rust_agree() {
         "PLAN dependency: ",
         "PLAN git-delta-config: ",
         "PLAN bat-cache: ",
-        "PLAN desktop: <root>/home/.local/share/hallow/apps/dracula-sakura-wallpaper/",
         "PLANNED ",
         "INSTALLED micro",
         "existing d2-bin may conflict",

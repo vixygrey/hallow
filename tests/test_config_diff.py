@@ -144,7 +144,6 @@ class ConfigDiff(unittest.TestCase):
             ("--doctor",),
             ("--list",),
             ("--validate-catalog",),
-            ("--desktop",),
             ("--replace", KITTY),
         ]
         for flags in combinations:

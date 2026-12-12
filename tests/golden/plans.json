@@ -31,23 +31,6 @@
       "platform": "linux"
     }
   },
-  "desktop": {
-    "arguments": [
-      "--desktop",
-      "--only",
-      "dracula-sakura-wallpaper",
-      "--trust",
-      "dracula-sakura-wallpaper"
-    ],
-    "exit_code": 2,
-    "home": "empty temporary directory",
-    "path": "empty directory (no package managers)",
-    "preflight": {
-      "architecture": "x86_64",
-      "is_ryoku_cachyos": false,
-      "platform": "linux"
-    }
-  },
   "terminal-circle": {
     "arguments": [
       "--circle",

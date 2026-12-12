@@ -99,7 +99,7 @@ fn prefix_abbreviations_are_refused() {
 fn usage_errors_exit_two() {
     for list in [
         &["--apps-only", "--theme-only"][..],
-        &["--desktop", "--fixed-theme"][..],
+        &["--desktop"][..],
         &["--format", "yaml"][..],
         &["--completion", "fish"][..],
         &["--only"][..],

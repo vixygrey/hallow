@@ -40,7 +40,6 @@ fn unported(step: &Step) -> Option<&'static str> {
         Step::App(_) => None,
         Step::ReceiptMigrate(_) => Some("#129"),
         Step::File { .. } | Step::BatCache | Step::GitDeltaConfig => Some("#130"),
-        Step::Desktop(_) => Some("#131"),
     }
 }
 

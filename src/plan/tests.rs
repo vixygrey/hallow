@@ -497,30 +497,6 @@ fn bat_on_path_rebuilds_its_cache() {
 }
 
 #[test]
-fn desktop_sets_the_installed_wallpaper_when_ryogami_is_present() {
-    let mut machine = Machine::new();
-    machine.tool("ryogami");
-    let wallpaper = entry(json!({
-        "id": WALLPAPER_ID, "method": "archive", "package": WALLPAPER_ID, "version": "1",
-        "artifacts": {ARCH: {"url": "https://example.invalid/w.png", "sha256": "b".repeat(64),
-                             "format": "raw", "filename": "wallpaper.png"}}
-    }));
-    let desktop = Intent {
-        desktop: true,
-        ..Intent::default()
-    };
-    let plan = machine.plan(&[wallpaper], &desktop, false).unwrap();
-    let path = machine
-        .home
-        .join(".local/share/hallow/apps/dracula-sakura-wallpaper/1/wallpaper.png");
-    assert!(
-        plan.steps.contains(&format!("desktop {}", path.display())),
-        "{:?}",
-        plan.steps
-    );
-}
-
-#[test]
 fn the_fixed_theme_and_bad_prerequisites_stop() {
     let mut machine = Machine::new();
     let fixed = Intent {

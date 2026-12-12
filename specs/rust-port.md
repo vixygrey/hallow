@@ -76,7 +76,7 @@ src/
   archives.rs      download, tar/deb/raw extraction, renamed copies, receipts, spec digest
   plan.rs          steps, blockers, plan document, inscribe and load
   managers/        pacman, flatpak, pnpm, uv
-  theme.rs         dotfile destinations, Ryoku fixed theme, ryogami RPC, desktop
+  theme.rs         dotfile destinations, Ryoku fixed theme, ryogami RPC
   report.rs        vigil, divine, text and JSON printing, label colors
   diff.rs          --scry unified diffs and size limits
   difflib.rs       port of difflib.SequenceMatcher: close matches (and possibly --scry)
@@ -233,7 +233,7 @@ Planner, managers' _detection_ side, `--divine`, `--vigil`, text and JSON scryin
 
 ### Phase 4: binding
 
-The setup lock, replan-under-lock, every install method (pacman, flatpak, pnpm, uv, archive), archives and renamed copies, receipts and migration, delta config, the bat cache, fixed theme over ryogami, desktop wallpaper, the Vulkan check, and `--bind-plan`. Command output streams through with stdio inherited, so `sudo` prompts work exactly as they do today.
+The setup lock, replan-under-lock, every install method (pacman, flatpak, pnpm, uv, archive), archives and renamed copies, receipts and migration, delta config, the bat cache, fixed theme over ryogami, the Vulkan check, and `--bind-plan`. Command output streams through with stdio inherited, so `sudo` prompts work exactly as they do today.
 
 ### Phase 5: cutover
 

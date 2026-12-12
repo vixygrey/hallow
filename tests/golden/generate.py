@@ -367,7 +367,6 @@ CLI_CASES = [
     ["--only", ""],
     ["--summon", " , "],
     ["--profile", ","],
-    ["--desktop", "--apps-only"],
     ["--fixed-theme", "--apps-only"],
     ["--theme-only", "--only", "micro"],
     ["--theme-only", "--invite", "omp"],
@@ -449,8 +448,6 @@ def command_cases() -> list[list[str]]:
         ["--apps-only", "--only", "bitwarden,d2,libreoffice,delta,calcurse,llama-cpp-vulkan"],
         ["--apps-only", "--summon", "aws-cdk-cli,prettier,harlequin", "--trust", "aws-cdk-cli"],
         ["--only", "micro", "--quiet"],
-        ["--desktop", "--only", "dracula-sakura-wallpaper", "--trust", "dracula-sakura-wallpaper"],
-        ["--desktop", "--only", "micro"],
         ["--theme-only", "--replace", ".zshrc", "--replace", "./.config//bat/config"],
         ["--circle", "terminal", "--banish", "micro,zellij", "--quiet"],
     ]
@@ -891,13 +888,6 @@ PLANS = {
     "theme-replace": ["--theme-only", "--replace", "./.zshrc", "--replace", ".config//bat/config"],
     "delta-blocked": ["--apps-only", "--only", "delta"],
     "terminal-circle": ["--circle", "terminal", "--banish", "zellij"],
-    "desktop": [
-        "--desktop",
-        "--only",
-        "dracula-sakura-wallpaper",
-        "--trust",
-        "dracula-sakura-wallpaper",
-    ],
 }
 PINNED = """
 import sys

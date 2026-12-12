@@ -60,7 +60,7 @@ The circles are `terminal`, `developer`, `cloud`, `security`, `desktop`, `ai`, a
 
 Old wards stay unbroken. An existing configuration file with different contents is preserved unless you separately approve its exact path for replacement, and symlinks are always protected. Hallow does not change your login shell, enable services, or import accounts and credentials. Applications already installed through a package manager are not upgraded behind your back.
 
-For scripted rites, targeted selections, status, file replacement, desktop activation, and every other flag, see [the non-interactive rite](docs/non-interactive-commands.md).
+For scripted rites, targeted selections, status, file replacement, the fixed desktop palette, and every other flag, see [the non-interactive rite](docs/non-interactive-commands.md).
 
 ## What Hallow summons
 
@@ -89,7 +89,7 @@ Hallow's appearance and shell files land in two places:
 
 Palettes are also drawn for supported terminal tools and for OMP. The managed `.zshrc` is placed only when none exists or when you explicitly approve replacing yours; an existing shell setup remains yours to integrate. The OMP theme file is deployed but must be activated by hand in your OMP configuration.
 
-The guided rite draws sigils but does not activate a Ryogami desktop theme or wallpaper. Accounts, vaults, cloud credentials, and optional services such as Podman's socket remain your own work.
+The guided rite draws sigils but does not activate a Ryogami desktop theme, and Hallow never sets a wallpaper. Accounts, vaults, cloud credentials, and optional services such as Podman's socket remain your own work.
 
 ## Divining the repository
 

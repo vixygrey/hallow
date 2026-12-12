@@ -63,7 +63,7 @@ nothing in uninvited. Tagline: _Nothing enters uninvited._
 | stranger     | third-party source                           |               |                |
 | invite       | approve a third-party source for one run     | `--invite`    | `--trust`      |
 | sigils       | managed configuration files                  |               |                |
-| vestments    | desktop palette and wallpaper                |               |                |
+| vestments    | the fixed desktop palette                    |               |                |
 | scry         | read-only preview, or a read-only file diff  | `--scry`      | `--diff`       |
 | bind         | apply; the only way anything changes         | `--bind`      | `--apply`      |
 | inscribe     | write a plan file                            | `--inscribe`  | `--plan-out`   |
