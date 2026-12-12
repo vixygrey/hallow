@@ -14,6 +14,10 @@ use std::io::{self, Read, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Component, Path, PathBuf};
 
+/// What Hallow says when Ctrl-C stops a binding.
+pub const INTERRUPTED: &str =
+    "The rite was interrupted. What was bound stays bound; rerun to reconcile.";
+
 /// Why a file operation stopped.
 #[derive(Debug)]
 pub enum Error {
@@ -21,6 +25,8 @@ pub enum Error {
     Safety(String),
     /// The operating system refused it (Python's `OSError`).
     Io(io::Error),
+    /// Ctrl-C stopped a binding (Python's `KeyboardInterrupt`).
+    Interrupted,
 }
 
 impl fmt::Display for Error {
@@ -28,6 +34,7 @@ impl fmt::Display for Error {
         match self {
             Error::Safety(message) => formatter.write_str(message),
             Error::Io(error) => error.fmt(formatter),
+            Error::Interrupted => formatter.write_str(INTERRUPTED),
         }
     }
 }

@@ -1,5 +1,6 @@
 //! Running commands (#117): the real runner, a recording fake for tests, and
-//! `Setup.run`'s lookup-then-run with its missing-executable error.
+//! `Setup.run`'s lookup-then-run with its missing-executable error. During a
+//! binding the runner also notices Ctrl-C (#127).
 
 use crate::env::{self, Vars};
 use crate::files::{self, Error};
@@ -8,6 +9,7 @@ use std::io;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// How a command ended.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -33,6 +35,24 @@ pub trait Runner {
         vars: &Vars,
         capture: bool,
     ) -> io::Result<Output>;
+
+    /// From now on, let Ctrl-C stop only the command running on the
+    /// terminal, and remember it so the rite stops after that command.
+    fn catch_interrupts(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+
+    /// Whether Ctrl-C was pressed since `catch_interrupts`.
+    fn interrupted(&self) -> bool {
+        false
+    }
+}
+
+/// Set by the SIGINT handler; never cleared, since an interrupted rite ends.
+static INTERRUPTED: AtomicBool = AtomicBool::new(false);
+
+extern "C" fn record_interrupt(_signal: libc::c_int) {
+    INTERRUPTED.store(true, Ordering::SeqCst);
 }
 
 /// The real runner: `subprocess.run`.
@@ -76,6 +96,30 @@ impl Runner for ProcessRunner {
             stderr: text(output.stderr)?,
         })
     }
+
+    /// Ctrl-C reaches every process in the terminal's foreground group: the
+    /// command stops as it would anyway, and Hallow, instead of dying with
+    /// it, records the interrupt. A handler (not `SIG_IGN`) is reset by
+    /// `exec`, so commands still get the default Ctrl-C.
+    fn catch_interrupts(&mut self) -> io::Result<()> {
+        // SAFETY: the handler only stores to an atomic, which is
+        // async-signal-safe, and the action is fully initialized.
+        let status = unsafe {
+            let mut action: libc::sigaction = std::mem::zeroed();
+            action.sa_sigaction = record_interrupt as extern "C" fn(libc::c_int) as usize;
+            action.sa_flags = libc::SA_RESTART;
+            libc::sigemptyset(&mut action.sa_mask);
+            libc::sigaction(libc::SIGINT, &action, std::ptr::null_mut())
+        };
+        if status != 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
+    fn interrupted(&self) -> bool {
+        INTERRUPTED.load(Ordering::SeqCst)
+    }
 }
 
 /// One command a [`RecordingRunner`] was asked to run.
@@ -93,6 +137,11 @@ pub struct Call {
 pub struct RecordingRunner {
     pub calls: Vec<Call>,
     replies: Vec<(Vec<String>, Output)>,
+    /// Whether `catch_interrupts` was called.
+    pub caught: bool,
+    /// Pretend Ctrl-C was pressed during this many-th call (from 1), once
+    /// interrupts are caught.
+    pub interrupt_at: Option<usize>,
 }
 
 impl RecordingRunner {
@@ -155,10 +204,23 @@ impl Runner for RecordingRunner {
             .unwrap_or_default();
         Ok(reply)
     }
+
+    fn catch_interrupts(&mut self) -> io::Result<()> {
+        self.caught = true;
+        Ok(())
+    }
+
+    fn interrupted(&self) -> bool {
+        self.caught
+            && self
+                .interrupt_at
+                .is_some_and(|call| self.calls.len() >= call)
+    }
 }
 
 /// `Setup.run`: find `argv[0]` on the `PATH` in `vars`, then run it with
-/// exactly `vars`. A missing executable stops with Python's message.
+/// exactly `vars`. A missing executable stops with Python's message, and
+/// Ctrl-C during the command stops the rite once it returns.
 pub fn run(
     runner: &mut dyn Runner,
     vars: &Vars,
@@ -176,7 +238,11 @@ pub fn run(
         )));
     };
     let args: Vec<String> = args.iter().map(|arg| arg.to_string()).collect();
-    Ok(runner.run(&program, &args, vars, capture)?)
+    let output = runner.run(&program, &args, vars, capture)?;
+    if runner.interrupted() {
+        return Err(Error::Interrupted);
+    }
+    Ok(output)
 }
 
 #[cfg(test)]
@@ -261,6 +327,35 @@ mod tests {
             "Required executable is missing: pacman"
         );
         assert_eq!(runner.calls.len(), 1, "nothing ran");
+    }
+
+    #[test]
+    fn ctrl_c_during_a_command_is_caught_and_stops_the_rite() {
+        // The only test that raises SIGINT in this process, so the only one
+        // that reads the real runner's flag.
+        let mut runner = ProcessRunner;
+        assert!(!runner.interrupted());
+        runner.catch_interrupts().unwrap();
+        let error = run(
+            &mut runner,
+            &vars("/usr/bin:/bin"),
+            &["sh", "-c", "kill -INT $PPID"],
+            false,
+        )
+        .unwrap_err();
+        assert!(matches!(error, Error::Interrupted), "{error}");
+        assert!(runner.interrupted());
+    }
+
+    #[test]
+    fn a_recording_runner_interrupts_only_once_caught() {
+        let mut runner = RecordingRunner::new();
+        runner.interrupt_at = Some(1);
+        let vars = vars("/usr/bin:/bin");
+        run(&mut runner, &vars, &["sh"], false).expect("not caught yet");
+        runner.catch_interrupts().unwrap();
+        let error = run(&mut runner, &vars, &["sh"], false).unwrap_err();
+        assert!(matches!(error, Error::Interrupted));
     }
 
     #[test]

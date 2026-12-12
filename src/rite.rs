@@ -11,7 +11,7 @@ use crate::completion;
 use crate::console::Console;
 use crate::diff;
 use crate::env::Env;
-use crate::files::Files;
+use crate::files::{self, Files};
 use crate::managers::Detector;
 use crate::plan::Planner;
 use crate::plan::document::{self, Preflight};
@@ -29,6 +29,8 @@ pub enum Failure {
     Usage(String),
     /// Any other refusal (Python's top-level `ERROR:`): exit 2.
     Error(String),
+    /// Ctrl-C stopped a binding: exit 130 with the interrupt message.
+    Interrupted,
 }
 
 const NOT_READY: &str = "the Rust rite is not ready yet; run ./setup.sh";
@@ -167,7 +169,10 @@ pub fn run(
             quiet: args.quiet,
             color,
         };
-        preserved = binding.bind(runner, out).map_err(error)?;
+        preserved = binding.bind(runner, out).map_err(|stop| match stop {
+            files::Error::Interrupted => Failure::Interrupted,
+            stop => error(stop),
+        })?;
     }
     Ok(if preserved.is_empty() { 0 } else { 3 })
 }

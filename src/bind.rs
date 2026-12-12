@@ -54,9 +54,11 @@ pub struct Binding<'a> {
 impl Binding<'_> {
     /// `Setup.apply`: take the lock, plan again inside it (printing the
     /// scrying), stop if anything blocks, then run each step and print the
-    /// sealed message. Returns the old wards left standing.
+    /// sealed message. Returns the old wards left standing. Ctrl-C stops it
+    /// with [`Error::Interrupted`]; what was bound stays bound.
     pub fn bind(&self, runner: &mut dyn Runner, out: &mut dyn Write) -> Result<Vec<String>> {
         let _lock = lock(self.files)?;
+        runner.catch_interrupts()?;
         // Replan inside the lock, not from stale preflight state: a fresh
         // detector reads every package manager again.
         let detector = Detector::new(self.files, self.vars, runner, self.env.architecture());
@@ -107,6 +109,9 @@ fn run_steps(
     out: &mut dyn Write,
 ) -> Result<()> {
     for step in steps {
+        if runner.interrupted() {
+            return Err(Error::Interrupted);
+        }
         match step {
             Step::Dependency(package) => command(
                 runner,
@@ -377,6 +382,28 @@ mod tests {
         );
         assert_eq!(out, "+ sudo pacman -S --needed uv\n");
         assert_eq!(runner.calls.len(), 1);
+    }
+
+    #[test]
+    fn ctrl_c_stops_the_rite_after_the_running_command() {
+        let mut runner = RecordingRunner::new();
+        runner.caught = true;
+        runner.interrupt_at = Some(1);
+        let steps = [Step::Dependency("uv".to_string()), Step::Flathub];
+        let (result, out) = run(&steps, &mut runner);
+        assert!(matches!(result, Err(Error::Interrupted)));
+        assert_eq!(out, "+ sudo pacman -S --needed uv\n");
+        assert_eq!(runner.calls.len(), 1);
+    }
+
+    #[test]
+    fn a_binding_catches_ctrl_c_once_it_holds_the_lock() {
+        let (root, files) = home();
+        let mut runner = RecordingRunner::new();
+        bind(&files, root.path(), &[], false, &mut runner)
+            .0
+            .unwrap();
+        assert!(runner.caught);
     }
 
     fn mode(path: &std::path::Path) -> u32 {
