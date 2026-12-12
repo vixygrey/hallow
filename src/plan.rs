@@ -181,6 +181,12 @@ impl<'a> Planner<'a> {
         Ok(())
     }
 
+    /// The detector, with the package-manager state planning read, for the
+    /// binding to run and confirm its steps with.
+    pub fn into_detector(self) -> Detector<'a> {
+        self.detector
+    }
+
     /// `Setup.dependency`: plan a pacman prerequisite once, unless installed.
     fn dependency(&mut self, formula: &str) -> Result<()> {
         let valid = formula.split_at_checked(1).is_some_and(|(first, rest)| {

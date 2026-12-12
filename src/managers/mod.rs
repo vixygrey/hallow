@@ -1,6 +1,7 @@
 //! Package managers: pacman, flatpak, pnpm, and uv. Detection (#118) decides
 //! whether an entry is already installed, reading each manager's state once
-//! and never changing anything; installs arrive with #128.
+//! and never changing anything. Installing (#128) is one command per entry;
+//! the binding runs it and asks the detector to confirm it.
 
 pub mod flatpak;
 mod pacman;
@@ -62,6 +63,19 @@ impl<'a> Detector<'a> {
         self.architecture
     }
 
+    /// The runner and the command environment, for the binding's commands.
+    pub fn runner(&mut self) -> (&mut dyn Runner, &'a Vars) {
+        (&mut *self.runner, self.vars)
+    }
+
+    /// Forget every manager's report, so the next question reads it again.
+    /// Reports are read before a binding changes anything.
+    pub fn forget(&mut self) {
+        self.pacman = None;
+        self.pnpm = None;
+        self.uv = None;
+    }
+
     /// `Setup.executable`: `name` on the command `PATH`.
     pub fn executable(&self, name: &str) -> Option<PathBuf> {
         let path = self
@@ -103,6 +117,46 @@ impl<'a> Detector<'a> {
             _ => Ok(false),
         }
     }
+}
+
+/// The command that installs a package-manager entry (`Setup.install_app`).
+/// Archives are installed by Hallow itself, not by a command.
+pub fn install_command(entry: &Entry) -> Result<Vec<String>> {
+    let (package, version) = (entry.package(), entry.version());
+    let argv: Vec<String> = match entry.method() {
+        "pacman" => ["sudo", "pacman", "-S", "--needed", package]
+            .map(String::from)
+            .to_vec(),
+        "flatpak" => [
+            "flatpak",
+            "install",
+            "--user",
+            "--noninteractive",
+            "--assumeyes",
+            "flathub",
+            package,
+        ]
+        .map(String::from)
+        .to_vec(),
+        "pnpm" => vec![
+            "pnpm".into(),
+            "add".into(),
+            "--global".into(),
+            format!("{package}@{version}"),
+        ],
+        "uv" => {
+            let mut argv: Vec<String> = ["uv", "tool", "install"].map(String::from).to_vec();
+            if let Some(python) = entry.python() {
+                argv.extend(["--python".to_string(), python.to_string()]);
+            }
+            argv.push(format!("{package}=={version}"));
+            argv
+        }
+        method => {
+            return Err(Error::Safety(format!("No installer for method: {method}")));
+        }
+    };
+    Ok(argv)
 }
 
 #[cfg(test)]
