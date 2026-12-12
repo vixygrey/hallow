@@ -2,6 +2,7 @@
 //! to it (#137), the Python version remains the shipped rite.
 
 pub mod archives;
+pub mod bind;
 pub mod catalog;
 pub mod cli;
 pub mod completion;
