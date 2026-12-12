@@ -72,7 +72,7 @@ Circles draw from the [core](catalog/core.json) and [extended](catalog/extended.
 | `developer` | uv, pnpm, Prettier, Ruff, ShellCheck, delta, Posting, Zed              |
 | `cloud`     | AWS CLI v2, Granted, AWS CDK, Session Manager plugin                   |
 | `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age                               |
-| `desktop`   | LibreOffice, Obsidian, Bitwarden, Zed, Dracula-Sakura wallpaper        |
+| `desktop`   | LibreOffice, Obsidian, Bitwarden, Zed                                  |
 | `ai`        | llama.cpp with Vulkan support, Hugging Face CLI                        |
 | `other`     | Podman, OMP, rclone, Lazydocker, dive, hadolint, image tools           |
 
