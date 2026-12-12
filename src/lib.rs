@@ -5,6 +5,7 @@ pub mod archives;
 pub mod catalog;
 pub mod cli;
 pub mod completion;
+pub mod console;
 pub mod diff;
 pub mod difflib;
 pub mod embedded;

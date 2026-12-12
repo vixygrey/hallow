@@ -5,6 +5,7 @@
 use crate::catalog::{self, Catalog};
 use crate::cli::{self, Args, Format, Intent};
 use crate::completion;
+use crate::console::Console;
 use crate::pyfmt::{self, Style};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -29,9 +30,11 @@ fn not_ready() -> Failure {
     error(NOT_READY)
 }
 
-/// Run the rite for parsed arguments, writing reports to `out`. Returns the exit
-/// code on success. `terminal` is whether stdin and stdout are both terminals.
-pub fn run(args: &Args, terminal: bool, out: &mut dyn Write) -> Result<u8, Failure> {
+/// Run the rite for parsed arguments, writing reports to the console. Returns
+/// the exit code on success.
+pub fn run(args: &Args, console: &mut dyn Console) -> Result<u8, Failure> {
+    let terminal = console.is_terminal();
+    let out = console.out();
     args.check(terminal).map_err(Failure::Usage)?;
     if args.validate_catalog {
         let catalog = Catalog::load().map_err(error)?;
@@ -181,12 +184,13 @@ fn grimoire(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::console::MemoryConsole;
 
     fn run_with(list: &[&str]) -> (Result<u8, Failure>, String) {
         let args = cli::parse(std::iter::once("hallow").chain(list.iter().copied())).unwrap();
-        let mut out = Vec::new();
-        let result = run(&args, false, &mut out);
-        (result, String::from_utf8(out).unwrap())
+        let mut console = MemoryConsole::new();
+        let result = run(&args, &mut console);
+        (result, console.out_text())
     }
 
     #[test]

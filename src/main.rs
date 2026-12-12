@@ -1,7 +1,7 @@
 use clap::error::ErrorKind;
 use hallow::cli;
+use hallow::console::{Console, ProcessConsole};
 use hallow::rite::{self, Failure};
-use std::io::IsTerminal;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
@@ -10,15 +10,15 @@ fn main() -> ExitCode {
         // Help exits 0; usage errors print clap's message and exit 2.
         Err(error) => error.exit(),
     };
-    let terminal = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
-    let mut stdout = std::io::stdout().lock();
-    match rite::run(&args, terminal, &mut stdout) {
+    let mut console = ProcessConsole::new();
+    match rite::run(&args, &mut console) {
         Ok(code) => ExitCode::from(code),
         Err(Failure::Usage(message)) => cli::command()
             .error(ErrorKind::ArgumentConflict, message)
             .exit(),
         Err(Failure::Error(message)) => {
-            eprintln!("ERROR: {message}");
+            // If stderr itself is gone there is nowhere left to report to.
+            let _ = writeln!(console.err(), "ERROR: {message}");
             ExitCode::from(2)
         }
     }
