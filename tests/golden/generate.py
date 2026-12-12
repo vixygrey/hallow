@@ -587,6 +587,55 @@ def flatpak_remotes() -> list[dict]:
     return cases
 
 
+# difflib.unified_diff over lines, as --scry calls it: small edits, context
+# splitting into several hunks, missing final newlines, and inputs of 200+
+# lines where popular lines are left out of matching (autojunk).
+def diff_pairs() -> dict[str, tuple[str, str]]:
+    numbered = "".join(f"line {index}\n" for index in range(40))
+    popular = "".join(("}\n" if index % 3 else f"item {index}\n") for index in range(300))
+    return {
+        "identical": ("a\nb\n", "a\nb\n"),
+        "both-empty": ("", ""),
+        "from-empty": ("", "one\ntwo\n"),
+        "to-empty": ("one\ntwo\n", ""),
+        "one-line": ("old\n", "new\n"),
+        "insert-middle": ("a\nb\nc\n", "a\nb\nx\nc\n"),
+        "no-final-newline": ("private local setting", "desired\n"),
+        "both-unterminated": ("a\nb", "a\nc"),
+        "far-apart": (
+            numbered,
+            numbered.replace("line 2\n", "LINE 2\n").replace("line 30\n", "LINE 30\n"),
+        ),
+        "close-together": (
+            numbered,
+            numbered.replace("line 5\n", "x\n").replace("line 11\n", "y\n"),
+        ),
+        "context-at-edges": (numbered, "first\n" + numbered + "last\n"),
+        "popular-lines": (popular, popular.replace("item 150\n", "item 150!\n")),
+        "popular-reordered": (popular, popular[len(popular) // 2 :] + popular[: len(popular) // 2]),
+        "unicode": ("café\n🕯️ candle\n", "café\n🕯️ candles\nzoë\n"),
+    }
+
+
+def unified_diffs() -> list[dict]:
+    return [
+        {
+            "name": name,
+            "current": current,
+            "desired": desired,
+            "diff": list(
+                difflib.unified_diff(
+                    current.splitlines(keepends=True),
+                    desired.splitlines(keepends=True),
+                    fromfile="current/x",
+                    tofile="desired/x",
+                )
+            ),
+        }
+        for name, (current, desired) in diff_pairs().items()
+    ]
+
+
 # --divine on pinned machines: nothing on PATH (so no probes run), fixed disk
 # space, and the architecture and Ryoku check as given. Text and JSON reports.
 DOCTOR_MACHINES = {
@@ -899,6 +948,7 @@ def fixtures() -> dict[str, bytes]:
         "commands.json": document(commands()),
         "flatpak-remotes.json": document(flatpak_remotes()),
         "doctor.json": document(doctor()),
+        "unified-diffs.json": document(unified_diffs()),
         "spec-digests.json": document(spec_digests()),
         "launchers.json": document(launchers()),
         "catalog-digest.txt": (setup.catalog_digest() + "\n").encode(),
