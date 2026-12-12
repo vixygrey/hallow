@@ -19,6 +19,8 @@ pub type Vars = BTreeMap<OsString, OsString>;
 pub struct Env {
     /// The home directory (`Path.home()`), not yet resolved.
     pub home: PathBuf,
+    /// The working directory (`os.getcwd()`), which relative paths resolve against.
+    pub cwd: PathBuf,
     /// The process environment (`os.environ`).
     pub vars: Vars,
     /// The effective user ID (`os.geteuid()`).
@@ -42,6 +44,7 @@ impl Env {
         };
         Env {
             home: std::env::home_dir().unwrap_or_default(),
+            cwd: std::env::current_dir().unwrap_or_default(),
             vars: std::env::vars_os().collect(),
             euid: rustix::process::geteuid().as_raw(),
             os_release: std::fs::read_to_string("/etc/os-release")
@@ -120,6 +123,79 @@ impl Env {
     }
 }
 
+/// `Path(path).resolve()` (non-strict `os.path.realpath`): an absolute path
+/// with every existing symlink followed, `..` applied after the links before
+/// it, and any missing remainder kept as written. A symlink loop stops
+/// resolving at the loop, as `realpath` does; `Path.resolve()` would raise
+/// instead, an uncaught crash in Python.
+pub fn resolve(path: &Path, cwd: &Path) -> PathBuf {
+    fn walk(
+        mut resolved: PathBuf,
+        rest: &[u8],
+        seen: &mut BTreeMap<PathBuf, Option<PathBuf>>,
+    ) -> (PathBuf, bool) {
+        let rest = match rest.strip_prefix(b"/") {
+            Some(stripped) => {
+                resolved = PathBuf::from("/");
+                stripped
+            }
+            None => rest,
+        };
+        let mut parts = rest.split(|byte| *byte == b'/').peekable();
+        while let Some(name) = parts.next() {
+            match name {
+                b"" | b"." => continue,
+                b".." => {
+                    resolved.pop();
+                    continue;
+                }
+                _ => {}
+            }
+            let next = resolved.join(OsStr::from_bytes(name));
+            let link = std::fs::symlink_metadata(&next)
+                .map(|metadata| metadata.file_type().is_symlink())
+                .unwrap_or(false);
+            if !link {
+                resolved = next;
+                continue;
+            }
+            let remainder = || {
+                let tail: Vec<&[u8]> = parts.clone().collect();
+                tail.join(&b'/')
+            };
+            match seen.get(&next) {
+                Some(Some(target)) => {
+                    resolved = target.clone();
+                    continue;
+                }
+                Some(None) => {
+                    return (next.join(OsStr::from_bytes(&remainder())), false);
+                }
+                None => {}
+            }
+            seen.insert(next.clone(), None);
+            let Ok(target) = std::fs::read_link(&next) else {
+                resolved = next;
+                continue;
+            };
+            let (target, ok) = walk(resolved, target.as_os_str().as_bytes(), seen);
+            if !ok {
+                return (target.join(OsStr::from_bytes(&remainder())), false);
+            }
+            seen.insert(next, Some(target.clone()));
+            resolved = target;
+        }
+        (resolved, true)
+    }
+    let absolute = cwd.join(path);
+    walk(
+        PathBuf::from("/"),
+        absolute.as_os_str().as_bytes(),
+        &mut BTreeMap::new(),
+    )
+    .0
+}
+
 /// `os.path.join(directory, name)` for one PATH entry: an empty entry leaves
 /// the name relative, as Python does.
 fn join_entry(directory: &[u8], name: &[u8]) -> PathBuf {
@@ -170,6 +246,7 @@ mod tests {
     fn machine(platform: &str, os_release: &str, ryoku_installed: bool) -> Env {
         Env {
             home: PathBuf::from("/home/vixen"),
+            cwd: PathBuf::from("/"),
             vars: Vars::new(),
             euid: 1000,
             os_release: Ok(os_release.to_string()),
@@ -279,6 +356,38 @@ mod tests {
         assert_eq!(join_entry(b".", b"tool"), Path::new("./tool"));
         assert_eq!(join_entry(b"/bin/", b"tool"), Path::new("/bin/tool"));
         assert_eq!(join_entry(b"/bin", b"tool"), Path::new("/bin/tool"));
+    }
+
+    #[test]
+    fn resolve_follows_path_resolve() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path().canonicalize().unwrap();
+        let real = root.join("real");
+        std::fs::create_dir_all(real.join("share")).unwrap();
+        std::os::unix::fs::symlink(&real, root.join("link")).unwrap();
+        std::os::unix::fs::symlink("real/share", root.join("relative")).unwrap();
+        std::os::unix::fs::symlink("loop", root.join("loop")).unwrap();
+        let cases = [
+            ("link/share", "real/share"),
+            ("link/share/missing/../x", "real/share/x"),
+            ("link/../other", "other"),
+            ("relative/./a//b/", "real/share/a/b"),
+            ("missing/../link", "real"),
+            ("loop/after", "loop/after"),
+        ];
+        for (path, expected) in cases {
+            assert_eq!(
+                resolve(Path::new(path), &root),
+                root.join(expected),
+                "{path}"
+            );
+            let absolute = root.join(path);
+            assert_eq!(
+                resolve(&absolute, Path::new("/elsewhere")),
+                root.join(expected)
+            );
+        }
+        assert_eq!(resolve(Path::new("/../.."), &root), Path::new("/"));
     }
 
     #[test]
