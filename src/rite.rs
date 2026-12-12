@@ -1,12 +1,18 @@
 //! The rite's top-level flow: `main()` in `setup.py`, ported one command at a
-//! time. `--validate-catalog`, `--grimoire` (#115), and `--completion` (#116)
-//! are complete; every other command is refused until its port lands.
+//! time. `--validate-catalog`, `--grimoire` (#115), `--completion` (#116), and
+//! the text scrying (#120) are complete; every other command is refused until
+//! its port lands.
 
 use crate::catalog::{self, Catalog};
 use crate::cli::{self, Args, Format, Intent};
 use crate::completion;
 use crate::console::Console;
+use crate::env::Env;
+use crate::files::Files;
+use crate::managers::Detector;
+use crate::plan::Planner;
 use crate::pyfmt::{self, Style};
+use crate::runner::Runner;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
@@ -30,10 +36,17 @@ fn not_ready() -> Failure {
     error(NOT_READY)
 }
 
-/// Run the rite for parsed arguments, writing reports to the console. Returns
-/// the exit code on success.
-pub fn run(args: &Args, console: &mut dyn Console) -> Result<u8, Failure> {
+/// Run the rite for parsed arguments on the machine `env`, running commands
+/// through `runner` and writing reports to the console. Returns the exit code
+/// on success.
+pub fn run(
+    args: &Args,
+    env: &Env,
+    runner: &mut dyn Runner,
+    console: &mut dyn Console,
+) -> Result<u8, Failure> {
     let terminal = console.is_terminal();
+    let color = console.stdout_is_terminal() && env.var("NO_COLOR").is_none_or(str::is_empty);
     let out = console.out();
     args.check(terminal).map_err(Failure::Usage)?;
     if args.validate_catalog {
@@ -78,7 +91,29 @@ pub fn run(args: &Args, console: &mut dyn Console) -> Result<u8, Failure> {
         grimoire(&catalog, &selected, json, out).map_err(error)?;
         return Ok(0);
     }
-    Err(not_ready())
+    // Binding (Phase 4), JSON plans (#121), --scry (#124), --vigil (#122),
+    // --divine (#123), and the fixed theme (#131) are not ported yet.
+    if args.apply
+        || args.format == Some(Format::Json)
+        || !args.diff.is_empty()
+        || args.status
+        || args.doctor
+        || args.fixed_theme
+    {
+        return Err(not_ready());
+    }
+    let files = Files::new(&env.home, &intent.replace).map_err(error)?;
+    let vars = env.command_vars(files.home());
+    let detector = Detector::new(&files, &vars, runner, env.architecture());
+    let mut planner = Planner::new(detector, env, &intent, selected, args.quiet, false, color);
+    planner.plan(out).map_err(error)?;
+    Ok(if !planner.blocks.is_empty() {
+        2
+    } else if !planner.preserved.is_empty() {
+        3
+    } else {
+        0
+    })
 }
 
 /// `Unknown --<flag> entries: a, b; use --list`, with "did you mean" hints.
@@ -185,11 +220,52 @@ fn grimoire(
 mod tests {
     use super::*;
     use crate::console::MemoryConsole;
+    use crate::env::Vars;
+    use crate::runner::RecordingRunner;
+    use std::ffi::OsString;
+
+    /// A machine with an empty home and nothing on `PATH`.
+    fn machine(home: &std::path::Path, vars: &[(&str, &str)]) -> Env {
+        let mut all: Vars = [(OsString::from("PATH"), OsString::new())]
+            .into_iter()
+            .collect();
+        all.extend(
+            vars.iter()
+                .map(|(name, value)| ((*name).into(), (*value).into())),
+        );
+        Env {
+            home: home.to_path_buf(),
+            cwd: home.to_path_buf(),
+            vars: all,
+            euid: 1000,
+            os_release: Ok(String::new()),
+            ryoku_installed: false,
+            platform: "linux".to_string(),
+            machine: "x86_64".to_string(),
+        }
+    }
+
+    fn run_in(
+        console: &mut MemoryConsole,
+        list: &[&str],
+        vars: &[(&str, &str)],
+    ) -> Result<u8, Failure> {
+        let home = tempfile::tempdir().unwrap();
+        let args = cli::parse(std::iter::once("hallow").chain(list.iter().copied())).unwrap();
+        let mut runner = RecordingRunner::new();
+        let result = run(&args, &machine(home.path(), vars), &mut runner, console);
+        assert!(runner.calls.is_empty(), "nothing on PATH runs");
+        assert_eq!(
+            std::fs::read_dir(home.path()).unwrap().count(),
+            0,
+            "{list:?} wrote"
+        );
+        result
+    }
 
     fn run_with(list: &[&str]) -> (Result<u8, Failure>, String) {
-        let args = cli::parse(std::iter::once("hallow").chain(list.iter().copied())).unwrap();
         let mut console = MemoryConsole::new();
-        let result = run(&args, &mut console);
+        let result = run_in(&mut console, list, &[]);
         (result, console.out_text())
     }
 
@@ -199,11 +275,41 @@ mod tests {
             &["--vigil"][..],
             &["--divine"][..],
             &["--bind-plan", "plan.json"][..],
-            &["--theme-only"][..],
+            &["--bind", "--theme-only"][..],
+            &["--theme-only", "--format", "json"][..],
+            &["--scry", ".zshrc"][..],
+            &["--fixed-theme"][..],
         ] {
             let (result, out) = run_with(list);
             assert_eq!(result, Err(not_ready()), "{list:?}");
             assert!(out.is_empty());
+        }
+    }
+
+    #[test]
+    fn a_preview_scrys_without_binding() {
+        let (result, out) = run_with(&["--theme-only"]);
+        assert_eq!(result, Ok(0));
+        assert!(out.starts_with("CREATE .config/bat/config\n"), "{out}");
+        assert!(out.contains("CREATE .config/hallow/starship.toml\n"));
+        assert!(out.ends_with(" 0 blockers, 0 preserved conflicts. Nothing is bound yet.\n"));
+        let (result, out) = run_with(&["--apps-only", "--only", "omp"]);
+        assert_eq!(result, Ok(2), "a stranger not invited blocks");
+        assert!(out.contains("BLOCKED omp: review "), "{out}");
+    }
+
+    #[test]
+    fn labels_are_colored_on_a_terminal_unless_no_color() {
+        let mut console = MemoryConsole::terminal();
+        console.stdin_terminal = false;
+        run_in(&mut console, &["--theme-only"], &[]).unwrap();
+        assert!(console.out_text().starts_with("\x1b[32mCREATE\x1b[0m "));
+        for no_color in [("NO_COLOR", "1"), ("NO_COLOR", "")] {
+            let mut console = MemoryConsole::terminal();
+            console.stdin_terminal = false;
+            run_in(&mut console, &["--theme-only"], &[no_color]).unwrap();
+            let colored = console.out_text().starts_with("\x1b[");
+            assert_eq!(colored, no_color.1.is_empty(), "{no_color:?}");
         }
     }
 }
