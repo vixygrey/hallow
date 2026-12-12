@@ -1,23 +1,20 @@
+use clap::error::ErrorKind;
+use hallow::cli;
+use std::io::IsTerminal;
 use std::process::ExitCode;
 
-const USAGE: &str = "\
-Hallow (Rust port, in progress)
-
-This binary is not the rite yet. Run ./setup.sh, which still uses the Python version.
-
-Usage: hallow --help
-";
-
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    match args.as_slice() {
-        [flag] if flag == "--help" || flag == "-h" => {
-            print!("{USAGE}");
-            ExitCode::SUCCESS
-        }
-        _ => {
-            eprintln!("ERROR: the Rust rite is not ready yet; run ./setup.sh");
-            ExitCode::from(2)
-        }
+    let args = match cli::parse(std::env::args_os()) {
+        Ok(args) => args,
+        // Help exits 0; usage errors print clap's message and exit 2.
+        Err(error) => error.exit(),
+    };
+    let terminal = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+    if let Err(message) = args.check(terminal).and_then(|()| args.check_selection()) {
+        cli::command()
+            .error(ErrorKind::ArgumentConflict, message)
+            .exit();
     }
+    eprintln!("ERROR: the Rust rite is not ready yet; run ./setup.sh");
+    ExitCode::from(2)
 }
