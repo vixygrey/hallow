@@ -437,6 +437,21 @@ def command_cases() -> list[list[str]]:
         ["--completion", "zsh", "--only", "not-in-the-grimoire"],
         ["--completion", "bash", "--status"],
     ]
+    # Text scrying in an empty home with nothing on PATH: every circle, each
+    # install method, the entries with special blockers, and the theme.
+    cases += [[], ["--quiet"], ["--theme-only"], ["--theme-only", "--quiet"]]
+    cases += [["--circle", circle] for circle in circles]
+    cases += [
+        ["--apps-only", "--only", "omp"],
+        ["--apps-only", "--only", "omp,granted,prettier,posting", "--invite", "omp,posting"],
+        ["--apps-only", "--only", "bitwarden,d2,libreoffice,delta,calcurse,llama-cpp-vulkan"],
+        ["--apps-only", "--summon", "aws-cdk-cli,prettier,harlequin", "--trust", "aws-cdk-cli"],
+        ["--only", "micro", "--quiet"],
+        ["--desktop", "--only", "dracula-sakura-wallpaper", "--trust", "dracula-sakura-wallpaper"],
+        ["--desktop", "--only", "micro"],
+        ["--theme-only", "--replace", ".zshrc", "--replace", "./.config//bat/config"],
+        ["--circle", "terminal", "--banish", "micro,zellij", "--quiet"],
+    ]
     return cases
 
 
