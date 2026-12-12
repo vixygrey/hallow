@@ -7,6 +7,7 @@
 use crate::pyfmt;
 use crate::report::paint;
 use rustix::fs::OFlags;
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::fmt;
 use std::fs::{self, DirBuilder, File, OpenOptions, Permissions};
@@ -122,8 +123,9 @@ pub fn digest(data: &[u8]) -> String {
 pub struct Files {
     home: PathBuf,
     replacements: BTreeSet<String>,
-    /// Backups made by replacements, in order.
-    pub backups: Vec<PathBuf>,
+    /// Backups made by replacements, in order. Writing needs only a shared
+    /// `Files`, so a binding can deploy while its detector reads.
+    backups: RefCell<Vec<PathBuf>>,
 }
 
 impl Files {
@@ -141,7 +143,7 @@ impl Files {
         Ok(Files {
             home: home.canonicalize()?,
             replacements,
-            backups: Vec::new(),
+            backups: RefCell::new(Vec::new()),
         })
     }
 
@@ -171,8 +173,24 @@ impl Files {
         Ok(path)
     }
 
+    /// Backups made by replacements so far, in order.
+    pub fn backups(&self) -> Vec<PathBuf> {
+        self.backups.borrow().clone()
+    }
+
     /// What `put` would do with these bytes and mode, without changing anything.
     pub fn status(&self, relative: &str, data: &[u8], mode: u32) -> Result<Status> {
+        self.status_with(relative, data, mode, false)
+    }
+
+    /// `status`, treating `relative` as approved for replacement if `approved`.
+    fn status_with(
+        &self,
+        relative: &str,
+        data: &[u8],
+        mode: u32,
+        approved: bool,
+    ) -> Result<Status> {
         let path = match self.target(relative) {
             Ok(path) => path,
             Err(Error::Safety(_)) => return Ok(Status::Protected),
@@ -191,7 +209,7 @@ impl Files {
             return Ok(Status::Unchanged);
         }
         // Python compares the raw argument with the normalized approvals.
-        if self.replacements.contains(relative) {
+        if approved || self.replacements.contains(relative) {
             Ok(Status::Replace)
         } else {
             Ok(Status::Preserve)
@@ -242,8 +260,19 @@ impl Files {
     /// hard-linked into place, so a file created meanwhile makes the link fail
     /// instead of being overwritten. A replacement is backed up first, and the
     /// destination is re-read to confirm it didn't change before it is replaced.
-    pub fn put(&mut self, relative: &str, data: &[u8], mode: u32) -> Result<Status> {
-        let status = self.status(relative, data, mode)?;
+    pub fn put(&self, relative: &str, data: &[u8], mode: u32) -> Result<Status> {
+        self.put_with(relative, data, mode, false)
+    }
+
+    /// `put`, approving this one path for replacement, as Python does for a
+    /// receipt by adding it to `replacements` around the write. The backup
+    /// and the changed-during-deployment check still apply.
+    pub fn put_approved(&self, relative: &str, data: &[u8], mode: u32) -> Result<Status> {
+        self.put_with(relative, data, mode, true)
+    }
+
+    fn put_with(&self, relative: &str, data: &[u8], mode: u32, approved: bool) -> Result<Status> {
+        let status = self.status_with(relative, data, mode, approved)?;
         match status {
             Status::Mode => {
                 let file = open_read(&self.target(relative)?, OFlags::NOFOLLOW)?;
@@ -274,7 +303,7 @@ impl Files {
             stream.flush()?;
             stream.sync_all()?;
             println!("{} {relative} -> {}", paint("BACKUP"), backup.display());
-            self.backups.push(backup);
+            self.backups.borrow_mut().push(backup);
             original = Some(bytes);
         }
         // The temporary file is removed when it goes out of scope, as Python's
@@ -411,7 +440,7 @@ mod tests {
     #[test]
     fn new_file_is_private_and_repeat_does_not_rewrite_it() {
         let home = home();
-        let mut files = files(&home, &[]);
+        let files = files(&home, &[]);
         assert_eq!(
             files.put(".config/demo", b"new", 0o600).unwrap(),
             Status::Create
@@ -428,9 +457,32 @@ mod tests {
     }
 
     #[test]
+    fn one_approved_path_is_replaced_with_a_backup() {
+        let home = home();
+        let files = files(&home, &[]);
+        files.put("receipt.json", b"old", 0o600).unwrap();
+        assert_eq!(
+            files.put("receipt.json", b"new", 0o600).unwrap(),
+            Status::Preserve
+        );
+        assert_eq!(
+            files.put_approved("receipt.json", b"new", 0o600).unwrap(),
+            Status::Replace
+        );
+        assert_eq!(fs::read(home.path.join("receipt.json")).unwrap(), b"new");
+        let backups = files.backups();
+        assert_eq!(fs::read(&backups[0]).unwrap(), b"old");
+        assert_eq!(
+            files.status("receipt.json", b"newer", 0o600).unwrap(),
+            Status::Preserve,
+            "the approval covered only that write"
+        );
+    }
+
+    #[test]
     fn conflict_is_preserved_without_creating_a_backup() {
         let home = home();
-        let mut files = files(&home, &[]);
+        let files = files(&home, &[]);
         files.put(".config/demo", b"mine", 0o600).unwrap();
         assert_eq!(
             files.put(".config/demo", b"repo", 0o600).unwrap(),
@@ -445,14 +497,15 @@ mod tests {
         let home = home();
         let name = ".config/example/settings.json";
         files(&home, &[]).put(name, b"original", 0o600).unwrap();
-        let mut replacing = files(&home, &[name]);
+        let replacing = files(&home, &[name]);
         assert_eq!(
             replacing.put(name, b"repo", 0o600).unwrap(),
             Status::Replace
         );
         assert_eq!(fs::read(home.path.join(name)).unwrap(), b"repo");
-        let [backup] = replacing.backups.as_slice() else {
-            panic!("expected one backup: {:?}", replacing.backups);
+        let backups = replacing.backups();
+        let [backup] = backups.as_slice() else {
+            panic!("expected one backup: {backups:?}");
         };
         assert_eq!(fs::read(backup).unwrap(), b"original");
         assert!(backup.ends_with(name));
@@ -474,7 +527,7 @@ mod tests {
         fs::create_dir(&outside).unwrap();
         fs::write(outside.join("config"), b"keep").unwrap();
         symlink(&outside, home.path.join(".config")).unwrap();
-        let mut replacing = files(&home, &[".config/config"]);
+        let replacing = files(&home, &[".config/config"]);
         assert_eq!(
             replacing
                 .put(".config/config", b"overwrite", 0o600)
@@ -488,7 +541,7 @@ mod tests {
     fn dangling_destination_symlink_is_never_followed() {
         let home = home();
         symlink(home.path.join("missing"), home.path.join("config")).unwrap();
-        let mut replacing = files(&home, &["config"]);
+        let replacing = files(&home, &["config"]);
         assert_eq!(
             replacing.put("config", b"new", 0o600).unwrap(),
             Status::Protected
@@ -516,7 +569,7 @@ mod tests {
     #[test]
     fn identical_launcher_gets_executable_permission_without_replacement() {
         let home = home();
-        let mut files = files(&home, &[]);
+        let files = files(&home, &[]);
         let launcher = b"#!/bin/sh\nexit 0\n";
         files.put(".local/bin/demo", launcher, 0o600).unwrap();
         assert_eq!(
@@ -528,7 +581,7 @@ mod tests {
             Status::Mode
         );
         assert_eq!(mode_of(&home.path.join(".local/bin/demo")), 0o755);
-        assert!(files.backups.is_empty());
+        assert!(files.backups().is_empty());
     }
 
     // Further cases from safe_files.py's rules.
@@ -576,7 +629,7 @@ mod tests {
     fn a_file_in_place_of_a_parent_directory_is_refused() {
         let home = home();
         fs::write(home.path.join(".config"), b"not a directory").unwrap();
-        let mut files = files(&home, &[".config/demo"]);
+        let files = files(&home, &[".config/demo"]);
         assert_eq!(
             safety_message(files.target(".config/demo")),
             format!("Not a directory: {}", home.path.join(".config").display())
@@ -595,7 +648,7 @@ mod tests {
     fn a_directory_at_the_destination_is_protected() {
         let home = home();
         fs::create_dir(home.path.join("demo")).unwrap();
-        let mut files = files(&home, &["demo"]);
+        let files = files(&home, &["demo"]);
         assert_eq!(files.put("demo", b"x", 0o600).unwrap(), Status::Protected);
         assert!(home.path.join("demo").is_dir());
     }
@@ -606,13 +659,13 @@ mod tests {
         files(&home, &[])
             .put(".local/bin/tool", b"old", 0o755)
             .unwrap();
-        let mut replacing = files(&home, &[".local/bin/tool"]);
+        let replacing = files(&home, &[".local/bin/tool"]);
         assert_eq!(
             replacing.put(".local/bin/tool", b"new", 0o755).unwrap(),
             Status::Replace
         );
         assert_eq!(mode_of(&home.path.join(".local/bin/tool")), 0o755);
-        assert_eq!(fs::read(&replacing.backups[0]).unwrap(), b"old");
+        assert_eq!(fs::read(&replacing.backups()[0]).unwrap(), b"old");
     }
 
     #[test]
