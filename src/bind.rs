@@ -1,13 +1,15 @@
 //! Binding (#127): `Setup.apply()`. Take the setup lock, plan again inside it,
 //! refuse if anything new blocks, then run each step in order. Package-manager
 //! (#128) and archive (#129) installs are confirmed before the rite moves on.
+//! Sigils go through the safe-file rules, and git is pointed at delta only
+//! where you chose nothing else (#130).
 
 use crate::archives;
 use crate::catalog::Entry;
 use crate::cli::Intent;
 use crate::env::{Env, Vars};
 use crate::fetch::Fetcher;
-use crate::files::{Error, Files, Result};
+use crate::files::{Error, Files, Result, Status};
 use crate::managers::{self, Detector};
 use crate::plan::{Planner, Step};
 use crate::pyfmt;
@@ -38,8 +40,11 @@ fn unported(step: &Step) -> Option<&'static str> {
         Step::Dependency(_) | Step::Flathub => None,
         // Its Vulkan smoke check is ported with #132.
         Step::App(entry) if entry.id() == "llama-cpp-vulkan" => Some("#132"),
-        Step::App(_) | Step::ReceiptMigrate(_) => None,
-        Step::File { .. } | Step::BatCache | Step::GitDeltaConfig => Some("#130"),
+        Step::App(_)
+        | Step::ReceiptMigrate(_)
+        | Step::File { .. }
+        | Step::BatCache
+        | Step::GitDeltaConfig => None,
     }
 }
 
@@ -87,7 +92,7 @@ impl Binding<'_> {
             return Err(Error::Safety(OMENS_CHANGED.to_string()));
         }
         let steps = std::mem::take(&mut planner.steps);
-        let preserved = std::mem::take(&mut planner.preserved);
+        let mut preserved = std::mem::take(&mut planner.preserved);
         // The binding confirms installs against the state planning read.
         let mut detector = planner.into_detector();
         // Refuse before anything runs, so an unported step never leaves a
@@ -101,7 +106,15 @@ impl Binding<'_> {
                 step.kind()
             )));
         }
-        run_steps(&steps, &mut detector, fetcher, self.color, out, err)?;
+        // A file that changed since planning is left alone, and counted.
+        preserved.extend(run_steps(
+            &steps,
+            &mut detector,
+            fetcher,
+            self.color,
+            out,
+            err,
+        )?);
         if preserved.is_empty() {
             writeln!(out, "The rite is sealed. 🕯️")?;
         } else {
@@ -116,7 +129,8 @@ impl Binding<'_> {
 }
 
 /// Run each step in order; the first failure stops the rite. A step that
-/// stops because of Ctrl-C (a download, say) reports the interrupt.
+/// stops because of Ctrl-C (a download, say) reports the interrupt. Returns
+/// the home files left alone as old wards.
 fn run_steps(
     steps: &[Step],
     detector: &mut Detector,
@@ -124,16 +138,68 @@ fn run_steps(
     color: bool,
     out: &mut dyn Write,
     err: &mut dyn Write,
-) -> Result<()> {
+) -> Result<Vec<String>> {
+    let mut preserved = Vec::new();
     for step in steps {
         if detector.runner().0.interrupted() {
             return Err(Error::Interrupted);
         }
-        let result = run_step(step, detector, fetcher, color, out, err);
+        let result = match step {
+            Step::File { path, data, mode } => {
+                put_file(detector.files(), path, data, *mode, color, out).map(|status| {
+                    if matches!(status, Status::Preserve | Status::Protected) {
+                        preserved.push(path.clone());
+                    }
+                })
+            }
+            step => run_step(step, detector, fetcher, color, out, err),
+        };
         if detector.runner().0.interrupted() {
             return Err(Error::Interrupted);
         }
         result?;
+    }
+    Ok(preserved)
+}
+
+/// Deploy one sigil through the safe-file rules and print what happened.
+fn put_file(
+    files: &Files,
+    path: &str,
+    data: &[u8],
+    mode: u32,
+    color: bool,
+    out: &mut dyn Write,
+) -> Result<Status> {
+    let status = files.put(path, data, mode)?;
+    let label = status.as_str().to_uppercase();
+    writeln!(out, "{} {path}", report::paint_for(&label, color))?;
+    Ok(status)
+}
+
+/// `Setup.configure_delta_pager`: point git's pager and interactive diff
+/// filter at delta, the minimal setup its docs give, unless you already
+/// chose something else for either.
+fn configure_delta(detector: &mut Detector, out: &mut dyn Write) -> Result<()> {
+    for (key, value) in [
+        ("core.pager", "delta"),
+        ("interactive.diffFilter", "delta --color-only"),
+    ] {
+        let (runner, vars) = detector.runner();
+        let current = runner::run(
+            runner,
+            vars,
+            &["git", "config", "--global", "--get", key],
+            true,
+        )?;
+        let existing = if current.code == 0 {
+            current.stdout.trim()
+        } else {
+            ""
+        };
+        if existing.is_empty() {
+            command(detector, &["git", "config", "--global", key, value], out)?;
+        }
     }
     Ok(())
 }
@@ -157,6 +223,8 @@ fn run_step(
         Step::ReceiptMigrate(entry) => {
             archives::migrate_receipt(entry, detector.files(), detector.architecture())
         }
+        Step::BatCache => command(detector, &["bat", "cache", "--build"], out),
+        Step::GitDeltaConfig => configure_delta(detector, out),
         Step::Flathub => command(
             detector,
             &[
@@ -387,13 +455,13 @@ mod tests {
         let (result, out) = bind(
             &files,
             root.path(),
-            &[pacman_entry("ncdu")],
-            true,
+            &[pacman_entry("ncdu"), pacman_entry("llama-cpp-vulkan")],
+            false,
             &mut runner,
         );
         assert_eq!(
             result.unwrap_err().to_string(),
-            "binding file steps is not ported yet (#130); run ./setup.sh"
+            "binding app steps is not ported yet (#132); run ./setup.sh"
         );
         assert!(out.contains("INSTALL ncdu via pacman: ncdu\n"), "{out}");
         assert!(
@@ -419,6 +487,120 @@ mod tests {
         ), "{out}");
     }
 
+    #[test]
+    fn sigils_are_drawn_on_an_empty_home() {
+        let (root, files) = home();
+        let mut runner = RecordingRunner::new();
+        let (result, out) = bind(&files, &root.path().join("bin"), &[], true, &mut runner);
+        assert!(result.unwrap().is_empty());
+        for (name, data) in theme::dotfiles() {
+            let path = root.path().join(&name);
+            assert_eq!(std::fs::read(&path).unwrap(), data, "{name}");
+            assert_eq!(mode(&path), 0o600, "{name}");
+            // Once in the scrying, once as it is drawn.
+            assert_eq!(
+                out.matches(&format!("CREATE {name}\n")).count(),
+                2,
+                "{name}"
+            );
+        }
+        assert!(out.ends_with("The rite is sealed. 🕯️\n"), "{out}");
+        assert!(runner.calls.is_empty(), "no bat, so no cache to rebuild");
+    }
+
+    #[test]
+    fn a_replacement_is_backed_up_and_a_symlink_stays_protected_even_if_approved() {
+        let root = tempfile::tempdir().unwrap();
+        let approved = [".zshrc", ".config/bat/config"];
+        let files = Files::new(root.path(), approved).unwrap();
+        for (name, data) in theme::dotfiles() {
+            files.put(&name, data, 0o600).unwrap();
+        }
+        let zshrc = root.path().join(".zshrc");
+        std::fs::write(&zshrc, "# my own\n").unwrap();
+        let bat = root.path().join(".config/bat/config");
+        std::fs::remove_file(&bat).unwrap();
+        let elsewhere = root.path().join("elsewhere");
+        std::fs::write(&elsewhere, "mine\n").unwrap();
+        std::os::unix::fs::symlink(&elsewhere, &bat).unwrap();
+        let mut runner = RecordingRunner::new();
+        let (result, out) = bind(&files, &root.path().join("bin"), &[], true, &mut runner);
+        assert_eq!(result.unwrap(), [".config/bat/config"]);
+        assert!(out.contains("REPLACE .zshrc\n"), "{out}");
+        assert!(out.contains("PROTECTED .config/bat/config\n"), "{out}");
+        let ours = theme::dotfiles()
+            .find(|(name, _)| name == ".zshrc")
+            .unwrap()
+            .1;
+        assert_eq!(std::fs::read(&zshrc).unwrap(), ours);
+        let backups = files.backups();
+        assert_eq!(backups.len(), 1);
+        assert_eq!(std::fs::read(&backups[0]).unwrap(), b"# my own\n");
+        assert_eq!(std::fs::read(&elsewhere).unwrap(), b"mine\n");
+        assert!(bat.is_symlink());
+    }
+
+    #[test]
+    fn bats_cache_is_rebuilt_when_bat_is_present() {
+        let (root, files) = home();
+        let bin = root.path().join("bin");
+        std::fs::create_dir(&bin).unwrap();
+        tool(&bin, "bat");
+        let mut runner = RecordingRunner::new();
+        let (result, out) = bind(&files, &bin, &[], true, &mut runner);
+        result.unwrap();
+        assert!(out.contains("PLAN bat-cache: \n"), "{out}");
+        assert!(out.contains("\n+ bat cache --build\n"), "{out}");
+        assert_eq!(runner.commands(), ["bat cache --build"]);
+    }
+
+    #[test]
+    fn git_is_pointed_at_delta_only_where_you_chose_nothing_else() {
+        let get = |key: &'static str| ["git", "config", "--global", "--get", key];
+        let unset = Output {
+            code: 1,
+            ..Output::default()
+        };
+        for (pager, filter, expected) in [
+            (
+                unset.clone(),
+                unset.clone(),
+                &[
+                    "git config --global core.pager delta",
+                    "git config --global interactive.diffFilter delta --color-only",
+                ][..],
+            ),
+            (
+                listing("less -R\n"),
+                listing("delta --color-only\n"),
+                &[][..],
+            ),
+            (
+                listing("delta\n"),
+                listing("  \n"),
+                &["git config --global interactive.diffFilter delta --color-only"][..],
+            ),
+        ] {
+            let bench = bench();
+            tool(&bench._root.path().join("bin"), "git");
+            let mut runner = RecordingRunner::new();
+            runner
+                .reply(&get("core.pager"), pager)
+                .reply(&get("interactive.diffFilter"), filter);
+            let (result, out) = run_on(&bench, &[Step::GitDeltaConfig], &mut runner);
+            result.unwrap();
+            let set: Vec<String> = runner
+                .calls
+                .iter()
+                .zip(runner.commands())
+                .filter(|(call, _)| !call.capture)
+                .map(|(_, command)| command)
+                .collect();
+            assert_eq!(set, expected);
+            assert_eq!(out.lines().count(), expected.len(), "{out}");
+        }
+    }
+
     /// An empty home, with sudo and every package manager on a PATH of
     /// their own; the recording runner answers for them.
     struct Bench {
@@ -442,7 +624,11 @@ mod tests {
         }
     }
 
-    fn run_on(bench: &Bench, steps: &[Step], runner: &mut RecordingRunner) -> (Result<()>, String) {
+    fn run_on(
+        bench: &Bench,
+        steps: &[Step],
+        runner: &mut RecordingRunner,
+    ) -> (Result<Vec<String>>, String) {
         let mut detector = Detector::new(&bench.files, &bench.vars, runner, "x86_64");
         let mut out = Vec::new();
         let result = run_steps(
@@ -456,7 +642,7 @@ mod tests {
         (result, String::from_utf8(out).unwrap())
     }
 
-    fn run(steps: &[Step], runner: &mut RecordingRunner) -> (Result<()>, String) {
+    fn run(steps: &[Step], runner: &mut RecordingRunner) -> (Result<Vec<String>>, String) {
         run_on(&bench(), steps, runner)
     }
 

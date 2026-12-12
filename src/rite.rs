@@ -377,15 +377,15 @@ mod tests {
             &mut FixtureFetcher::new(),
             &mut console,
         );
-        assert_eq!(
-            result,
-            Err(error(
-                "binding file steps is not ported yet (#130); run ./setup.sh"
-            )),
-            "a binding plans again under the lock"
-        );
+        assert_eq!(result, Ok(0), "the sigils are drawn");
         let out = console.out_text();
-        assert_eq!(out.matches("The scrying shows ").count(), 2, "{out}");
+        assert_eq!(
+            out.matches("The scrying shows ").count(),
+            2,
+            "a binding plans again under the lock: {out}"
+        );
+        assert!(out.ends_with("The rite is sealed. 🕯️\n"), "{out}");
+        assert!(home.path().join(".zshrc").is_file());
         assert!(!out.contains("Nothing is bound yet."), "{out}");
         assert!(home.path().join(crate::bind::LOCK).is_file());
     }
