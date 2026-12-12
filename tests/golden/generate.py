@@ -14,7 +14,9 @@ Usage:
     python3 tests/golden/generate.py --check  # fail if any fixture is stale
 """
 
+import contextlib
 import difflib
+import io
 import json
 import shlex
 import subprocess
@@ -585,6 +587,52 @@ def flatpak_remotes() -> list[dict]:
     return cases
 
 
+# --divine on pinned machines: nothing on PATH (so no probes run), fixed disk
+# space, and the architecture and Ryoku check as given. Text and JSON reports.
+DOCTOR_MACHINES = {
+    "x86_64-not-ryoku": ("x86_64", False),
+    "aarch64-ryoku": ("aarch64", True),
+}
+DISK = {"/": (512 * 1024**3, 300 * 1024**3, 212 * 1024**3)}
+HOME_DISK = (1024**4, 2**40 - 2**39, 2**39 + 7)
+
+
+def doctor() -> list[dict]:
+    cases = []
+    for name, (architecture, ryoku) in DOCTOR_MACHINES.items():
+        with tempfile.TemporaryDirectory(prefix="hallow-golden-") as temporary:
+            home = Path(temporary).resolve()
+
+            def usage(path):
+                total, used, free = DISK.get(str(path), HOME_DISK)
+                return setup.shutil._ntuple_diskusage(total, used, free)
+
+            with (
+                patch.dict(setup.os.environ, {"HOME": str(home), "PATH": ""}, clear=True),
+                on(architecture),
+                patch.object(setup, "ryoku_cachyos", return_value=ryoku),
+                patch.object(setup.shutil, "disk_usage", side_effect=usage),
+            ):
+                app = setup.Setup(SimpleNamespace(replace=[], trust=[]))
+                document = app.doctor_document()
+                outputs = {}
+                for format_name in ("text", "json"):
+                    stream = io.StringIO()
+                    with contextlib.redirect_stdout(stream):
+                        setup.print_report(document, format_name)
+                    outputs[format_name] = stream.getvalue()
+        cases.append(
+            {
+                "name": name,
+                "architecture": architecture,
+                "is_ryoku_cachyos": ryoku,
+                "disk": {"root": list(DISK["/"]), "home": list(HOME_DISK)},
+                **outputs,
+            }
+        )
+    return cases
+
+
 # Synthetic archive entries: one per identity rule deployment_spec() has.
 def artifact(label: str, **extra) -> dict:
     return {"url": f"https://example.invalid/{label}", "sha256": sha(label), **extra}
@@ -850,6 +898,7 @@ def fixtures() -> dict[str, bytes]:
         "cli-errors.json": document(cli_errors()),
         "commands.json": document(commands()),
         "flatpak-remotes.json": document(flatpak_remotes()),
+        "doctor.json": document(doctor()),
         "spec-digests.json": document(spec_digests()),
         "launchers.json": document(launchers()),
         "catalog-digest.txt": (setup.catalog_digest() + "\n").encode(),

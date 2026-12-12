@@ -1,0 +1,40 @@
+[
+  {
+    "architecture": "x86_64",
+    "disk": {
+      "home": [
+        1099511627776,
+        549755813888,
+        549755813895
+      ],
+      "root": [
+        549755813888,
+        322122547200,
+        227633266688
+      ]
+    },
+    "is_ryoku_cachyos": false,
+    "json": "{\n  \"checks\": [\n    {\n      \"id\": \"ryoku_cachyos\",\n      \"remediation\": \"Run --apply only from Ryoku (CachyOS edition) as a non-root user.\",\n      \"state\": \"blocked\"\n    },\n    {\n      \"id\": \"architecture\",\n      \"remediation\": \"Use a supported x86_64 machine; Ryoku 1.0 ships x86_64 only.\",\n      \"state\": \"ready\",\n      \"value\": \"x86_64\"\n    },\n    {\n      \"id\": \"pacman\",\n      \"remediation\": \"pacman is required and ships with every Arch/CachyOS base install.\",\n      \"state\": \"blocked\"\n    },\n    {\n      \"id\": \"flatpak\",\n      \"remediation\": \"flatpak ships by default on Ryoku; reinstall it if missing.\",\n      \"state\": \"blocked\"\n    },\n    {\n      \"id\": \"theme\",\n      \"remediation\": \"Use an active Ryoku desktop session with ryogami (the wallpaper daemon) available.\",\n      \"state\": \"blocked\"\n    },\n    {\n      \"id\": \"vulkan\",\n      \"remediation\": \"Install the Vulkan llama.cpp selection and confirm a working Ryoku/CachyOS GPU driver.\",\n      \"state\": \"missing\"\n    },\n    {\n      \"available_bytes\": 227633266688,\n      \"id\": \"root-space\",\n      \"remediation\": \"Keep sufficient free space for selected apps, models, and configuration backups.\",\n      \"state\": \"ready\",\n      \"total_bytes\": 549755813888\n    },\n    {\n      \"available_bytes\": 549755813895,\n      \"id\": \"home-space\",\n      \"remediation\": \"Keep sufficient free space for selected apps, models, and configuration backups.\",\n      \"state\": \"ready\",\n      \"total_bytes\": 1099511627776\n    }\n  ],\n  \"kind\": \"doctor\"\n}\n",
+    "name": "x86_64-not-ryoku",
+    "text": "CHECK BLOCKED ryoku_cachyos: Run --apply only from Ryoku (CachyOS edition) as a non-root user.\nCHECK READY architecture: Use a supported x86_64 machine; Ryoku 1.0 ships x86_64 only.\nCHECK BLOCKED pacman: pacman is required and ships with every Arch/CachyOS base install.\nCHECK BLOCKED flatpak: flatpak ships by default on Ryoku; reinstall it if missing.\nCHECK BLOCKED theme: Use an active Ryoku desktop session with ryogami (the wallpaper daemon) available.\nCHECK MISSING vulkan: Install the Vulkan llama.cpp selection and confirm a working Ryoku/CachyOS GPU driver.\nCHECK READY root-space: Keep sufficient free space for selected apps, models, and configuration backups.\nCHECK READY home-space: Keep sufficient free space for selected apps, models, and configuration backups.\n"
+  },
+  {
+    "architecture": "aarch64",
+    "disk": {
+      "home": [
+        1099511627776,
+        549755813888,
+        549755813895
+      ],
+      "root": [
+        549755813888,
+        322122547200,
+        227633266688
+      ]
+    },
+    "is_ryoku_cachyos": true,
+    "json": "{\n  \"checks\": [\n    {\n      \"id\": \"ryoku_cachyos\",\n      \"remediation\": \"Run --apply only from Ryoku (CachyOS edition) as a non-root user.\",\n      \"state\": \"ready\"\n    },\n    {\n      \"id\": \"architecture\",\n      \"remediation\": \"Use a supported x86_64 machine; Ryoku 1.0 ships x86_64 only.\",\n      \"state\": \"blocked\",\n      \"value\": \"aarch64\"\n    },\n    {\n      \"id\": \"pacman\",\n      \"remediation\": \"pacman is required and ships with every Arch/CachyOS base install.\",\n      \"state\": \"blocked\"\n    },\n    {\n      \"id\": \"flatpak\",\n      \"remediation\": \"flatpak ships by default on Ryoku; reinstall it if missing.\",\n      \"state\": \"blocked\"\n    },\n    {\n      \"id\": \"theme\",\n      \"remediation\": \"Use an active Ryoku desktop session with ryogami (the wallpaper daemon) available.\",\n      \"state\": \"blocked\"\n    },\n    {\n      \"id\": \"vulkan\",\n      \"remediation\": \"Install the Vulkan llama.cpp selection and confirm a working Ryoku/CachyOS GPU driver.\",\n      \"state\": \"missing\"\n    },\n    {\n      \"available_bytes\": 227633266688,\n      \"id\": \"root-space\",\n      \"remediation\": \"Keep sufficient free space for selected apps, models, and configuration backups.\",\n      \"state\": \"ready\",\n      \"total_bytes\": 549755813888\n    },\n    {\n      \"available_bytes\": 549755813895,\n      \"id\": \"home-space\",\n      \"remediation\": \"Keep sufficient free space for selected apps, models, and configuration backups.\",\n      \"state\": \"ready\",\n      \"total_bytes\": 1099511627776\n    }\n  ],\n  \"kind\": \"doctor\"\n}\n",
+    "name": "aarch64-ryoku",
+    "text": "CHECK READY ryoku_cachyos: Run --apply only from Ryoku (CachyOS edition) as a non-root user.\nCHECK BLOCKED architecture: Use a supported x86_64 machine; Ryoku 1.0 ships x86_64 only.\nCHECK BLOCKED pacman: pacman is required and ships with every Arch/CachyOS base install.\nCHECK BLOCKED flatpak: flatpak ships by default on Ryoku; reinstall it if missing.\nCHECK BLOCKED theme: Use an active Ryoku desktop session with ryogami (the wallpaper daemon) available.\nCHECK MISSING vulkan: Install the Vulkan llama.cpp selection and confirm a working Ryoku/CachyOS GPU driver.\nCHECK READY root-space: Keep sufficient free space for selected apps, models, and configuration backups.\nCHECK READY home-space: Keep sufficient free space for selected apps, models, and configuration backups.\n"
+  }
+]

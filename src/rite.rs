@@ -1,7 +1,7 @@
 //! The rite's top-level flow: `main()` in `setup.py`, ported one command at a
 //! time. `--validate-catalog`, `--grimoire` (#115), `--completion` (#116), the
-//! scrying and its plans (#120, #121), and `--vigil` (#122) are complete; every
-//! other command is refused until its port lands.
+//! scrying and its plans (#120, #121), `--vigil` (#122), and `--divine` (#123)
+//! are complete; every other command is refused until its port lands.
 
 use crate::catalog::{self, Catalog};
 use crate::cli::{self, Args, Format, Intent};
@@ -95,17 +95,23 @@ pub fn run(
         grimoire(&catalog, &selected, json, out).map_err(error)?;
         return Ok(0);
     }
-    // Binding (Phase 4), --scry (#124), --divine (#123), and the fixed theme
-    // (#131) are not ported yet.
-    if args.apply || !args.diff.is_empty() || args.doctor || args.fixed_theme {
+    // Binding (Phase 4), --scry (#124), and the fixed theme (#131) are not
+    // ported yet.
+    if args.apply || !args.diff.is_empty() || args.fixed_theme {
         return Err(not_ready());
     }
     let files = Files::new(&env.home, &intent.replace).map_err(error)?;
     let vars = env.command_vars(files.home());
     let mut detector = Detector::new(&files, &vars, runner, env.architecture());
+    let json = args.format == Some(Format::Json);
+    if args.doctor {
+        let document =
+            report::doctor_document(&mut detector, env, &mut report::disk_usage).map_err(error)?;
+        report::print_report(&document, json, color, out).map_err(error)?;
+        return Ok(0);
+    }
     if args.status {
         let document = report::status_document(&mut detector, &intent, &selected).map_err(error)?;
-        let json = args.format == Some(Format::Json);
         report::print_report(&document, json, color, out).map_err(error)?;
         return Ok(0);
     }
@@ -291,7 +297,6 @@ mod tests {
     #[test]
     fn unported_commands_are_refused_without_output() {
         for list in [
-            &["--divine"][..],
             &["--bind", "--theme-only"][..],
             &["--scry", ".zshrc"][..],
             &["--fixed-theme"][..],
