@@ -1,9 +1,17 @@
 //! Binding (#127): `Setup.apply()`. Take the setup lock, plan again inside it,
 //! refuse if anything new blocks, then run each step in order.
 
+use crate::catalog::Entry;
+use crate::cli::Intent;
+use crate::env::{Env, Vars};
 use crate::files::{Error, Files, Result};
+use crate::managers::Detector;
+use crate::plan::{Planner, Step};
+use crate::pyfmt;
+use crate::runner::{self, Runner};
 use rustix::fs::OFlags;
 use std::fs::{File, OpenOptions, TryLockError};
+use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 
 /// The setup lock, relative to home.
@@ -12,6 +20,140 @@ pub const LOCK: &str = ".local/state/hallow/lock";
 /// Why a second rite stops while another holds the lock.
 pub const LOCK_HELD: &str =
     "Another rite already holds the circle (setup lock); let it finish first";
+
+/// Why a binding stops when the plan made under the lock has blockers.
+pub const OMENS_CHANGED: &str =
+    "The omens changed since the scrying; nothing was bound (no installation was started)";
+
+/// Where the Flathub remote's description lives.
+const FLATHUB_REPO: &str = "https://dl.flathub.org/repo/flathub.flatpakrepo";
+
+/// Steps whose binding is still to be ported, and the issue porting each.
+fn unported(step: &Step) -> Option<&'static str> {
+    match step {
+        Step::Dependency(_) | Step::Flathub => None,
+        Step::App(_) => Some("#128, #129"),
+        Step::ReceiptMigrate(_) => Some("#129"),
+        Step::File { .. } | Step::BatCache | Step::GitDeltaConfig => Some("#130"),
+        Step::Desktop(_) => Some("#131"),
+    }
+}
+
+/// Everything a binding plans from: the same inputs as the scrying.
+pub struct Binding<'a> {
+    pub env: &'a Env,
+    pub files: &'a Files,
+    /// The command environment (`Env::command_vars`).
+    pub vars: &'a Vars,
+    pub intent: &'a Intent,
+    pub selected: Vec<&'a Entry>,
+    pub quiet: bool,
+    pub color: bool,
+}
+
+impl Binding<'_> {
+    /// `Setup.apply`: take the lock, plan again inside it (printing the
+    /// scrying), stop if anything blocks, then run each step and print the
+    /// sealed message. Returns the old wards left standing.
+    pub fn bind(&self, runner: &mut dyn Runner, out: &mut dyn Write) -> Result<Vec<String>> {
+        let _lock = lock(self.files)?;
+        // Replan inside the lock, not from stale preflight state: a fresh
+        // detector reads every package manager again.
+        let detector = Detector::new(self.files, self.vars, runner, self.env.architecture());
+        let mut planner = Planner::new(
+            detector,
+            self.env,
+            self.intent,
+            self.selected.clone(),
+            self.quiet,
+            true,
+            self.color,
+        );
+        planner.plan(out)?;
+        if !planner.blocks.is_empty() {
+            return Err(Error::Safety(OMENS_CHANGED.to_string()));
+        }
+        let (steps, preserved) = (planner.steps, planner.preserved);
+        // Refuse before anything runs, so an unported step never leaves a
+        // rite half bound.
+        if let Some((step, issue)) = steps
+            .iter()
+            .find_map(|step| unported(step).map(|issue| (step, issue)))
+        {
+            return Err(Error::Safety(format!(
+                "binding {} steps is not ported yet ({issue}); run ./setup.sh",
+                step.kind()
+            )));
+        }
+        run_steps(&steps, runner, self.vars, out)?;
+        if preserved.is_empty() {
+            writeln!(out, "The rite is sealed. 🕯️")?;
+        } else {
+            writeln!(
+                out,
+                "The rite is sealed. {} old wards stand unbroken (preserved conflicts); review them before any --replace.",
+                preserved.len()
+            )?;
+        }
+        Ok(preserved)
+    }
+}
+
+/// Run each step in order; the first failure stops the rite.
+fn run_steps(
+    steps: &[Step],
+    runner: &mut dyn Runner,
+    vars: &Vars,
+    out: &mut dyn Write,
+) -> Result<()> {
+    for step in steps {
+        match step {
+            Step::Dependency(package) => command(
+                runner,
+                vars,
+                &["sudo", "pacman", "-S", "--needed", package],
+                out,
+            )?,
+            Step::Flathub => command(
+                runner,
+                vars,
+                &[
+                    "flatpak",
+                    "remote-add",
+                    "--user",
+                    "--if-not-exists",
+                    "flathub",
+                    FLATHUB_REPO,
+                ],
+                out,
+            )?,
+            step => {
+                return Err(Error::Safety(format!(
+                    "binding {} steps is not ported yet",
+                    step.kind()
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// `Setup.command`: echo `argv` as `+ <shlex.join>`, then run it on the
+/// terminal, so prompts such as sudo's work. A failure stops the rite before
+/// anything is marked installed.
+fn command(runner: &mut dyn Runner, vars: &Vars, argv: &[&str], out: &mut dyn Write) -> Result<()> {
+    writeln!(out, "+ {}", pyfmt::join(argv))?;
+    // The command writes to the same terminal; everything before it goes first.
+    out.flush()?;
+    let output = runner::run(runner, vars, argv, false)?;
+    if output.code != 0 {
+        return Err(Error::Safety(format!(
+            "Command failed with exit {}; stopped without marking it installed",
+            output.code
+        )));
+    }
+    Ok(())
+}
 
 /// Take the setup lock, creating it (mode 0600, never through a symlink) if
 /// needed. It is held until the returned file is dropped. The lock is an
@@ -37,12 +179,204 @@ pub fn lock(files: &Files) -> Result<File> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::managers::testing::{entry, tool};
+    use crate::runner::{Output, RecordingRunner};
+    use crate::theme;
+    use serde_json::json;
+    use std::ffi::OsString;
     use std::os::unix::fs::PermissionsExt;
+    use std::path::Path;
 
     fn home() -> (tempfile::TempDir, Files) {
         let root = tempfile::tempdir().unwrap();
         let files = Files::new(root.path(), Vec::<String>::new()).unwrap();
         (root, files)
+    }
+
+    /// A Ryoku machine whose home is `files` and whose PATH is only `bin`.
+    fn machine(files: &Files, bin: &Path) -> Env {
+        Env {
+            home: files.home().to_path_buf(),
+            cwd: files.home().to_path_buf(),
+            vars: [(OsString::from("PATH"), bin.as_os_str().to_owned())]
+                .into_iter()
+                .collect(),
+            euid: 1000,
+            os_release: Ok("ID=cachyos\n".to_string()),
+            ryoku_installed: true,
+            platform: "linux".to_string(),
+            machine: "x86_64".to_string(),
+        }
+    }
+
+    /// Bind `entries` (apps only, unless `theme`) with `runner`, returning
+    /// the outcome and what was printed.
+    fn bind(
+        files: &Files,
+        bin: &Path,
+        entries: &[Entry],
+        theme: bool,
+        runner: &mut RecordingRunner,
+    ) -> (Result<Vec<String>>, String) {
+        let env = machine(files, bin);
+        let vars = env.command_vars(files.home());
+        let intent = Intent {
+            apps_only: !theme,
+            ..Intent::default()
+        };
+        let binding = Binding {
+            env: &env,
+            files,
+            vars: &vars,
+            intent: &intent,
+            selected: entries.iter().collect(),
+            quiet: false,
+            color: false,
+        };
+        let mut out = Vec::new();
+        let result = binding.bind(runner, &mut out);
+        (result, String::from_utf8(out).unwrap())
+    }
+
+    fn pacman_entry(id: &str) -> Entry {
+        entry(json!({
+            "id": id, "method": "pacman", "package": id, "version": "",
+            "source": "https://archlinux.org", "notes": "", "third_party": false,
+        }))
+    }
+
+    #[test]
+    fn an_empty_plan_is_sealed_under_the_lock() {
+        let (root, files) = home();
+        let mut runner = RecordingRunner::new();
+        let (result, out) = bind(&files, root.path(), &[], false, &mut runner);
+        assert_eq!(result.unwrap(), Vec::<String>::new());
+        assert_eq!(
+            out,
+            "The scrying shows 0 actions, 0 blockers, 0 preserved conflicts.\nThe rite is sealed. 🕯️\n"
+        );
+        assert!(root.path().join(LOCK).is_file());
+        lock(&files).expect("the lock is released when the rite ends");
+    }
+
+    #[test]
+    fn a_held_lock_stops_the_rite_before_planning() {
+        let (root, files) = home();
+        let _held = lock(&files).unwrap();
+        let mut runner = RecordingRunner::new();
+        let (result, out) = bind(&files, root.path(), &[], false, &mut runner);
+        assert_eq!(result.unwrap_err().to_string(), LOCK_HELD);
+        assert!(out.is_empty());
+    }
+
+    #[test]
+    fn a_new_blocker_under_the_lock_binds_nothing() {
+        let (root, files) = home();
+        let mut runner = RecordingRunner::new();
+        // pacman went missing after the scrying.
+        let (result, out) = bind(
+            &files,
+            root.path(),
+            &[pacman_entry("ncdu")],
+            false,
+            &mut runner,
+        );
+        assert_eq!(result.unwrap_err().to_string(), OMENS_CHANGED);
+        assert!(out.contains("BLOCKED ncdu: pacman is unavailable"), "{out}");
+        assert!(!out.contains("+ "), "{out}");
+        assert!(runner.calls.is_empty());
+    }
+
+    #[test]
+    fn unported_steps_are_refused_before_anything_runs() {
+        let (root, files) = home();
+        tool(root.path(), "pacman");
+        let mut runner = RecordingRunner::new();
+        let (result, out) = bind(
+            &files,
+            root.path(),
+            &[pacman_entry("ncdu")],
+            false,
+            &mut runner,
+        );
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "binding app steps is not ported yet (#128, #129); run ./setup.sh"
+        );
+        assert!(out.contains("INSTALL ncdu via pacman: ncdu\n"), "{out}");
+        assert!(
+            runner.calls.iter().all(|call| call.capture),
+            "only queries ran"
+        );
+    }
+
+    #[test]
+    fn old_wards_are_counted_in_the_sealed_message() {
+        let (root, mut files) = home();
+        let mut names = Vec::new();
+        for (name, data) in theme::dotfiles() {
+            files.put(&name, data, 0o600).unwrap();
+            names.push(name);
+        }
+        std::fs::write(root.path().join(&names[0]), "my own\n").unwrap();
+        let mut runner = RecordingRunner::new();
+        let (result, out) = bind(&files, &root.path().join("bin"), &[], true, &mut runner);
+        assert_eq!(result.unwrap(), [names[0].clone()]);
+        assert!(out.ends_with(
+            "The rite is sealed. 1 old wards stand unbroken (preserved conflicts); review them before any --replace.\n"
+        ), "{out}");
+    }
+
+    /// Run `steps` with sudo and flatpak on a PATH of their own.
+    fn run(steps: &[Step], runner: &mut RecordingRunner) -> (Result<()>, String) {
+        let bin = tempfile::tempdir().unwrap();
+        tool(bin.path(), "sudo");
+        tool(bin.path(), "flatpak");
+        let vars = crate::managers::testing::path(bin.path());
+        let mut out = Vec::new();
+        let result = run_steps(steps, runner, &vars, &mut out);
+        (result, String::from_utf8(out).unwrap())
+    }
+
+    #[test]
+    fn commands_are_echoed_and_run_on_the_terminal() {
+        let mut runner = RecordingRunner::new();
+        let steps = [Step::Dependency("uv".to_string()), Step::Flathub];
+        let (result, out) = run(&steps, &mut runner);
+        result.unwrap();
+        assert_eq!(
+            out,
+            "+ sudo pacman -S --needed uv\n\
+             + flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo\n"
+        );
+        assert_eq!(
+            runner.commands(),
+            [
+                "sudo pacman -S --needed uv",
+                "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
+            ]
+        );
+        assert!(runner.calls.iter().all(|call| !call.capture));
+    }
+
+    #[test]
+    fn a_failing_command_stops_the_rite() {
+        let mut runner = RecordingRunner::new();
+        runner.reply(
+            &["sudo"],
+            Output {
+                code: 1,
+                ..Output::default()
+            },
+        );
+        let steps = [Step::Dependency("uv".to_string()), Step::Flathub];
+        let (result, out) = run(&steps, &mut runner);
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "Command failed with exit 1; stopped without marking it installed"
+        );
+        assert_eq!(out, "+ sudo pacman -S --needed uv\n");
+        assert_eq!(runner.calls.len(), 1);
     }
 
     fn mode(path: &std::path::Path) -> u32 {

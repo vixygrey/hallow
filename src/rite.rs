@@ -1,8 +1,10 @@
 //! The rite's top-level flow: `main()` in `setup.py`, ported one command at a
 //! time. `--validate-catalog`, `--grimoire` (#115), `--completion` (#116), the
 //! scrying and its plans (#120, #121), `--vigil` (#122), `--divine` (#123),
-//! and `--scry` (#124) are complete; binding is refused until its port lands.
+//! and `--scry` (#124) are complete. Binding (#127) runs the steps whose
+//! port has landed and refuses the rest before anything changes.
 
+use crate::bind::Binding;
 use crate::catalog::{self, Catalog};
 use crate::cli::{self, Args, Format, Intent};
 use crate::completion;
@@ -30,6 +32,9 @@ pub enum Failure {
 }
 
 const NOT_READY: &str = "the Rust rite is not ready yet; run ./setup.sh";
+
+/// Why `--bind` stops anywhere but on Ryoku, as a non-root user.
+pub const BIND_HOST: &str = "The rite binds only on Ryoku (CachyOS edition), as a non-root user. Scrying (preview) works on any host.";
 
 fn error(message: impl std::fmt::Display) -> Failure {
     Failure::Error(message.to_string())
@@ -96,8 +101,8 @@ pub fn run(
         grimoire(&catalog, &selected, json, out).map_err(error)?;
         return Ok(0);
     }
-    // Binding (Phase 4) and the fixed theme (#131) are not ported yet.
-    if args.apply || args.fixed_theme {
+    // The fixed theme (#131) is not ported yet.
+    if args.fixed_theme {
         return Err(not_ready());
     }
     let files = Files::new(&env.home, &intent.replace).map_err(error)?;
@@ -120,7 +125,18 @@ pub fn run(
         report::print_report(&document, json, color, out).map_err(error)?;
         return Ok(0);
     }
-    let mut planner = Planner::new(detector, env, &intent, selected, args.quiet, false, color);
+    if args.apply && (env.euid == 0 || !env.ryoku_cachyos().map_err(error)?) {
+        return Err(error(BIND_HOST));
+    }
+    let mut planner = Planner::new(
+        detector,
+        env,
+        &intent,
+        selected.clone(),
+        args.quiet,
+        args.apply,
+        color,
+    );
     if args.format == Some(Format::Json) {
         // The scrying is planned silently; the document is the output.
         planner.plan(&mut std::io::sink()).map_err(error)?;
@@ -137,13 +153,23 @@ pub fn run(
     } else {
         planner.plan(out).map_err(error)?;
     }
-    Ok(if !planner.blocks.is_empty() {
-        2
-    } else if !planner.preserved.is_empty() {
-        3
-    } else {
-        0
-    })
+    if !planner.blocks.is_empty() {
+        return Ok(2);
+    }
+    let mut preserved = planner.preserved;
+    if args.apply {
+        let binding = Binding {
+            env,
+            files: &files,
+            vars: &vars,
+            intent: &intent,
+            selected,
+            quiet: args.quiet,
+            color,
+        };
+        preserved = binding.bind(runner, out).map_err(error)?;
+    }
+    Ok(if preserved.is_empty() { 0 } else { 3 })
 }
 
 /// `Unknown --<flag> entries: a, b; use --list`, with "did you mean" hints.
@@ -301,11 +327,38 @@ mod tests {
 
     #[test]
     fn unported_commands_are_refused_without_output() {
-        for list in [&["--bind", "--theme-only"][..], &["--fixed-theme"][..]] {
-            let (result, out) = run_with(list);
-            assert_eq!(result, Err(not_ready()), "{list:?}");
-            assert!(out.is_empty());
-        }
+        let (result, out) = run_with(&["--fixed-theme"]);
+        assert_eq!(result, Err(not_ready()));
+        assert!(out.is_empty());
+    }
+
+    #[test]
+    fn binding_needs_ryoku_and_a_non_root_user() {
+        let (result, out) = run_with(&["--bind", "--theme-only"]);
+        assert_eq!(result, Err(error(BIND_HOST)));
+        assert!(out.is_empty());
+        let home = tempfile::tempdir().unwrap();
+        let mut ryoku = machine(home.path(), &[]);
+        ryoku.os_release = Ok("ID=cachyos\n".to_string());
+        ryoku.ryoku_installed = true;
+        ryoku.euid = 0;
+        let args = cli::parse(["hallow", "--bind", "--theme-only"]).unwrap();
+        let mut console = MemoryConsole::new();
+        let result = run(&args, &ryoku, &mut RecordingRunner::new(), &mut console);
+        assert_eq!(result, Err(error(BIND_HOST)), "not as root");
+        ryoku.euid = 1000;
+        let result = run(&args, &ryoku, &mut RecordingRunner::new(), &mut console);
+        assert_eq!(
+            result,
+            Err(error(
+                "binding file steps is not ported yet (#130); run ./setup.sh"
+            )),
+            "a binding plans again under the lock"
+        );
+        let out = console.out_text();
+        assert_eq!(out.matches("The scrying shows ").count(), 2, "{out}");
+        assert!(!out.contains("Nothing is bound yet."), "{out}");
+        assert!(home.path().join(crate::bind::LOCK).is_file());
     }
 
     #[test]
