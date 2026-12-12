@@ -80,7 +80,7 @@ mod tests {
         let files = Files::new(root.path(), Vec::<String>::new()).unwrap();
         let vars = path(root.path());
         let mut runner = listing("calcurse\nbat\r\nripgrep\n");
-        let mut detector = Detector::new(&files, &vars, &mut runner);
+        let mut detector = Detector::new(&files, &vars, &mut runner, "x86_64");
         for (entry, expected) in [
             (package("bat", "bat", &[]), true),
             (package("ripgrep", "ripgrep", &[]), true),
@@ -103,7 +103,7 @@ mod tests {
         let files = Files::new(root.path(), Vec::<String>::new()).unwrap();
         let vars = path(root.path());
         let mut runner = listing("bat\n");
-        let mut detector = Detector::new(&files, &vars, &mut runner);
+        let mut detector = Detector::new(&files, &vars, &mut runner, "x86_64");
         assert!(detector.pacman_installed().unwrap().is_empty());
         assert!(!detector.is_installed(&package("bat", "bat", &[])).unwrap());
         drop(detector);
@@ -124,7 +124,7 @@ mod tests {
                 ..Output::default()
             },
         );
-        let mut detector = Detector::new(&files, &vars, &mut runner);
+        let mut detector = Detector::new(&files, &vars, &mut runner, "x86_64");
         let error = detector.pacman_installed().unwrap_err();
         assert_eq!(error.to_string(), "Cannot read installed pacman packages");
     }
@@ -141,7 +141,7 @@ mod tests {
         let vars = path(&bin);
         let llama = package("llama-cpp-vulkan", "llama.cpp", &["ggml-vulkan"]);
         let mut runner = listing("llama.cpp\nggml-vulkan\n");
-        let mut detector = Detector::new(&files, &vars, &mut runner);
+        let mut detector = Detector::new(&files, &vars, &mut runner, "x86_64");
         assert!(!detector.is_installed(&llama).unwrap());
         let marker = home.join(VULKAN_MARKER);
         std::fs::create_dir_all(marker.parent().unwrap()).unwrap();

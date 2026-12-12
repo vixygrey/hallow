@@ -43,7 +43,7 @@ fn flatpak_remotes_match_python() {
             .into_iter()
             .collect();
         let mut runner = RecordingRunner::new();
-        let detector = Detector::new(&files, &vars, &mut runner);
+        let detector = Detector::new(&files, &vars, &mut runner, "x86_64");
         let actual = match detector.flatpak_remotes() {
             Ok(remotes) => json!({ "remotes": remotes }),
             Err(error) => json!({
