@@ -73,7 +73,7 @@ Inscribed plans can include local conflict details, so read them before sharing.
 ./setup.sh --theme-only --replace .config/ryoku/user_edits/kitty/kitty.conf --bind
 ```
 
-`--theme-only` scries or draws the sigils without packages. The vestments are separate. `--fixed-theme` saves and selects the Dracula-Sakura palette through Ryogami in an active session. `--desktop` sets the pinned wallpaper, which must first be summoned, invited, and installed. The two are mutually exclusive, change nothing without an explicit `--bind`, and cannot be used with `--apps-only`.
+`--theme-only` scries or draws the sigils without packages. The vestments are separate. `--fixed-theme` saves and selects the Estate palette through Ryogami in an active session. `--desktop` sets the pinned wallpaper, which must first be summoned, invited, and installed. The two are mutually exclusive, change nothing without an explicit `--bind`, and cannot be used with `--apps-only`.
 
 ```sh
 ./setup.sh --theme-only

@@ -12,7 +12,7 @@ path=(
 export PATH
 export UV_TOOL_BIN_DIR="${UV_TOOL_BIN_DIR:-$HOME/.local/bin}"
 
-export BAT_THEME="${BAT_THEME:-Dracula-Sakura}"
+export BAT_THEME="${BAT_THEME:-Estate}"
 if [[ -z "${STARSHIP_CONFIG+x}" && -r "$HOME/.config/hallow/starship.toml" ]]; then
   export STARSHIP_CONFIG="$HOME/.config/hallow/starship.toml"
 fi

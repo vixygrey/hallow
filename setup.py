@@ -42,7 +42,7 @@ PROFILE_PATH = ROOT / "profiles.json"
 DIFF_FILE_LIMIT = 64 * 1024
 DIFF_OUTPUT_LIMIT = 256 * 1024
 
-RYOKU_THEME_NAME = "Dracula-Sakura"
+RYOKU_THEME_NAME = "Estate"
 RYOKU_THEME_PATH = f".local/share/ryoku/themes/{RYOKU_THEME_NAME}"
 
 
@@ -1477,7 +1477,7 @@ def main(argv=None) -> int:
     desktop_group.add_argument(
         "--fixed-theme",
         action="store_true",
-        help="Save and select the fixed Dracula-Sakura palette through Ryogami",
+        help="Save and select the fixed Estate palette through Ryogami",
     )
     parser.add_argument(
         "--completion",

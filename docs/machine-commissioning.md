@@ -169,7 +169,7 @@ once per `sudo pacman`-sourced catalog entry it installs; review the printed com
 approving each prompt.
 
 The `terminal` circle selects Micro as the terminal editor, and Hallow's Zsh sets
-`EDITOR`/`VISUAL` to `micro` unless you have already set those variables. It loads the Dracula-Sakura
+`EDITOR`/`VISUAL` to `micro` unless you have already set those variables. It loads the Estate
 Starship config from `~/.config/hallow/starship.toml` when `STARSHIP_CONFIG`
 is unset and runs Fastfetch with `~/.config/hallow/fastfetch/config.jsonc`
 in new interactive terminals (not in `AI_AGENT` sessions). These private

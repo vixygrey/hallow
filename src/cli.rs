@@ -214,7 +214,7 @@ pub fn command() -> Command {
         .arg(switch(
             "fixed-theme",
             None,
-            "Save and select the fixed Dracula-Sakura palette through Ryogami",
+            "Save and select the fixed Estate palette through Ryogami",
         ))
         .arg(
             Arg::new("completion")

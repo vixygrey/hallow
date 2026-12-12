@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate managed Dracula-Sakura colors without modifying application configuration."""
+"""Validate managed Estate colors without modifying application configuration."""
 
 import argparse
 import json
@@ -13,9 +13,9 @@ BASE = Path(__file__).resolve().parent.parent
 CONFIG = Path("dotfiles/.config")
 KITTY = CONFIG / "kitty/kitty.conf"
 STARSHIP = CONFIG / "starship.toml"
-BAT = CONFIG / "bat/themes/Dracula-Sakura.tmTheme"
-MICRO = CONFIG / "micro/colorschemes/dracula-sakura.micro"
-BTOP = CONFIG / "btop/themes/dracula-sakura.theme"
+BAT = CONFIG / "bat/themes/Estate.tmTheme"
+MICRO = CONFIG / "micro/colorschemes/estate.micro"
+BTOP = CONFIG / "btop/themes/estate.theme"
 SURFACES = (
     KITTY,
     STARSHIP,
@@ -179,9 +179,7 @@ def validate(root):
     palette_path = root / "theme/palette.json"
     canonical = mapping(read_json(palette_path), palette_path, "palette")
     palette = mapping(canonical.get("colors"), palette_path, "colors")
-    require(
-        canonical.get("name") == "Dracula-Sakura", palette_path, "name", "unexpected palette name"
-    )
+    require(canonical.get("name") == "Estate", palette_path, "name", "unexpected palette name")
     require(
         set(palette)
         == {
@@ -233,20 +231,20 @@ def validate(root):
         tomllib.loads((root / STARSHIP).read_text(encoding="utf-8")), root / STARSHIP, "document"
     )
     require(
-        starship.get("palette") == "dracula_sakura",
+        starship.get("palette") == "estate",
         root / STARSHIP,
         "palette",
         "wrong palette reference",
     )
     embedded = mapping(
-        starship.get("palettes", {}).get("dracula_sakura"),
+        starship.get("palettes", {}).get("estate"),
         root / STARSHIP,
-        "palettes.dracula_sakura",
+        "palettes.estate",
     )
     require(
         embedded == palette,
         root / STARSHIP,
-        "palettes.dracula_sakura",
+        "palettes.estate",
         "must exactly match named palette",
     )
     kitty = line_fields(root / KITTY, re.compile(r"([^\s#]+)\s+(.+)"))
@@ -273,7 +271,7 @@ def validate(root):
             )
 
     bat_data = mapping(plistlib.loads((root / BAT).read_bytes()), root / BAT, "plist")
-    require(bat_data.get("name") == "Dracula-Sakura", root / BAT, "name", "wrong theme name")
+    require(bat_data.get("name") == "Estate", root / BAT, "name", "wrong theme name")
     settings = bat_data.get("settings")
     require(
         isinstance(settings, list) and settings, root / BAT, "settings", "missing syntax settings"
