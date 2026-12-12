@@ -14,8 +14,10 @@ ignore = []
 
 [licenses]
 version = 2
-# An explicit allow list. Hallow itself is MIT.
-allow = ["MIT"]
+# An explicit allow list. Hallow itself is MIT. Zlib is a short permissive license
+# (OSI-approved, GPL-compatible), needed by foldhash, the hasher serde_json's
+# preserve_order feature uses.
+allow = ["MIT", "Zlib"]
 confidence-threshold = 0.93
 
 [bans]

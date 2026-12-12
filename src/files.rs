@@ -101,6 +101,15 @@ pub fn relative_path(value: &str) -> Result<PathBuf> {
     Ok(path)
 }
 
+/// The SHA-256 of `data` as lowercase hex (`safe_files.digest`).
+pub fn digest(data: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(data)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
 /// Writes files under one home directory, safely.
 #[derive(Debug)]
 pub struct Files {
