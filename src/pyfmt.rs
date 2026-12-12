@@ -263,6 +263,17 @@ fn python_printable(character: char) -> bool {
     )
 }
 
+/// Python's `str.isspace()`: Unicode whitespace plus the ASCII information
+/// separators U+001C to U+001F, which Rust doesn't count.
+pub fn isspace(character: char) -> bool {
+    character.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&character)
+}
+
+/// Python's `str.strip()`.
+pub fn strip(text: &str) -> &str {
+    text.trim_matches(isspace)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -345,6 +356,13 @@ mod tests {
             to_json(&text, Style::Default).unwrap(),
             "\"\\u007f\\u00e9\\ud83d\\udd6f\\b\\f\""
         );
+    }
+
+    #[test]
+    fn whitespace_follows_python() {
+        assert!(isspace('\u{1f}') && isspace(' ') && isspace('\u{85}'));
+        assert!(!isspace('\u{200b}'));
+        assert_eq!(strip("\u{1c} a b \t"), "a b");
     }
 
     #[test]
