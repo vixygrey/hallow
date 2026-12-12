@@ -1,0 +1,237 @@
+[
+  {
+    "config": "[core]\nrepo_version=1\nmode=bare-user-only\nmin-free-space-size=500MB\n\n[remote \"flathub\"]\nurl=https://dl.flathub.org/repo/\nxa.title=Flathub\ngpg-verify=true\ngpg-verify-summary=true\n",
+    "name": "flatpak-default",
+    "remotes": {
+      "flathub": "https://dl.flathub.org/repo/"
+    }
+  },
+  {
+    "config": "",
+    "name": "empty",
+    "remotes": {}
+  },
+  {
+    "config": "[core]\nmode=bare-user-only\n",
+    "name": "no-remotes",
+    "remotes": {}
+  },
+  {
+    "config": "[remote \"flathub\"]\nurl=https://dl.flathub.org/repo/\n[remote \"beta\"]\nurl = https://example.invalid/beta \n",
+    "name": "several",
+    "remotes": {
+      "beta": "https://example.invalid/beta",
+      "flathub": "https://dl.flathub.org/repo/"
+    }
+  },
+  {
+    "config": "[remote \"flathub\"]\ngpg-verify=true\n",
+    "name": "no-url",
+    "remotes": {
+      "flathub": ""
+    }
+  },
+  {
+    "config": "[DEFAULT]\nurl=https://example.invalid/\n[remote \"a\"]\n[remote \"b\"]\nurl=b\n[DEFAULT]\nother=1\n",
+    "name": "default-url",
+    "remotes": {
+      "a": "https://example.invalid/",
+      "b": "b"
+    }
+  },
+  {
+    "config": "[remote \"flathub\"]\nURL : https://dl.flathub.org/repo/\nurl2=x=y:z\n",
+    "name": "case-and-colon",
+    "remotes": {
+      "flathub": "https://dl.flathub.org/repo/"
+    }
+  },
+  {
+    "config": "[remote \"a\"]\nurl=first\n  second\n\n  third\n\n\n# comment\nnext=1\n",
+    "name": "continuation",
+    "remotes": {
+      "a": "first\nsecond\n\nthird"
+    }
+  },
+  {
+    "config": "[remote \"a\"]\nurl=first\n  \u3000\n\n",
+    "name": "continuation-trailing-space",
+    "remotes": {
+      "a": "first"
+    }
+  },
+  {
+    "config": "# top\n; also\n[remote \"a\"]\n  # indented comment\nurl=x\n  ; inline? no\n",
+    "name": "comments",
+    "remotes": {
+      "a": "x"
+    }
+  },
+  {
+    "config": "[remote \"a\"]\nurl=x # not a comment ; either\n",
+    "name": "inline-markers-kept",
+    "remotes": {
+      "a": "x # not a comment ; either"
+    }
+  },
+  {
+    "config": "[remote \"a\"]\r\nurl=x\r\n",
+    "name": "crlf",
+    "remotes": {
+      "a": "x"
+    }
+  },
+  {
+    "config": "[remote \"a\"]\rurl=x\r",
+    "name": "cr-only",
+    "remotes": {
+      "a": ""
+    }
+  },
+  {
+    "config": "\u3000[remote \"a\"]\u3000\nurl\u2003=\u2003x\u2003\n\u001curl2=y\u001f\n",
+    "name": "unicode-space",
+    "remotes": {
+      "a": "x\nurl2=y"
+    }
+  },
+  {
+    "config": "[remote \"]\nurl=empty\n[remote \"a\"b\"]\nurl=inner\n[remote x\"]\nurl=no\n[[remote \"y\"]]\nurl=brackets\n",
+    "name": "quirky-names",
+    "remotes": {
+      "": "empty",
+      "a\"b": "inner"
+    }
+  },
+  {
+    "config": "[remote \"a\"]\nurl=x\n[remote \"z\"\nurl=y\n",
+    "error": "Cannot inspect user Flatpak remotes: While reading from '<string>' [line  4]: option 'url' in section 'remote \"a\"' already exists",
+    "name": "unclosed-header"
+  },
+  {
+    "config": "[remote \"a\"] trailing ] more\nurl=x\n",
+    "name": "header-with-trailer",
+    "remotes": {}
+  },
+  {
+    "config": "[remote \"a\"]\nurl=x\n  [remote \"b\"]\n",
+    "name": "indented-header-continues",
+    "remotes": {
+      "a": "x\n[remote \"b\"]"
+    }
+  },
+  {
+    "config": "[remote \"a\"]\n    url=x\n  other=y\n",
+    "name": "indented-option-after-header",
+    "remotes": {
+      "a": "x"
+    }
+  },
+  {
+    "config": "\ufeff[remote \"a\"]\nurl=x\n",
+    "error": "Cannot inspect user Flatpak remotes: File contains no section headers.\nfile: '<string>', line: 1\n'\\ufeff[remote \"a\"]\\n'",
+    "name": "bom"
+  },
+  {
+    "config": "[remote \"caf\u00e9\"]\nurl=https://example.invalid/zo\u00eb\n",
+    "name": "non-ascii",
+    "remotes": {
+      "caf\u00e9": "https://example.invalid/zo\u00eb"
+    }
+  },
+  {
+    "config": "url=x\n",
+    "error": "Cannot inspect user Flatpak remotes: File contains no section headers.\nfile: '<string>', line: 1\n'url=x\\n'",
+    "name": "missing-header"
+  },
+  {
+    "config": "\n# c\n  url=x\n",
+    "error": "Cannot inspect user Flatpak remotes: File contains no section headers.\nfile: '<string>', line: 3\n'  url=x\\n'",
+    "name": "missing-header-later-line"
+  },
+  {
+    "config": "[remote \"a\"]\n[remote \"a\"]\n",
+    "error": "Cannot inspect user Flatpak remotes: While reading from '<string>' [line  2]: section 'remote \"a\"' already exists",
+    "name": "duplicate-section"
+  },
+  {
+    "config": "[remote \"a\"]\nurl=1\nURL=2\n",
+    "error": "Cannot inspect user Flatpak remotes: While reading from '<string>' [line  3]: option 'url' in section 'remote \"a\"' already exists",
+    "name": "duplicate-option"
+  },
+  {
+    "config": "[DEFAULT]\nurl=1\n[DEFAULT]\nurl=2\n",
+    "error": "Cannot inspect user Flatpak remotes: While reading from '<string>' [line  4]: option 'url' in section 'DEFAULT' already exists",
+    "name": "duplicate-default-option"
+  },
+  {
+    "config": "[remote \"a\"]\nnodelim\n=v\nurl=ok\n",
+    "error": "Cannot inspect user Flatpak remotes: Source contains parsing errors: '<string>'\n\t[line  2]: 'nodelim\\n'\n\t[line  3]: '=v\\n'",
+    "name": "parse-errors"
+  },
+  {
+    "config": "[a]\nbad\n[a]\n",
+    "error": "Cannot inspect user Flatpak remotes: While reading from '<string>' [line  3]: section 'a' already exists",
+    "name": "parse-error-then-duplicate"
+  },
+  {
+    "config": "[a]\n=v\n  more\n",
+    "error": "Cannot inspect user Flatpak remotes: Source contains parsing errors: '<string>'\n\t[line  2]: '=v\\n'\n\t[line  3]: '  more\\n'",
+    "name": "empty-option-then-indented"
+  },
+  {
+    "config": "[a]\n\tit's \"odd\" \\ \u007f\u00e9\n",
+    "error": "Cannot inspect user Flatpak remotes: Source contains parsing errors: '<string>'\n\t[line  2]: '\\tit\\'s \"odd\" \\\\ \\x7f\u00e9\\n'",
+    "name": "repr-of-bad-line"
+  },
+  {
+    "config": "[a]\n\n\n\n\n\n\n\n\n\n\nbad\n",
+    "error": "Cannot inspect user Flatpak remotes: Source contains parsing errors: '<string>'\n\t[line 12]: 'bad\\n'",
+    "name": "line-twelve"
+  },
+  {
+    "bytes": "5b615d0a75726c3dff0a",
+    "error": "Cannot inspect user Flatpak remotes: 'utf-8' codec can't decode byte 0xff in position 8: invalid start byte",
+    "name": "invalid-start"
+  },
+  {
+    "bytes": "5b615d0a75726c3de228a10a",
+    "error": "Cannot inspect user Flatpak remotes: 'utf-8' codec can't decode byte 0xe2 in position 8: invalid continuation byte",
+    "name": "invalid-continuation"
+  },
+  {
+    "bytes": "5b615d0ae28228",
+    "error": "Cannot inspect user Flatpak remotes: 'utf-8' codec can't decode bytes in position 4-5: invalid continuation byte",
+    "name": "invalid-continuation-pair"
+  },
+  {
+    "bytes": "5b615d0a75726c3de2",
+    "error": "Cannot inspect user Flatpak remotes: 'utf-8' codec can't decode byte 0xe2 in position 8: unexpected end of data",
+    "name": "truncated-one"
+  },
+  {
+    "bytes": "5b615d0a75726c3de282",
+    "error": "Cannot inspect user Flatpak remotes: 'utf-8' codec can't decode bytes in position 8-9: unexpected end of data",
+    "name": "truncated-two"
+  },
+  {
+    "bytes": "5b615d0ac0af0a",
+    "error": "Cannot inspect user Flatpak remotes: 'utf-8' codec can't decode byte 0xc0 in position 4: invalid start byte",
+    "name": "overlong"
+  },
+  {
+    "bytes": "5b615d0aeda0800a",
+    "error": "Cannot inspect user Flatpak remotes: 'utf-8' codec can't decode byte 0xed in position 4: invalid continuation byte",
+    "name": "surrogate"
+  },
+  {
+    "filler": 65536,
+    "name": "limit",
+    "remotes": {}
+  },
+  {
+    "error": "Cannot inspect user Flatpak remotes: File exceeds 65536 bytes: <config>",
+    "filler": 65537,
+    "name": "oversized"
+  }
+]

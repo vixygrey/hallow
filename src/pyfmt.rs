@@ -274,6 +274,32 @@ pub fn strip(text: &str) -> &str {
     text.trim_matches(isspace)
 }
 
+/// Python's `str.rstrip()`.
+pub fn rstrip(text: &str) -> &str {
+    text.trim_end_matches(isspace)
+}
+
+/// Python's `bytes.decode("utf-8")`, failing with the message of the
+/// `UnicodeDecodeError` it raises.
+pub fn decode_utf8(bytes: &[u8]) -> Result<&str, String> {
+    std::str::from_utf8(bytes).map_err(|error| {
+        let start = error.valid_up_to();
+        let (length, reason) = match error.error_len() {
+            None => (bytes.len() - start, "unexpected end of data"),
+            Some(length) => match bytes[start] {
+                0x80..=0xc1 | 0xf5..=0xff => (length, "invalid start byte"),
+                _ => (length, "invalid continuation byte"),
+            },
+        };
+        let place = if length == 1 {
+            format!("byte 0x{:02x} in position {start}", bytes[start])
+        } else {
+            format!("bytes in position {start}-{}", start + length - 1)
+        };
+        format!("'utf-8' codec can't decode {place}: {reason}")
+    })
+}
+
 /// Python's `str.splitlines()`: splits on every line boundary Python knows
 /// (`\n`, `\r`, `\r\n`, and the Unicode separators), with no trailing empty line.
 pub fn splitlines(text: &str) -> Vec<&str> {
