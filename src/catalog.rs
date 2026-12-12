@@ -105,6 +105,14 @@ impl Entry {
         self.texts("aliases")
     }
 
+    /// The Python a uv entry asks for, if any (`--python`).
+    pub fn python(&self) -> Option<&str> {
+        self.0
+            .get("python")
+            .and_then(Value::as_str)
+            .filter(|python| !python.is_empty())
+    }
+
     /// The executable a pnpm entry installs.
     pub fn command(&self) -> Option<&str> {
         self.0.get("command").and_then(Value::as_str)

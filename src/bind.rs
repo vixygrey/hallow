@@ -1,13 +1,15 @@
 //! Binding (#127): `Setup.apply()`. Take the setup lock, plan again inside it,
-//! refuse if anything new blocks, then run each step in order.
+//! refuse if anything new blocks, then run each step in order. Package-manager
+//! installs (#128) are confirmed before the rite moves on.
 
 use crate::catalog::Entry;
 use crate::cli::Intent;
 use crate::env::{Env, Vars};
 use crate::files::{Error, Files, Result};
-use crate::managers::Detector;
+use crate::managers::{self, Detector};
 use crate::plan::{Planner, Step};
 use crate::pyfmt;
+use crate::report;
 use crate::runner::{self, Runner};
 use rustix::fs::OFlags;
 use std::fs::{File, OpenOptions, TryLockError};
@@ -32,7 +34,10 @@ const FLATHUB_REPO: &str = "https://dl.flathub.org/repo/flathub.flatpakrepo";
 fn unported(step: &Step) -> Option<&'static str> {
     match step {
         Step::Dependency(_) | Step::Flathub => None,
-        Step::App(_) => Some("#128, #129"),
+        Step::App(entry) if entry.method() == "archive" => Some("#129"),
+        // Its Vulkan smoke check is ported with #132.
+        Step::App(entry) if entry.id() == "llama-cpp-vulkan" => Some("#132"),
+        Step::App(_) => None,
         Step::ReceiptMigrate(_) => Some("#129"),
         Step::File { .. } | Step::BatCache | Step::GitDeltaConfig => Some("#130"),
         Step::Desktop(_) => Some("#131"),
@@ -75,7 +80,10 @@ impl Binding<'_> {
         if !planner.blocks.is_empty() {
             return Err(Error::Safety(OMENS_CHANGED.to_string()));
         }
-        let (steps, preserved) = (planner.steps, planner.preserved);
+        let steps = std::mem::take(&mut planner.steps);
+        let preserved = std::mem::take(&mut planner.preserved);
+        // The binding confirms installs against the state planning read.
+        let mut detector = planner.into_detector();
         // Refuse before anything runs, so an unported step never leaves a
         // rite half bound.
         if let Some((step, issue)) = steps
@@ -87,7 +95,7 @@ impl Binding<'_> {
                 step.kind()
             )));
         }
-        run_steps(&steps, runner, self.vars, out)?;
+        run_steps(&steps, &mut detector, self.color, out)?;
         if preserved.is_empty() {
             writeln!(out, "The rite is sealed. 🕯️")?;
         } else {
@@ -104,24 +112,23 @@ impl Binding<'_> {
 /// Run each step in order; the first failure stops the rite.
 fn run_steps(
     steps: &[Step],
-    runner: &mut dyn Runner,
-    vars: &Vars,
+    detector: &mut Detector,
+    color: bool,
     out: &mut dyn Write,
 ) -> Result<()> {
     for step in steps {
-        if runner.interrupted() {
+        if detector.runner().0.interrupted() {
             return Err(Error::Interrupted);
         }
         match step {
             Step::Dependency(package) => command(
-                runner,
-                vars,
+                detector,
                 &["sudo", "pacman", "-S", "--needed", package],
                 out,
             )?,
+            Step::App(entry) => install_app(entry, detector, color, out)?,
             Step::Flathub => command(
-                runner,
-                vars,
+                detector,
                 &[
                     "flatpak",
                     "remote-add",
@@ -143,13 +150,45 @@ fn run_steps(
     Ok(())
 }
 
+/// `Setup.install_app` for the package managers: run the install, then
+/// confirm it. Package state was read before the binding, so an install the
+/// cached report doesn't show is checked once more with fresh reports.
+fn install_app(
+    entry: &Entry,
+    detector: &mut Detector,
+    color: bool,
+    out: &mut dyn Write,
+) -> Result<()> {
+    let argv = managers::install_command(entry)?;
+    let argv: Vec<&str> = argv.iter().map(String::as_str).collect();
+    command(detector, &argv, out)?;
+    if !detector.is_installed(entry)? {
+        detector.forget();
+        if !detector.is_installed(entry)? {
+            return Err(Error::Safety(format!(
+                "{}: package manager did not confirm the requested installation",
+                entry.id()
+            )));
+        }
+    }
+    writeln!(
+        out,
+        "{} {}",
+        report::paint_for("CONFIRMED", color),
+        entry.id()
+    )?;
+    out.flush()?;
+    Ok(())
+}
+
 /// `Setup.command`: echo `argv` as `+ <shlex.join>`, then run it on the
 /// terminal, so prompts such as sudo's work. A failure stops the rite before
 /// anything is marked installed.
-fn command(runner: &mut dyn Runner, vars: &Vars, argv: &[&str], out: &mut dyn Write) -> Result<()> {
+fn command(detector: &mut Detector, argv: &[&str], out: &mut dyn Write) -> Result<()> {
     writeln!(out, "+ {}", pyfmt::join(argv))?;
     // The command writes to the same terminal; everything before it goes first.
     out.flush()?;
+    let (runner, vars) = detector.runner();
     let output = runner::run(runner, vars, argv, false)?;
     if output.code != 0 {
         return Err(Error::Safety(format!(
@@ -301,12 +340,12 @@ mod tests {
             &files,
             root.path(),
             &[pacman_entry("ncdu")],
-            false,
+            true,
             &mut runner,
         );
         assert_eq!(
             result.unwrap_err().to_string(),
-            "binding app steps is not ported yet (#128, #129); run ./setup.sh"
+            "binding file steps is not ported yet (#130); run ./setup.sh"
         );
         assert!(out.contains("INSTALL ncdu via pacman: ncdu\n"), "{out}");
         assert!(
@@ -332,15 +371,108 @@ mod tests {
         ), "{out}");
     }
 
-    /// Run `steps` with sudo and flatpak on a PATH of their own.
-    fn run(steps: &[Step], runner: &mut RecordingRunner) -> (Result<()>, String) {
-        let bin = tempfile::tempdir().unwrap();
-        tool(bin.path(), "sudo");
-        tool(bin.path(), "flatpak");
-        let vars = crate::managers::testing::path(bin.path());
+    /// An empty home, with sudo and every package manager on a PATH of
+    /// their own; the recording runner answers for them.
+    struct Bench {
+        _root: tempfile::TempDir,
+        files: Files,
+        vars: Vars,
+    }
+
+    fn bench() -> Bench {
+        let root = tempfile::tempdir().unwrap();
+        let (home, bin) = (root.path().join("home"), root.path().join("bin"));
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::create_dir_all(&bin).unwrap();
+        for name in ["sudo", "pacman", "flatpak", "pnpm", "uv"] {
+            tool(&bin, name);
+        }
+        Bench {
+            files: Files::new(&home, Vec::<String>::new()).unwrap(),
+            vars: crate::managers::testing::path(&bin),
+            _root: root,
+        }
+    }
+
+    fn run_on(bench: &Bench, steps: &[Step], runner: &mut RecordingRunner) -> (Result<()>, String) {
+        let mut detector = Detector::new(&bench.files, &bench.vars, runner, "x86_64");
         let mut out = Vec::new();
-        let result = run_steps(steps, runner, &vars, &mut out);
+        let result = run_steps(steps, &mut detector, false, &mut out);
         (result, String::from_utf8(out).unwrap())
+    }
+
+    fn run(steps: &[Step], runner: &mut RecordingRunner) -> (Result<()>, String) {
+        run_on(&bench(), steps, runner)
+    }
+
+    fn listing(stdout: &str) -> Output {
+        Output {
+            stdout: stdout.to_string(),
+            ..Output::default()
+        }
+    }
+
+    #[test]
+    fn each_manager_installs_its_entry_and_confirms_it() {
+        let bench = bench();
+        let mut runner = RecordingRunner::new();
+        runner
+            .reply(&["pacman", "-Qq"], listing("ncdu\n"))
+            .reply(&["uv", "tool", "list"], listing("ruff v0.15.0\n"));
+        let flatpak = bench
+            .files
+            .home()
+            .join(".local/share/flatpak/app/md.obsidian.Obsidian/current/active");
+        std::fs::create_dir_all(&flatpak).unwrap();
+        std::fs::write(flatpak.join("metadata"), "").unwrap();
+        let steps = [
+            Step::App(pacman_entry("ncdu")),
+            Step::App(entry(json!({
+                "id": "obsidian", "method": "flatpak", "package": "md.obsidian.Obsidian",
+            }))),
+            Step::App(entry(json!({
+                "id": "ruff", "method": "uv", "package": "ruff", "version": "0.15.0",
+                "python": "3.13",
+            }))),
+        ];
+        let (result, out) = run_on(&bench, &steps, &mut runner);
+        result.unwrap();
+        assert_eq!(
+            out,
+            "+ sudo pacman -S --needed ncdu\nCONFIRMED ncdu\n\
+             + flatpak install --user --noninteractive --assumeyes flathub md.obsidian.Obsidian\n\
+             CONFIRMED obsidian\n\
+             + uv tool install --python 3.13 ruff==0.15.0\nCONFIRMED ruff\n"
+        );
+        let on_terminal = runner.calls.iter().filter(|call| !call.capture).count();
+        assert_eq!(on_terminal, 3, "only the installs run on the terminal");
+    }
+
+    #[test]
+    fn an_unconfirmed_install_is_checked_again_then_stops_the_rite() {
+        let mut runner = RecordingRunner::new();
+        runner.reply(&["pacman", "-Qq"], listing("pnpm\n"));
+        let steps = [Step::App(pacman_entry("ncdu")), Step::Flathub];
+        let (result, out) = run(&steps, &mut runner);
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "ncdu: package manager did not confirm the requested installation"
+        );
+        assert_eq!(out, "+ sudo pacman -S --needed ncdu\n");
+        assert_eq!(
+            runner.commands(),
+            ["sudo pacman -S --needed ncdu", "pacman -Qq", "pacman -Qq"],
+            "the report is read again before giving up"
+        );
+    }
+
+    #[test]
+    fn archives_and_the_vulkan_check_wait_for_their_ports() {
+        let archive = entry(json!({"id": "omp", "method": "archive"}));
+        assert_eq!(unported(&Step::App(archive)), Some("#129"));
+        let vulkan = entry(json!({"id": "llama-cpp-vulkan", "method": "pacman"}));
+        assert_eq!(unported(&Step::App(vulkan)), Some("#132"));
+        assert_eq!(unported(&Step::App(pacman_entry("ncdu"))), None);
     }
 
     #[test]
