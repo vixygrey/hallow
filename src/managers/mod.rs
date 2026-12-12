@@ -5,6 +5,7 @@
 pub mod flatpak;
 mod pacman;
 pub mod pnpm;
+mod uv;
 
 use crate::catalog::Entry;
 use crate::env::{self, Vars};
@@ -22,6 +23,7 @@ pub struct Detector<'a> {
     runner: &'a mut dyn Runner,
     pacman: Option<BTreeSet<String>>,
     pnpm: Option<Vec<serde_json::Value>>,
+    uv: Option<Vec<String>>,
     /// The system flatpak installation; tests point it elsewhere.
     system_flatpak: PathBuf,
 }
@@ -36,6 +38,7 @@ impl<'a> Detector<'a> {
             runner,
             pacman: None,
             pnpm: None,
+            uv: None,
             system_flatpak: PathBuf::from(flatpak::SYSTEM_DATA),
         }
     }
@@ -66,9 +69,12 @@ impl<'a> Detector<'a> {
             "pacman" => self.pacman_has(entry),
             "flatpak" => self.flatpak_has(entry),
             "pnpm" => self.pnpm_has(entry),
-            method => Err(Error::Safety(format!(
-                "{method} detection is not ported yet"
-            ))),
+            "uv" => self.uv_has(entry),
+            // Archive receipts are read with #119.
+            "archive" => Err(Error::Safety(
+                "archive detection is not ported yet".to_string(),
+            )),
+            _ => Ok(false),
         }
     }
 }
