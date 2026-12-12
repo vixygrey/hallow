@@ -1,5 +1,5 @@
-//! Archive installs: how Hallow recognizes one (#119), with downloads,
-//! extraction, renamed copies, and receipt writing to follow (#129).
+//! Archive installs: how Hallow recognizes one (#119), and reading an
+//! artifact's payload ([`payload`], #129).
 //!
 //! An archive install is recognized by its receipt in
 //! `~/.local/state/hallow/receipts/<id>.json`: the artifact's SHA-256, a digest
@@ -13,6 +13,8 @@ use crate::pyfmt::{self, Style};
 use serde_json::{Map, Value};
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
+
+pub mod payload;
 
 /// The receipt identity version current receipts carry as `spec_version`.
 /// Version 0 receipts have no `spec_version` and hash the whole entry.
