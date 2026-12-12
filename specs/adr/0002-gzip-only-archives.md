@@ -11,7 +11,7 @@ The Python version opens tar archives with `tarfile.open(path, "r:*")`, which ac
 
 Matching all of that in Rust would add `liblzma` (a C library) and `bzip2` to Hallow's supply chain, for formats no catalog entry uses. Checked on 2026-12-11, every archive artifact in the catalog is one of these:
 
-- `raw`: a single uncompressed file (omp, hadolint, the wallpaper).
+- `raw`: a single uncompressed file (omp, hadolint).
 - A `.tar.gz` whose first bytes are the gzip signature `1f 8b` (granted, iamlive, and eilmeldung, both architectures).
 - A `.deb` whose data member is `data.tar.gz` (session-manager-plugin 1.2.896.0, both architectures).
 

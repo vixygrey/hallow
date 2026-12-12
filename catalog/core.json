@@ -74,30 +74,6 @@
     "third_party": false
   },
   {
-    "id": "dracula-sakura-wallpaper",
-    "name": "Dracula Sakura wallpaper",
-    "method": "archive",
-    "package": "dracula-sakura-wallpaper",
-    "version": "1",
-    "source": "https://wallhaven.cc/w/8og89j",
-    "notes": "Wallhaven-hosted artwork (original by Ornimid, via Pixiv) whose dominant colors (#424153, #ea4c88, #993399) match the Dracula-Sakura palette's base/rose/lilac. Applied via `ryogami wallpaper set` so Ryoku's matugen pipeline derives the live desktop palette from it; this is an approximation of theme/palette.json, not an exact static colorscheme. Wallhaven purity rating is sketchy, not SFW.",
-    "artifacts": {
-      "x86_64": {
-        "url": "https://w.wallhaven.cc/full/8o/wallhaven-8og89j.jpg",
-        "sha256": "bbc9270962d4ec908333d2d59d7ab4e95799e63ec5fa275793aeefc43552c019",
-        "format": "raw",
-        "filename": "dracula-sakura.jpg"
-      },
-      "aarch64": {
-        "url": "https://w.wallhaven.cc/full/8o/wallhaven-8og89j.jpg",
-        "sha256": "bbc9270962d4ec908333d2d59d7ab4e95799e63ec5fa275793aeefc43552c019",
-        "format": "raw",
-        "filename": "dracula-sakura.jpg"
-      }
-    },
-    "third_party": true
-  },
-  {
     "id": "delta",
     "name": "delta",
     "method": "pacman",
