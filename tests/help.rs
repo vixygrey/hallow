@@ -25,7 +25,7 @@ fn help_exits_zero_and_points_to_the_python_rite() {
 
 #[test]
 fn valid_arguments_are_refused_until_the_rite_is_ported() {
-    for args in [&["--bind"][..], &["--scry", ".zshrc"][..]] {
+    for args in [&["--bind"][..], &["--fixed-theme"][..]] {
         let output = hallow(args);
         assert_eq!(output.status.code(), Some(2), "args: {args:?}");
         assert!(output.stdout.is_empty());

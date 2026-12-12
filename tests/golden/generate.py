@@ -464,6 +464,23 @@ def command_cases() -> list[list[str]]:
         ["--vigil", "--theme-only", "--format", "json"],
         ["--vigil", "--quiet", "--banish", "micro"],
     ]
+    # Scrying an empty home: whole new files, repetitions, and every refusal.
+    kitty = ".config/ryoku/user_edits/kitty/kitty.conf"
+    cases += [
+        ["--theme-only", "--scry", ".zshrc"],
+        ["--scry", kitty, "--diff", ".config/btop/btop.conf", "--scry", kitty],
+        ["--scry", ".config/hallow/starship.toml"],
+        ["--scry", ".config/kitty/kitty.conf"],
+        ["--apps-only", "--scry", ".zshrc"],
+        ["--scry", "/tmp/elsewhere"],
+        ["--scry", ".config/../../elsewhere"],
+        ["--scry", "./.zshrc"],
+        ["--scry", ".config//hallow/starship.toml"],
+        ["--scry", "bad\x1b[31m"],
+        ["--scry", "café"],
+        ["--scry", ".zshrc", "--scry", "../late"],
+        ["--scry", ".zshrc", "--scry", ".not-managed"],
+    ]
     return cases
 
 
