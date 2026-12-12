@@ -626,5 +626,165 @@
     "exit_code": 0,
     "failure": null,
     "stdout": "APP BLOCKED obsidian [pacman]\nAPP BLOCKED podman [pacman]\nAPP BLOCKED podman-compose [pacman]\nAPP BLOCKED omp [archive]\nAPP BLOCKED zed [pacman]\nAPP BLOCKED dracula-sakura-wallpaper [archive]\nAPP BLOCKED delta [pacman]\nAPP BLOCKED aria2 [pacman]\nAPP BLOCKED llama-cpp-vulkan [pacman]\nAPP BLOCKED vivid [pacman]\nAPP BLOCKED ast-grep [pacman]\nAPP BLOCKED ouch [pacman]\nAPP BLOCKED rsync [pacman]\nAPP BLOCKED rclone [pacman]\nAPP BLOCKED watchexec [pacman]\nAPP BLOCKED yq [pacman]\nAPP BLOCKED pre-commit [pacman]\nAPP BLOCKED trippy [pacman]\nAPP BLOCKED doggo [pacman]\nAPP BLOCKED nmap [pacman]\nAPP BLOCKED ssh-audit [pacman]\nAPP BLOCKED harlequin [uv]\nAPP BLOCKED lazydocker [pacman]\nAPP BLOCKED dive [pacman]\nAPP BLOCKED hadolint [archive]\nAPP BLOCKED trivy [pacman]\nAPP BLOCKED aws-cli [pacman]\nAPP BLOCKED granted [archive]\nAPP BLOCKED aws-cdk-cli [pnpm]\nAPP BLOCKED iamlive [archive]\nAPP BLOCKED session-manager-plugin [archive]\nAPP BLOCKED gitleaks [pacman]\nAPP BLOCKED age [pacman]\nAPP BLOCKED actionlint [pacman]\nAPP BLOCKED ruff [pacman]\nAPP BLOCKED shellcheck [pacman]\nAPP BLOCKED shfmt [pacman]\nAPP BLOCKED typos [pacman]\nAPP BLOCKED uv [pacman]\nAPP BLOCKED xh [pacman]\nAPP BLOCKED mkcert [pacman]\nAPP BLOCKED pnpm [pacman]\nAPP BLOCKED prettier [pnpm]\nAPP BLOCKED libreoffice [pacman]\nAPP BLOCKED oxipng [pacman]\nAPP BLOCKED jpegoptim [pacman]\nAPP BLOCKED caligula [pacman]\nAPP BLOCKED bitwarden [flatpak]\nAPP BLOCKED calibre [pacman]\nAPP BLOCKED posting [uv]\nAPP BLOCKED gitlogue [pacman]\nAPP BLOCKED zellij [pacman]\nAPP BLOCKED aerc [pacman]\nAPP BLOCKED calcurse [pacman]\nAPP BLOCKED ncdu [pacman]\nAPP BLOCKED lnav [pacman]\nAPP BLOCKED jless [pacman]\nAPP BLOCKED bandwhich [pacman]\nAPP BLOCKED duf [pacman]\nAPP BLOCKED hf [pacman]\nAPP BLOCKED atuin [pacman]\nAPP BLOCKED glow [pacman]\nAPP BLOCKED eilmeldung [archive]\nAPP BLOCKED d2 [pacman]\nFILE MISSING .config/bat/config\nFILE MISSING .config/bat/themes/Dracula-Sakura.tmTheme\nFILE MISSING .config/btop/btop.conf\nFILE MISSING .config/btop/themes/dracula-sakura.theme\nFILE MISSING .config/hallow/fastfetch/config.jsonc\nFILE MISSING .config/hallow/setup.zsh\nFILE MISSING .config/ryoku/user_edits/kitty/kitty.conf\nFILE MISSING .config/lazydocker/config.yml\nFILE MISSING .config/lazygit/config.yml\nFILE MISSING .config/micro/colorschemes/dracula-sakura.micro\nFILE MISSING .config/micro/settings.json\nFILE MISSING .config/hallow/starship.toml\nFILE MISSING .config/trippy/trippy.toml\nFILE MISSING .config/ryoku/user_edits/yazi/theme.toml\nFILE MISSING .config/ryoku/user_edits/yazi/yazi.toml\nFILE MISSING .omp/agent/themes/dracula-sakura.json\nFILE MISSING .zshrc\n"
+  },
+  {
+    "arguments": [
+      "--theme-only",
+      "--scry",
+      ".zshrc"
+    ],
+    "exit_code": 0,
+    "failure": null,
+    "stdout": "Scrying only, nothing changes; replacement requires a separate --apply (--bind) with exact --replace.\nMISSING (new) .zshrc\n--- current/.zshrc\n+++ desired/.zshrc\n@@ -0,0 +1,3 @@\n+# Drawn by Hallow: managed Ryoku defaults. Put personal shell customizations in ~/.zshrc.local.\n+[[ -r \"${XDG_CONFIG_HOME:-$HOME/.config}/hallow/setup.zsh\" ]] && source \"${XDG_CONFIG_HOME:-$HOME/.config}/hallow/setup.zsh\"\n+[[ -r \"$HOME/.zshrc.local\" ]] && source \"$HOME/.zshrc.local\"\n"
+  },
+  {
+    "arguments": [
+      "--scry",
+      ".config/ryoku/user_edits/kitty/kitty.conf",
+      "--diff",
+      ".config/btop/btop.conf",
+      "--scry",
+      ".config/ryoku/user_edits/kitty/kitty.conf"
+    ],
+    "exit_code": 0,
+    "failure": null,
+    "stdout": "Scrying only, nothing changes; replacement requires a separate --apply (--bind) with exact --replace.\nMISSING (new) .config/ryoku/user_edits/kitty/kitty.conf\n--- current/.config/ryoku/user_edits/kitty/kitty.conf\n+++ desired/.config/ryoku/user_edits/kitty/kitty.conf\n@@ -0,0 +1,43 @@\n+# Dracula-Sakura\n+font_family JetBrainsMono Nerd Font\n+font_size 14.0\n+\n+background #282a36\n+foreground #f8f8f2\n+selection_background #6a5d86\n+selection_foreground #f8f8f2\n+cursor #ff9fe3\n+cursor_text_color #282a36\n+url_color #9be7ff\n+\n+color0 #2f3144\n+color1 #ff7aa8\n+color2 #8af7cf\n+color3 #fff0a8\n+color4 #d4b2ff\n+color5 #ff9fe3\n+color6 #9be7ff\n+color7 #f8f8f2\n+color8 #8a88c7\n+color9 #ff7aa8\n+color10 #8af7cf\n+color11 #fff0a8\n+color12 #d4b2ff\n+color13 #ffc2ec\n+color14 #9be7ff\n+color15 #ffffff\n+\n+active_border_color #ff9fe3\n+inactive_border_color #4b4963\n+active_tab_background #d4b2ff\n+active_tab_foreground #282a36\n+inactive_tab_background #2f3144\n+inactive_tab_foreground #ddd2f7\n+tab_bar_background #282a36\n+\n+window_padding_width 4 8\n+hide_window_decorations no\n+copy_on_select clipboard\n+confirm_os_window_close 0\n+mouse_hide_wait -1\n+shell_integration enabled\nMISSING (new) .config/btop/btop.conf\n--- current/.config/btop/btop.conf\n+++ desired/.config/btop/btop.conf\n@@ -0,0 +1,8 @@\n+color_theme = \"dracula-sakura\"\n+update_ms = 1000\n+proc_sorting = \"cpu lazy\"\n+shown_boxes = \"cpu mem net proc\"\n+proc_tree = true\n+mem_graphs = true\n+truecolor = true\n+rounded_corners = true\n"
+  },
+  {
+    "arguments": [
+      "--scry",
+      ".config/hallow/starship.toml"
+    ],
+    "exit_code": 2,
+    "failure": {
+      "kind": "error",
+      "message": "Unsuitable binary or control-character content: .config/hallow/starship.toml"
+    },
+    "stdout": ""
+  },
+  {
+    "arguments": [
+      "--scry",
+      ".config/kitty/kitty.conf"
+    ],
+    "exit_code": 2,
+    "failure": {
+      "kind": "error",
+      "message": "Unmanaged or unselected --diff path: .config/kitty/kitty.conf"
+    },
+    "stdout": ""
+  },
+  {
+    "arguments": [
+      "--apps-only",
+      "--scry",
+      ".zshrc"
+    ],
+    "exit_code": 2,
+    "failure": {
+      "kind": "error",
+      "message": "Unmanaged or unselected --diff path: .zshrc"
+    },
+    "stdout": ""
+  },
+  {
+    "arguments": [
+      "--scry",
+      "/tmp/elsewhere"
+    ],
+    "exit_code": 2,
+    "failure": {
+      "kind": "error",
+      "message": "Unsafe relative path: '/tmp/elsewhere'"
+    },
+    "stdout": ""
+  },
+  {
+    "arguments": [
+      "--scry",
+      ".config/../../elsewhere"
+    ],
+    "exit_code": 2,
+    "failure": {
+      "kind": "error",
+      "message": "Unsafe relative path: '.config/../../elsewhere'"
+    },
+    "stdout": ""
+  },
+  {
+    "arguments": [
+      "--scry",
+      "./.zshrc"
+    ],
+    "exit_code": 2,
+    "failure": {
+      "kind": "error",
+      "message": "Unsafe --diff path (use an exact home-relative path)"
+    },
+    "stdout": ""
+  },
+  {
+    "arguments": [
+      "--scry",
+      ".config//hallow/starship.toml"
+    ],
+    "exit_code": 2,
+    "failure": {
+      "kind": "error",
+      "message": "Unsafe --diff path (use an exact home-relative path)"
+    },
+    "stdout": ""
+  },
+  {
+    "arguments": [
+      "--scry",
+      "bad\u001b[31m"
+    ],
+    "exit_code": 2,
+    "failure": {
+      "kind": "error",
+      "message": "Unsafe --diff path (non-printable or non-ASCII character)"
+    },
+    "stdout": ""
+  },
+  {
+    "arguments": [
+      "--scry",
+      "caf\u00e9"
+    ],
+    "exit_code": 2,
+    "failure": {
+      "kind": "error",
+      "message": "Unsafe --diff path (non-printable or non-ASCII character)"
+    },
+    "stdout": ""
+  },
+  {
+    "arguments": [
+      "--scry",
+      ".zshrc",
+      "--scry",
+      "../late"
+    ],
+    "exit_code": 2,
+    "failure": {
+      "kind": "error",
+      "message": "Unsafe relative path: '../late'"
+    },
+    "stdout": ""
+  },
+  {
+    "arguments": [
+      "--scry",
+      ".zshrc",
+      "--scry",
+      ".not-managed"
+    ],
+    "exit_code": 2,
+    "failure": {
+      "kind": "error",
+      "message": "Unmanaged or unselected --diff path: .not-managed"
+    },
+    "stdout": ""
   }
 ]

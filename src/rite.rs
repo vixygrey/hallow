@@ -1,12 +1,13 @@
 //! The rite's top-level flow: `main()` in `setup.py`, ported one command at a
 //! time. `--validate-catalog`, `--grimoire` (#115), `--completion` (#116), the
-//! scrying and its plans (#120, #121), `--vigil` (#122), and `--divine` (#123)
-//! are complete; every other command is refused until its port lands.
+//! scrying and its plans (#120, #121), `--vigil` (#122), `--divine` (#123),
+//! and `--scry` (#124) are complete; binding is refused until its port lands.
 
 use crate::catalog::{self, Catalog};
 use crate::cli::{self, Args, Format, Intent};
 use crate::completion;
 use crate::console::Console;
+use crate::diff;
 use crate::env::Env;
 use crate::files::Files;
 use crate::managers::Detector;
@@ -95,12 +96,16 @@ pub fn run(
         grimoire(&catalog, &selected, json, out).map_err(error)?;
         return Ok(0);
     }
-    // Binding (Phase 4), --scry (#124), and the fixed theme (#131) are not
-    // ported yet.
-    if args.apply || !args.diff.is_empty() || args.fixed_theme {
+    // Binding (Phase 4) and the fixed theme (#131) are not ported yet.
+    if args.apply || args.fixed_theme {
         return Err(not_ready());
     }
     let files = Files::new(&env.home, &intent.replace).map_err(error)?;
+    if !args.diff.is_empty() {
+        let text = diff::scry(&args.diff, &files, env, intent.apps_only).map_err(error)?;
+        out.write_all(text.as_bytes()).map_err(error)?;
+        return Ok(0);
+    }
     let vars = env.command_vars(files.home());
     let mut detector = Detector::new(&files, &vars, runner, env.architecture());
     let json = args.format == Some(Format::Json);
@@ -296,11 +301,7 @@ mod tests {
 
     #[test]
     fn unported_commands_are_refused_without_output() {
-        for list in [
-            &["--bind", "--theme-only"][..],
-            &["--scry", ".zshrc"][..],
-            &["--fixed-theme"][..],
-        ] {
+        for list in [&["--bind", "--theme-only"][..], &["--fixed-theme"][..]] {
             let (result, out) = run_with(list);
             assert_eq!(result, Err(not_ready()), "{list:?}");
             assert!(out.is_empty());

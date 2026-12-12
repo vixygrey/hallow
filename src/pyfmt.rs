@@ -228,6 +228,17 @@ pub fn repr(text: &str) -> String {
     out
 }
 
+/// Python's `str.isprintable()` for one character: ASCII from the space to
+/// `~`, and every other character outside the categories Python escapes.
+/// Unassigned code points count as printable here (see [`repr`]).
+pub fn isprintable(character: char) -> bool {
+    if character.is_ascii() {
+        (' '..='~').contains(&character)
+    } else {
+        python_printable(character)
+    }
+}
+
 /// Non-ASCII code points Python's `str.isprintable()` rejects: categories Cc,
 /// Cf, Zs (other than the space), Zl, Zp, and Co.
 fn python_printable(character: char) -> bool {
