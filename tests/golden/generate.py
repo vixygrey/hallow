@@ -14,6 +14,7 @@ Usage:
     python3 tests/golden/generate.py --check  # fail if any fixture is stale
 """
 
+import difflib
 import json
 import shlex
 import subprocess
@@ -29,7 +30,7 @@ sys.dont_write_bytecode = True
 
 import archives  # noqa: E402
 import setup  # noqa: E402
-from safe_files import digest  # noqa: E402
+from safe_files import SafetyError, digest  # noqa: E402
 
 ARCHITECTURES = ("x86_64", "aarch64")
 HOME = Path("/home/vixen")
@@ -128,6 +129,209 @@ REPR_INPUTS = [
 
 def python_repr() -> list[dict]:
     return [{"input": value, "output": repr(value)} for value in REPR_INPUTS]
+
+
+# difflib.get_close_matches, as "did you mean" suggestions use it.
+def alias_map() -> dict[str, str]:
+    """The alias map main() builds: every ID, name, and alias, lowercased."""
+    aliases = {}
+    for entry in setup.catalog():
+        for name in [entry["id"], entry["name"], *entry.get("aliases", [])]:
+            aliases[name.lower().strip()] = entry["id"]
+    return aliases
+
+
+def close_matches() -> list[dict]:
+    aliases = sorted(alias_map())
+    circles = list(setup.profiles(setup.catalog()))
+    long_word = "a" * 150 + "b" * 100
+    cases = [
+        ("mcro", aliases, 1, 0.6),
+        ("mcro", aliases, 3, 0.6),
+        ("granteed", aliases, 3, 0.6),
+        ("zzzzzzzzzzz", aliases, 3, 0.6),
+        ("develper", circles, 1, 0.6),
+        ("ab", ["ac", "ad", "ae", "ab"], 3, 0.0),
+        ("ab", ["ac", "ad", "ae"], 2, 0.5),
+        ("Micro", ["micro", "MICRO", "Micro"], 3, 0.0),
+        ("", ["", "a"], 2, 0.0),
+        ("zoë", ["zoe", "zoë!", "zoey"], 3, 0.5),
+        (long_word, [long_word[:-1], "b" * 100 + "a" * 150, "ab" * 125], 3, 0.0),
+    ]
+    return [
+        {
+            "word": word,
+            "possibilities": possibilities,
+            "n": n,
+            "cutoff": cutoff,
+            "result": difflib.get_close_matches(word, possibilities, n=n, cutoff=cutoff),
+        }
+        for word, possibilities, n, cutoff in cases
+    ]
+
+
+def suggestions() -> list[dict]:
+    aliases = alias_map()
+    circles = {name: name for name in setup.profiles(setup.catalog())}
+    cases = [
+        ("aliases", ["mcro"]),
+        ("aliases", ["mcro", "zzzzzzzzzzz", "granteed", "lazygit"]),
+        ("aliases", ["zzzzzzzzzzz"]),
+        ("circles", ["develper", "termnal", "it's"]),
+    ]
+    return [
+        {
+            "candidates": kind,
+            "unknown": unknown,
+            "hint": setup.suggest(set(unknown), aliases if kind == "aliases" else circles),
+        }
+        for kind, unknown in cases
+    ]
+
+
+# catalog(): every validation rule, applied to a small valid catalog with one
+# change each, and the exact error Python raises.
+def base_catalog() -> list[dict]:
+    common = {"notes": "Golden fixture.", "third_party": False}
+    return [
+        {
+            "id": "demo",
+            "name": "Demo",
+            "method": "pacman",
+            "package": "demo",
+            "source": "https://example.invalid/demo",
+            "aliases": ["demo-alias"],
+            **common,
+        },
+        {
+            "id": "tool",
+            "name": "Tool",
+            "method": "archive",
+            "package": "tool",
+            "version": "1.0.0",
+            "source": "https://example.invalid/tool",
+            "artifacts": {
+                architecture: artifact(f"tool-{architecture}") for architecture in ARCHITECTURES
+            },
+            "commands": {"tool": "bin/tool"},
+            "copies": {"tool-copy": "bin/tool"},
+            **common,
+            "third_party": True,
+        },
+        {
+            "id": "js",
+            "name": "JS",
+            "method": "pnpm",
+            "package": "js-tool",
+            "version": "2.0.0",
+            "command": "js",
+            "source": "https://example.invalid/js",
+            **common,
+        },
+    ]
+
+
+BASE_PROFILES = {"base": ["demo", "tool"], "extra": ["js"]}
+
+
+def catalog_error_cases() -> list[tuple[str, object, object]]:
+    """(name, change to the catalog, profiles); a change edits a fresh base copy."""
+
+    def edit(index: int, **fields):
+        def apply(entries):
+            for key, value in fields.items():
+                if value is DELETE:
+                    del entries[index][key]
+                else:
+                    entries[index][key] = value
+
+        return apply
+
+    def edit_artifact(**fields):
+        def apply(entries):
+            entries[1]["artifacts"]["x86_64"].update(fields)
+
+        return apply
+
+    def add(entry):
+        return lambda entries: entries.append(entry)
+
+    second_tool = {**base_catalog()[1], "id": "tool2", "name": "Tool2", "copies": {}}
+    return [
+        ("valid", None, BASE_PROFILES),
+        ("missing-field", edit(0, notes=DELETE), BASE_PROFILES),
+        ("third-party-not-bool", edit(0, third_party="yes"), BASE_PROFILES),
+        ("source-not-https", edit(0, source="http://example.invalid/demo"), BASE_PROFILES),
+        ("unsupported-method", edit(0, method="brew"), BASE_PROFILES),
+        ("versioned-without-version", edit(2, version=DELETE), BASE_PROFILES),
+        ("invalid-version", edit(2, version="-1"), BASE_PROFILES),
+        ("name-collides-with-id", edit(2, name="Demo"), BASE_PROFILES),
+        ("blank-alias", edit(0, aliases=[" "]), BASE_PROFILES),
+        ("archive-missing-architecture", lambda e: e[1]["artifacts"].pop("aarch64"), BASE_PROFILES),
+        (
+            "unsupported-architecture",
+            edit(0, artifacts={"riscv64": artifact("riscv")}),
+            BASE_PROFILES,
+        ),
+        ("artifact-not-https", edit_artifact(url="http://example.invalid/tool"), BASE_PROFILES),
+        ("artifact-bad-sha256", edit_artifact(sha256="ABC"), BASE_PROFILES),
+        ("duplicate-command", add(second_tool), {**BASE_PROFILES, "extra": ["js", "tool2"]}),
+        ("unsafe-command-member", edit(1, commands={"tool": "../tool"}), BASE_PROFILES),
+        ("runtime-libs-on-pnpm", edit(2, runtime_libs=["openssl"]), BASE_PROFILES),
+        ("invalid-runtime-lib", edit(0, runtime_libs=["Not Valid!"]), BASE_PROFILES),
+        ("profiles-not-an-object", None, []),
+        ("profiles-empty", None, {}),
+        ("profile-invalid-name", None, {"Base": ["demo"], "extra": ["js"]}),
+        ("profile-empty-members", None, {"base": [], "extra": ["js"]}),
+        ("profile-duplicate-members", None, {"base": ["demo", "demo"]}),
+        ("profile-members-not-a-list", None, {"base": "demo"}),
+        ("profile-uses-alias", None, {"base": ["demo-alias"]}),
+        ("profile-uses-name", None, {"base": ["Tool"]}),
+        ("profile-unknown-member", None, {"base": ["missing"]}),
+        ("invalid-id", edit(0, id="Demo", name="Demo app"), {"base": ["Demo"]}),
+        ("duplicate-id", add(base_catalog()[0]), BASE_PROFILES),
+        ("empty-package", edit(0, package=""), BASE_PROFILES),
+        ("package-starts-with-dash", edit(0, package="-demo"), BASE_PROFILES),
+        ("package-with-whitespace", edit(0, package="de mo"), BASE_PROFILES),
+        ("package-with-unit-separator", edit(0, package="de\x1fmo"), BASE_PROFILES),
+        ("pnpm-without-command", edit(2, command=DELETE), BASE_PROFILES),
+        ("pnpm-invalid-command", edit(2, command="js tool"), BASE_PROFILES),
+        ("unsupported-format", edit_artifact(format="zip"), BASE_PROFILES),
+        ("raw-unsafe-filename", edit_artifact(format="raw", filename="/etc/tool"), BASE_PROFILES),
+        ("invalid-command-name", edit(1, commands={"bad name": "bin/tool"}), BASE_PROFILES),
+        ("copies-on-pacman", edit(0, copies={"a": "b"}), BASE_PROFILES),
+        ("copies-not-a-map", edit(1, copies=["tool-copy"]), BASE_PROFILES),
+        ("copy-of-itself", edit(1, copies={"bin/tool": "bin/tool"}), BASE_PROFILES),
+        ("copy-unsafe-name", edit(1, copies={"../tool": "bin/tool"}), BASE_PROFILES),
+    ]
+
+
+DELETE = object()
+
+
+def catalog_errors() -> list[dict]:
+    cases = []
+    for name, change, profile_values in catalog_error_cases():
+        entries = base_catalog()
+        if change is not None:
+            change(entries)
+        catalog_text = json.dumps(entries, indent=2)
+        profiles_text = json.dumps(profile_values, indent=2)
+        with tempfile.TemporaryDirectory(prefix="hallow-golden-") as temporary:
+            root = Path(temporary)
+            (root / "catalog").mkdir()
+            (root / "catalog/core.json").write_text(catalog_text)
+            (root / "profiles.json").write_text(profiles_text)
+            with (
+                patch.object(setup, "ROOT", root),
+                patch.object(setup, "PROFILE_PATH", root / "profiles.json"),
+            ):
+                try:
+                    result = {"entries": len(setup.catalog())}
+                except SafetyError as error:
+                    result = {"error": str(error)}
+        cases.append({"name": name, "catalog": catalog_text, "profiles": profiles_text, **result})
+    return cases
 
 
 # Synthetic archive entries: one per identity rule deployment_spec() has.
@@ -376,6 +580,9 @@ def fixtures() -> dict[str, bytes]:
         "json-writer.json": document(json_writer()),
         "shlex.json": document(shell()),
         "repr.json": document(python_repr()),
+        "close-matches.json": document(close_matches()),
+        "suggestions.json": document(suggestions()),
+        "catalog-errors.json": document(catalog_errors()),
         "spec-digests.json": document(spec_digests()),
         "launchers.json": document(launchers()),
         "catalog-digest.txt": (setup.catalog_digest() + "\n").encode(),
