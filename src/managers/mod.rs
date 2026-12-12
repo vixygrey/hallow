@@ -4,6 +4,7 @@
 
 pub mod flatpak;
 mod pacman;
+pub mod pnpm;
 
 use crate::catalog::Entry;
 use crate::env::{self, Vars};
@@ -20,6 +21,7 @@ pub struct Detector<'a> {
     vars: &'a Vars,
     runner: &'a mut dyn Runner,
     pacman: Option<BTreeSet<String>>,
+    pnpm: Option<Vec<serde_json::Value>>,
     /// The system flatpak installation; tests point it elsewhere.
     system_flatpak: PathBuf,
 }
@@ -33,6 +35,7 @@ impl<'a> Detector<'a> {
             vars,
             runner,
             pacman: None,
+            pnpm: None,
             system_flatpak: PathBuf::from(flatpak::SYSTEM_DATA),
         }
     }
@@ -62,6 +65,7 @@ impl<'a> Detector<'a> {
         match entry.method() {
             "pacman" => self.pacman_has(entry),
             "flatpak" => self.flatpak_has(entry),
+            "pnpm" => self.pnpm_has(entry),
             method => Err(Error::Safety(format!(
                 "{method} detection is not ported yet"
             ))),
