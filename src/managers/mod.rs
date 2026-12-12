@@ -52,6 +52,16 @@ impl<'a> Detector<'a> {
         }
     }
 
+    /// The home files this detector reads.
+    pub fn files(&self) -> &'a Files {
+        self.files
+    }
+
+    /// The architecture archive artifacts are chosen for.
+    pub fn architecture(&self) -> &'a str {
+        self.architecture
+    }
+
     /// `Setup.executable`: `name` on the command `PATH`.
     pub fn executable(&self, name: &str) -> Option<PathBuf> {
         let path = self
