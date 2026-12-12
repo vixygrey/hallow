@@ -82,6 +82,16 @@ impl<'a> Detector<'a> {
         Ok(output)
     }
 
+    /// Run `argv` capturing its output, with these variables added to the
+    /// command environment, whatever its exit code.
+    pub fn probe(&mut self, argv: &[&str], extra: &[(&str, &OsStr)]) -> Result<Output> {
+        let mut vars = self.vars.clone();
+        for (name, value) in extra {
+            vars.insert((*name).into(), (*value).to_owned());
+        }
+        runner::run(self.runner, &vars, argv, true)
+    }
+
     /// `Setup.is_installed`: whether `entry` is already in place.
     pub fn is_installed(&mut self, entry: &Entry) -> Result<bool> {
         match entry.method() {

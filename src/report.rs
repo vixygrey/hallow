@@ -4,12 +4,14 @@
 use crate::archives;
 use crate::catalog::Entry;
 use crate::cli::Intent;
+use crate::env::Env;
 use crate::files::{Error, Result, Status};
 use crate::managers::{Detector, pnpm};
 use crate::pyfmt::{self, Style};
 use crate::theme;
 use serde_json::{Value, json};
 use std::io::{IsTerminal, Write};
+use std::path::Path;
 
 /// ANSI colors for status labels in text output, keyed by the exact uppercase
 /// label each line prints (`_LABEL_COLORS` in `safe_files.py`). Labels not listed
@@ -136,6 +138,128 @@ pub fn status_document(
     Ok(json!({"apps": apps, "files": files, "kind": "status"}))
 }
 
+/// Free and total bytes of a filesystem, as `shutil.disk_usage` reports them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DiskUsage {
+    pub free: u64,
+    pub total: u64,
+}
+
+/// `shutil.disk_usage`: blocks available to unprivileged users, and all
+/// blocks, in fragment-size units.
+pub fn disk_usage(path: &Path) -> std::io::Result<DiskUsage> {
+    let stats = rustix::fs::statvfs(path)?;
+    Ok(DiskUsage {
+        free: stats.f_bavail * stats.f_frsize,
+        total: stats.f_blocks * stats.f_frsize,
+    })
+}
+
+/// Whether `llama-cli --list-devices` listed a Vulkan device: a line that
+/// starts, after any whitespace, with `Vulkan<digits>` and then `:`
+/// (`(?m)^\s*Vulkan\d+\s*:`, where the whitespace may span lines).
+fn lists_vulkan(output: &str) -> bool {
+    let starts = std::iter::once(0).chain(output.match_indices('\n').map(|(index, _)| index + 1));
+    starts.into_iter().any(|start| {
+        let rest = output[start..].trim_start_matches(pyfmt::isspace);
+        let Some(rest) = rest.strip_prefix("Vulkan") else {
+            return false;
+        };
+        let digits = rest.trim_start_matches(|c: char| c.is_ascii_digit());
+        digits.len() < rest.len() && digits.trim_start_matches(pyfmt::isspace).starts_with(':')
+    })
+}
+
+const VULKAN_REMEDIATION: &str =
+    "Install the Vulkan llama.cpp selection and confirm a working Ryoku/CachyOS GPU driver.";
+
+/// `Setup.doctor_document` (`--divine`): whether this machine can bind. The
+/// Vulkan probe runs `llama-cli --list-devices` with a throwaway cache, and
+/// `space` reports disk usage for `/` and home.
+pub fn doctor_document(
+    detector: &mut Detector,
+    env: &Env,
+    space: &mut dyn FnMut(&Path) -> std::io::Result<DiskUsage>,
+) -> Result<Value> {
+    let mut checks = Vec::new();
+    let mut check = |id: &str, ready: Option<bool>, remediation: &str, values: Value| {
+        let state = match ready {
+            Some(true) => "ready",
+            Some(false) => "blocked",
+            None => "missing",
+        };
+        let mut fields = json!({"id": id, "remediation": remediation, "state": state});
+        if let (Value::Object(fields), Value::Object(values)) = (&mut fields, values) {
+            fields.extend(values);
+        }
+        checks.push(fields);
+    };
+    let ryoku = env.ryoku_cachyos().map_err(Error::Safety)?;
+    check(
+        "ryoku_cachyos",
+        Some(ryoku),
+        "Run --apply only from Ryoku (CachyOS edition) as a non-root user.",
+        json!({}),
+    );
+    let architecture = detector.architecture();
+    check(
+        "architecture",
+        Some(architecture == "x86_64"),
+        "Use a supported x86_64 machine; Ryoku 1.0 ships x86_64 only.",
+        json!({"value": architecture}),
+    );
+    for (command, remediation) in [
+        (
+            "pacman",
+            "pacman is required and ships with every Arch/CachyOS base install.",
+        ),
+        (
+            "flatpak",
+            "flatpak ships by default on Ryoku; reinstall it if missing.",
+        ),
+    ] {
+        check(
+            command,
+            Some(detector.executable(command).is_some()),
+            remediation,
+            json!({}),
+        );
+    }
+    check(
+        "theme",
+        Some(detector.executable("ryogami").is_some()),
+        "Use an active Ryoku desktop session with ryogami (the wallpaper daemon) available.",
+        json!({}),
+    );
+    let vulkan = if detector.executable("llama-cli").is_some() {
+        let cache = tempfile::Builder::new()
+            .prefix("hallow-llama-probe-")
+            .tempdir()?;
+        let output = detector.probe(
+            &["llama-cli", "--list-devices"],
+            &[("XDG_CACHE_HOME", cache.path().as_os_str())],
+        )?;
+        Some(output.code == 0 && lists_vulkan(&output.stdout))
+    } else {
+        None
+    };
+    check("vulkan", vulkan, VULKAN_REMEDIATION, json!({}));
+    let home = detector.files().home().to_path_buf();
+    for (id, path) in [
+        ("root-space", Path::new("/")),
+        ("home-space", home.as_path()),
+    ] {
+        let usage = space(path)?;
+        check(
+            id,
+            Some(true),
+            "Keep sufficient free space for selected apps, models, and configuration backups.",
+            json!({"available_bytes": usage.free, "total_bytes": usage.total}),
+        );
+    }
+    Ok(json!({"checks": checks, "kind": "doctor"}))
+}
+
 /// `print_report`: a document as JSON (`indent=2`, sorted keys) or as text
 /// lines with painted state labels.
 pub fn print_report(
@@ -150,6 +274,18 @@ pub fn print_report(
     }
     let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
     let label = |value: &Value| paint_for(&text(value).to_uppercase(), color);
+    if document["kind"] == "doctor" {
+        for check in document["checks"].as_array().into_iter().flatten() {
+            writeln!(
+                out,
+                "CHECK {} {}: {}",
+                label(&check["state"]),
+                text(&check["id"]),
+                text(&check["remediation"])
+            )?;
+        }
+        return Ok(());
+    }
     for app in document["apps"].as_array().into_iter().flatten() {
         writeln!(
             out,
