@@ -16,6 +16,29 @@ One flake, two hosts, shared modules:
 nixpkgs and Home Manager follow NixOS 26.11. Ryoku follows its own stable lane, with its own
 pinned package set.
 
+## The circles
+
+The applications come in circles, one toggle each (`hallow.circles.<name>.enable`), set per host
+in `hosts/<host>/default.nix`. `terminal` and `desktop` are on both hosts; the rest are on `dev`.
+
+| Circle      | What it summons                                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `terminal`  | Helix (your editor), vivid, ouch, Atuin, glow, eilmeldung, Zellij, aria2, duf, Harlequin, aerc, calcurse, ncdu, lnav, Nerdlog, jless, bandwhich                    |
+| `desktop`   | LibreOffice, calibre, Bitwarden, Obsidian                                                                                                                          |
+| `developer` | uv, xh, mkcert, pnpm, Prettier, Ruff, ShellCheck, shfmt, pre-commit, ast-grep, delta, Posting, d2, gitlogue, yq, lazygit, TypeScript, Jujutsu, Croft               |
+| `cloud`     | AWS CLI v2, Granted, AWS CDK CLI, Session Manager plugin                                                                                                           |
+| `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age                                                                                                                           |
+| `ai`        | llama.cpp with Vulkan, the Hugging Face CLI (`hf`)                                                                                                                 |
+| `other`     | rootless Podman and podman-compose, OMP, rsync, rclone, watchexec, Trippy, doggo, nmap, Lazydocker, dive, hadolint, actionlint, typos, oxipng, jpegoptim, caligula |
+
+Ryoku already brings Starship, Fastfetch, yazi, bat, eza, fzf, zoxide and mise, so the
+circles leave those to Ryoku. Everything comes from nixpkgs except iamlive and Croft, which
+nixpkgs lacks: `pkgs/` pins each to its upstream release by sha256. Only Obsidian and Steam are
+unfree, and each is allowed by name through `hallow.unfree`.
+
+Accounts, vaults, cloud credentials and keys stay your own work: Hallow installs the tools and
+draws their sigils, nothing more.
+
 ## Who owns what
 
 - **Ryoku** owns the desktop: compositors, shell, bars, launcher, Hub, lock screen, SDDM
@@ -31,8 +54,9 @@ pinned package set.
   - the Estate rice: fonts, Hyprland window look, and the lock screen choice;
   - a login service, `estate-look`, that installs and applies the rice, then selects the
     theme, whenever either changes. Hub tweaks between rebuilds are left alone;
-  - Hallow's hand-drawn Estate sigils for Kitty, btop, yazi and bat, which win over the
-    colours matugen derives.
+  - Hallow's hand-drawn Estate sigils for Kitty, btop, yazi, bat, Helix, Zellij, vivid
+    (`LS_COLORS`), lazygit, Lazydocker, Trippy, Jujutsu and OMP. Where matugen also themes an
+    app, Hallow's sigil wins.
 - **Your own settings** go in `~/.zshrc.local`, which Home Manager never touches.
 
 ## Layout
@@ -47,11 +71,14 @@ modules/ryoku.nix         the Ryoku desktop and its options
 modules/estate.nix        the console colours, and the Ryoku Estate home module
 modules/gaming.nix        CachyOS kernel and cache, scx_lavd, AMD graphics, Steam and friends
 modules/dev.nix           dev host extras
+modules/circles/          one module per circle, each with its own toggle
+pkgs/                     the apps nixpkgs lacks, pinned by sha256
 home/common.nix           zsh, Kitty, Starship, yazi, btop and bat
 home/zen.nix              Zen, as the default browser, with Ryoku's palette extension
 home/estate-ryoku.nix     the Estate theme, rice, lock skin install and estate-look service
 dotfiles/                 the sigils, as the files each tool reads
 docs/ryoku-authoring.md   fonts, and authoring lock screens, bar styles, panels and widgets
+docs/helix-guide.md       a Helix reference, also placed on your Desktop
 hosts/<host>/             each host's imports and hardware
 scripts/                  ./scripts/verify and the checks it runs
 ```
@@ -116,6 +143,14 @@ If an update breaks something, pick the previous generation from the boot menu.
 - **UI font.** The rice sets JetBrainsMono for both the UI and the terminal. Ryoku's own UI
   default is Space Grotesk. See `docs/ryoku-authoring.md`.
 - **Fastfetch** is Ryoku's: its own config, themed by matugen and edited in the Hub.
+- **Docker and Podman** both run on `dev`. Podman is rootless, with Docker compatibility off,
+  so `docker` always means Docker and `podman` always means Podman.
+- **gh** isn't in any circle, but Ryoku's base set still installs it.
+- **Croft keeps its own theme.** Its theme picker writes `~/.config/croft/config.json`, which
+  Home Manager can't own without breaking the picker. Pick a theme inside Croft.
+- **Croft releases often.** To update it, change `version` and `hash` in `pkgs/croft.nix`
+  together, from the release's `SHA256SUMS`.
+- **OMP's Estate theme** is placed but not selected. Choose it in your OMP settings.
 
 ## Divining the repository
 

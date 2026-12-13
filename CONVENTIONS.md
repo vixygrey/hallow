@@ -36,8 +36,21 @@ nothing in uninvited. Tagline: _Nothing enters uninvited._
 - **Calm, not cute.** No puns, no exclamation marks, no spooky filler. One ritual phrase per
   sentence is plenty.
 - **Docs speak to "you"** and call the tool **Hallow** (not "the setup" or "the installer").
-- **Keep machine-facing text plain.** Status tokens (`INSTALLED`, `PLANNED`, `BLOCKED`,
-  `UNCHANGED`, `PRESERVE`, …), JSON keys, exit codes, and `ERROR:` prefixes never change for the
-  theme. Scripts and tests depend on them.
+- **Keep machine-facing text plain.** Nix option names, file paths, commands and `ERROR:`
+  prefixes in the scripts never change for the theme.
 - 🕯️ is Hallow's signature (consecration and vigil). It appears where Hallow signs its name: the
-  repo description, the README title, and the sealed-rite message. Nowhere else.
+  repo description and the README title. Nowhere else.
+
+## Vocabulary
+
+Hallow keeps a few words of its own. Each has a plain meaning, and the plain one is always
+fine to use.
+
+| Term         | Meaning                                                     |
+| ------------ | ----------------------------------------------------------- |
+| circle       | a group of applications, toggled per host                   |
+| sigils       | the configuration files Hallow draws                        |
+| vestments    | the Estate palette and theme                                |
+| scry         | preview what will change (`nh os switch` shows it first)    |
+| old ward     | an existing file of yours that Home Manager moves aside     |
+| consecration | installing NixOS and switching to this flake the first time |
