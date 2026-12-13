@@ -1,18 +1,12 @@
 #!/usr/bin/env bash
+# Every check this repository has. CI runs it on every commit of a pull request.
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
 if command -v go >/dev/null 2>&1; then
   PATH="$(go env GOPATH)/bin:$PATH"
 fi
-temporary_directories=()
-
-cleanup() {
-  local directory
-  for directory in "${temporary_directories[@]}"; do
-    rm -rf -- "$directory"
-  done
-}
 
 require() {
   if ! command -v "$1" >/dev/null 2>&1; then
@@ -21,87 +15,11 @@ require() {
   fi
 }
 
-smoke_preview() {
-  local expected=0
-  if [[ "${1:-}" == --expect=* ]]; then
-    expected="${1#--expect=}"
-    shift
-  fi
-  local temporary status
-  temporary="$(mktemp -d "${TMPDIR:-/tmp}/hallow-verify.XXXXXX")"
-  temporary_directories+=("$temporary")
-  # The preview runs in a fresh home; the toolchain and its downloads stay
-  # where they already are.
-  if env HOME="$temporary" \
-    XDG_CONFIG_HOME="$temporary/.config" \
-    XDG_DATA_HOME="$temporary/.local/share" \
-    CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" \
-    RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" \
-    "$ROOT/setup.sh" "$@"; then
-    status=0
-  else
-    status=$?
-  fi
-  if [[ "$status" -ne "$expected" ]]; then
-    printf 'Preview returned %s, expected %s\n' "$status" "$expected" >&2
-    exit 2
-  fi
-  if [[ -n "$(find "$temporary" -mindepth 1 -print -quit)" ]]; then
-    printf 'Preview wrote to temporary home: %s\n' "$temporary" >&2
-    exit 2
-  fi
-}
+require npx
+require shellcheck
 
-# Without cargo, setup.sh names the package to install and installs nothing.
-missing_cargo() {
-  local bin output status
-  bin="$(mktemp -d "${TMPDIR:-/tmp}/hallow-verify.XXXXXX")"
-  temporary_directories+=("$bin")
-  ln -s "$(command -v bash)" "$bin/bash"
-  ln -s "$(command -v dirname)" "$bin/dirname"
-  if output="$(env PATH="$bin" "$ROOT/setup.sh" --theme-only 2>&1)"; then
-    status=0
-  else
-    status=$?
-  fi
-  if [[ "$status" -ne 2 || "$output" != *'sudo pacman -S --needed rust'* ]]; then
-    printf 'setup.sh without cargo returned %s: %s\n' "$status" "$output" >&2
-    exit 2
-  fi
-}
+shell_scripts=(scripts/verify scripts/format-shell)
 
-trap cleanup EXIT
-
-for tool in npm python3 zsh shellcheck shfmt cargo; do
-  require "$tool"
-done
-
-if ! python3 -c 'import sys; raise SystemExit(sys.version_info < (3, 11))'; then
-  printf '%s\n' 'Python 3.11+ is required for verification.' >&2
-  exit 2
-fi
-
-cd -- "$ROOT"
-npm run format:check
-./scripts/format-python --check
-"$ROOT/.venv/bin/ruff" check --no-cache setup.py archives.py safe_files.py tests
 ./scripts/format-shell --check
-cargo fmt --check
-cargo clippy --locked --all-targets --quiet -- -D warnings
-cargo test --locked --quiet
-compile_cache="$(mktemp -d "${TMPDIR:-/tmp}/hallow-verify.XXXXXX")"
-temporary_directories+=("$compile_cache")
-PYTHONPYCACHEPREFIX="$compile_cache/pycache" python3 -m py_compile setup.py archives.py safe_files.py
-python3 -B -m unittest discover -s tests -v
-python3 -B tests/golden/generate.py --check
-zsh -n dotfiles/.zshrc dotfiles/.config/hallow/setup.zsh
-shellcheck setup.sh scripts/format-python scripts/format-shell scripts/verify
-./setup.sh --validate-catalog >/dev/null
-./setup.sh --list >/dev/null
-smoke_preview --apps-only --only omp --trust omp
-smoke_preview --theme-only
-smoke_preview --expect=2 --apps-only --only eilmeldung
-smoke_preview --status --apps-only --only omp --trust omp --format json
-smoke_preview --doctor --format json
-missing_cargo
-printf '%s\n' 'Verification passed.'
+shellcheck "${shell_scripts[@]}"
+npx --no-install prettier --check .

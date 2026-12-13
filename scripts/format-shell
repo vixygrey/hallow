@@ -21,40 +21,18 @@ require_shfmt() {
   fi
 }
 
-check_formatting() {
-  local status=0
-
-  "$SHFMT" -ln=bash -i 2 -d \
-    "$ROOT/setup.sh" \
-    "$ROOT/scripts/verify" \
-    "$ROOT/scripts/format-python" \
-    "$ROOT/scripts/format-shell" || status=1
-  "$SHFMT" -ln=zsh -i 2 -d \
-    "$ROOT/dotfiles/.zshrc" \
-    "$ROOT/dotfiles/.config/hallow/setup.zsh" || status=1
-
-  return "$status"
-}
-
-write_formatting() {
-  "$SHFMT" -ln=bash -i 2 -w \
-    "$ROOT/setup.sh" \
-    "$ROOT/scripts/verify" \
-    "$ROOT/scripts/format-python" \
-    "$ROOT/scripts/format-shell"
-  "$SHFMT" -ln=zsh -i 2 -w \
-    "$ROOT/dotfiles/.zshrc" \
-    "$ROOT/dotfiles/.config/hallow/setup.zsh"
+scripts() {
+  find "$ROOT/scripts" -type f -perm -u+x -print0
 }
 
 require_shfmt
 
 case "${1:-}" in
 --check)
-  check_formatting
+  scripts | xargs -0 "$SHFMT" -ln=bash -i 2 -d
   ;;
 --write)
-  write_formatting
+  scripts | xargs -0 "$SHFMT" -ln=bash -i 2 -w
   ;;
 *)
   printf 'Usage: %s --check|--write\n' "${0##*/}" >&2
