@@ -1,8 +1,8 @@
 //! The rite's top-level flow: `main()` in `setup.py`, ported one command at a
 //! time. `--validate-catalog`, `--grimoire` (#115), `--completion` (#116), the
 //! scrying and its plans (#120, #121), `--vigil` (#122), `--divine` (#123),
-//! `--scry` (#124), `--bind` (#127 to #132), and `--bind-plan` (#133) are
-//! complete. The guided rite (#135) is still to come.
+//! `--scry` (#124), `--bind` (#127 to #132), `--bind-plan` (#133), and the
+//! plain guided rite (#135) are complete.
 
 use crate::bind::Binding;
 use crate::catalog::{self, Catalog};
@@ -16,6 +16,7 @@ use crate::files::{self, Files};
 use crate::managers::Detector;
 use crate::plan::Planner;
 use crate::plan::document::{self, Preflight};
+use crate::prompts;
 use crate::pyfmt::{self, Style};
 use crate::report;
 use crate::runner::Runner;
@@ -34,17 +35,11 @@ pub enum Failure {
     Interrupted,
 }
 
-const NOT_READY: &str = "the Rust rite is not ready yet; run ./setup.sh";
-
 /// Why `--bind` stops anywhere but on Ryoku, as a non-root user.
 pub const BIND_HOST: &str = "The rite binds only on Ryoku (CachyOS edition), as a non-root user. Scrying (preview) works on any host.";
 
 fn error(message: impl std::fmt::Display) -> Failure {
     Failure::Error(message.to_string())
-}
-
-fn not_ready() -> Failure {
-    error(NOT_READY)
 }
 
 /// Run the rite for parsed arguments on the machine `env`, running commands
@@ -60,12 +55,11 @@ pub fn run(
 ) -> Result<u8, Failure> {
     let terminal = console.is_terminal();
     let color = console.stdout_is_terminal() && env.var("NO_COLOR").is_none_or(str::is_empty);
-    let (out, err) = console.streams();
     args.check(terminal).map_err(Failure::Usage)?;
     if args.validate_catalog {
         let catalog = Catalog::load().map_err(error)?;
         writeln!(
-            out,
+            console.out(),
             "The grimoire is sound: {} entries",
             catalog.entries().len()
         )
@@ -90,18 +84,33 @@ pub fn run(
     let catalog = Catalog::load().map_err(error)?;
     if let Some(shell) = args.completion {
         let flags = completion::flags(&cli::command());
-        writeln!(out, "{}", completion::script(shell, &flags, &catalog)).map_err(error)?;
+        let script = completion::script(shell, &flags, &catalog);
+        writeln!(console.out(), "{script}").map_err(error)?;
         return Ok(0);
     }
-    if args.interactive(terminal) {
-        return Err(not_ready());
-    }
+    // The guided rite asks for the circles and the sigils first, unless the
+    // command line already says.
+    let interactive = args.interactive(terminal);
+    let answered;
+    let args = if interactive {
+        let mut guided = args.clone();
+        if guided.profile.is_empty() && guided.only.is_empty() {
+            guided.profile = prompts::ask_profiles(console, catalog.circles()).map_err(error)?;
+        }
+        if !(guided.apps_only || guided.theme_only) {
+            guided.apps_only = !prompts::ask_deploy_files(console).map_err(error)?;
+        }
+        answered = guided;
+        &answered
+    } else {
+        args
+    };
     let profiles = resolve_circles(&catalog, &args.profile)?;
     let aliases = catalog.aliases().map_err(error)?;
     let only = resolve_names(&aliases, "only", &args.only)?;
     let skip = resolve_names(&aliases, "skip", &args.skip)?;
     let trust = resolve_names(&aliases, "trust", &args.trust)?;
-    let intent = Intent::new(args, profiles, only, skip, trust).map_err(error)?;
+    let mut intent = Intent::new(args, profiles, only, skip, trust).map_err(error)?;
     let circle_ids = catalog.circle_members(&intent.profiles.iter().cloned().collect::<Vec<_>>());
     let selected = catalog::select(
         catalog.entries(),
@@ -110,6 +119,19 @@ pub fn run(
         &intent.skip,
         &circle_ids,
     );
+    // Then each stranger the selection would let in, one at a time.
+    if interactive && !intent.theme_only {
+        for entry in &selected {
+            if entry.third_party()
+                && !intent.trust.contains(entry.id())
+                && prompts::ask_trust(console, entry).map_err(error)?
+            {
+                intent.trust.insert(entry.id().to_string());
+            }
+        }
+    }
+    let intent = intent;
+    let (out, err) = console.streams();
     if args.list {
         let json = args.format == Some(Format::Json);
         grimoire(&catalog, &selected, json, out).map_err(error)?;
@@ -192,8 +214,16 @@ pub fn run(
     if !planner.blocks.is_empty() {
         return Ok(2);
     }
-    if args.apply {
+    let mut apply = args.apply;
+    if interactive && prompts::ask_apply(console, planner.steps.len()).map_err(error)? {
+        if env.euid == 0 || !env.ryoku_cachyos().map_err(error)? {
+            return Err(error(BIND_HOST));
+        }
+        apply = true;
+    }
+    if apply {
         drop(planner);
+        let (out, err) = console.streams();
         return bound(binding.bind(runner, fetcher, out, err));
     }
     Ok(if planner.preserved.is_empty() { 0 } else { 3 })
@@ -528,6 +558,135 @@ mod tests {
         let (result, _, _) = run_on(&env, &["--bind-plan", "plan.json"]);
         assert_eq!(result, Err(error(BIND_HOST)));
         assert!(!home.path().join(".zshrc").exists());
+    }
+
+    /// The guided rite on a terminal, answering with `answers`, in `env`.
+    fn guided(env: &Env, list: &[&str], answers: &[&str]) -> (Result<u8, Failure>, String) {
+        let args = cli::parse(std::iter::once("hallow").chain(list.iter().copied())).unwrap();
+        let mut console = MemoryConsole::answering(answers);
+        let result = run(
+            &args,
+            env,
+            &mut RecordingRunner::new(),
+            &mut FixtureFetcher::new(),
+            &mut console,
+        );
+        (result, console.out_text())
+    }
+
+    fn untouched(home: &std::path::Path) -> bool {
+        std::fs::read_dir(home).unwrap().count() == 0
+    }
+
+    #[test]
+    fn a_bare_run_on_a_terminal_guides_and_declining_changes_nothing() {
+        let home = tempfile::tempdir().unwrap();
+        // Uncolored, so the labels can be checked as words.
+        let env = machine(home.path(), &[("NO_COLOR", "1")]);
+        let no = ["n"; 40];
+        let answers: Vec<&str> = ["", ""].into_iter().chain(no).collect();
+        let (result, out) = guided(&env, &[], &answers);
+        assert!(matches!(result, Ok(0 | 2)), "{result:?}");
+        assert!(
+            out.contains("The circles of Hallow (available profiles):\n"),
+            "{out}"
+        );
+        assert!(out.contains("[terminal]: Draw the sigils too? "), "{out}");
+        assert!(
+            out.contains("CREATE .zshrc"),
+            "the sigils are scried: {out}"
+        );
+        assert!(untouched(home.path()));
+        let answers: Vec<&str> = ["", "n"].into_iter().chain(no).collect();
+        let (result, out) = guided(&env, &[], &answers);
+        assert!(matches!(result, Ok(0 | 2)), "{result:?}");
+        assert!(!out.contains("CREATE .config"), "apps only: {out}");
+        assert!(untouched(home.path()));
+    }
+
+    #[test]
+    fn an_uninvited_stranger_blocks_and_nothing_is_bound() {
+        let home = tempfile::tempdir().unwrap();
+        let env = ryoku(home.path());
+        let answers = ["y"].into_iter().chain(["n"; 40]).collect::<Vec<_>>();
+        let (result, out) = guided(&env, &["--interactive", "--profile", "terminal"], &answers);
+        assert_eq!(result, Ok(2));
+        assert!(
+            out.contains("\nA stranger waits at the threshold: third-party source for "),
+            "{out}"
+        );
+        assert!(out.contains("Invite it in for this rite? [y/N] "), "{out}");
+        assert!(
+            !out.contains("Bind the rite now?"),
+            "blocked rites aren't offered: {out}"
+        );
+        assert!(untouched(home.path()));
+    }
+
+    #[test]
+    fn explicit_circles_skip_the_circle_prompt() {
+        let home = tempfile::tempdir().unwrap();
+        let env = machine(home.path(), &[]);
+        let (result, out) = guided(&env, &["--interactive", "--profile", "ai"], &["n"; 10]);
+        assert!(matches!(result, Ok(0 | 2)), "{result:?}");
+        assert!(!out.contains("The circles of Hallow"), "{out}");
+    }
+
+    #[test]
+    fn without_a_terminal_a_bare_run_stays_a_scrying_and_plain_is_refused() {
+        let home = tempfile::tempdir().unwrap();
+        let env = machine(home.path(), &[]);
+        let mut console = MemoryConsole::new();
+        console.input.push_back(String::new());
+        let args = cli::parse(["hallow"]).unwrap();
+        let result = run(
+            &args,
+            &env,
+            &mut RecordingRunner::new(),
+            &mut FixtureFetcher::new(),
+            &mut console,
+        );
+        assert_eq!(result, Ok(2));
+        assert!(!console.out_text().contains("The circles of Hallow"));
+        assert_eq!(console.input.len(), 1, "nothing was asked");
+        let (result, _) = run_with(&["--plain"]);
+        assert_eq!(
+            result,
+            Err(Failure::Usage(
+                "--interactive requires a terminal".to_string()
+            ))
+        );
+    }
+
+    #[test]
+    fn accepting_the_binding_binds_on_ryoku_only() {
+        let home = tempfile::tempdir().unwrap();
+        let mut env = ryoku(home.path());
+        env.vars.insert("NO_COLOR".into(), "1".into());
+        // The circles are asked even for the theme alone, as Python does.
+        let (result, out) = guided(&env, &["--plain", "--theme-only"], &["", "y"]);
+        assert_eq!(result, Ok(0), "{out}");
+        assert!(
+            out.contains("Nothing is bound yet.\nBind the rite now? ("),
+            "{out}"
+        );
+        assert_eq!(out.matches("The scrying shows ").count(), 2, "{out}");
+        assert!(out.ends_with("The rite is sealed. 🕯️\n"), "{out}");
+        assert!(home.path().join(".zshrc").is_file());
+        let elsewhere = tempfile::tempdir().unwrap();
+        let env = machine(elsewhere.path(), &[]);
+        let (result, _) = guided(&env, &["--plain", "--theme-only"], &["", "yes"]);
+        assert_eq!(result, Err(error(BIND_HOST)));
+        assert!(untouched(elsewhere.path()));
+    }
+
+    #[test]
+    fn running_out_of_answers_leaves_the_rite_unfinished() {
+        let home = tempfile::tempdir().unwrap();
+        let env = machine(home.path(), &[]);
+        let (result, _) = guided(&env, &["--plain"], &[""]);
+        assert_eq!(result, Err(error(prompts::UNFINISHED)));
+        assert!(untouched(home.path()));
     }
 
     #[test]
