@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Evaluate both hosts and every Home Manager file without building anything.
+# Needs Nix on x86_64 Linux: Ryoku's packaging reads fetched sources while it
+# evaluates, and those builds only run there.
+set -euo pipefail
+
+ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+nix --extra-experimental-features 'nix-command flakes' \
+  flake check --no-build --show-trace --no-write-lock-file "$@"

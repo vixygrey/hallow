@@ -1,0 +1,53 @@
+{
+  description = "Grey's NixOS machines: the Ryoku desktop, dressed in Estate";
+
+  inputs = {
+    # nixpkgs and Home Manager follow the 26.11 release. Move both to the next
+    # release together, never one at a time.
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+
+    home-manager = {
+      url = "github:nix-community/home-manager/release-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # The Ryoku desktop: shell, bars, launcher, Hub, lock screen, compositors.
+    # `main` is Ryoku's stable lane. Ryoku pins its own package set; its docs
+    # say not to make it follow our nixpkgs, so it doesn't.
+    ryoku.url = "github:Ryoku-dev/Ryoku-on-NixOS/main";
+
+    # Zen, which isn't in nixpkgs. Its Home Manager module follows ours.
+    zen-browser = {
+      url = "github:0xc000022070/zen-browser-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
+    # The CachyOS kernel. It deliberately does not follow our nixpkgs, so its
+    # kernels match what its binary cache has already built.
+    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel";
+  };
+
+  outputs =
+    inputs@{ nixpkgs, home-manager, ... }:
+    let
+      # Your login name on every host.
+      user = "grey";
+
+      mkHost =
+        host:
+        nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs user; };
+          modules = [
+            home-manager.nixosModules.home-manager
+            ./hosts/${host}
+          ];
+        };
+    in
+    {
+      nixosConfigurations = {
+        gaming = mkHost "gaming";
+        dev = mkHost "dev";
+      };
+    };
+}

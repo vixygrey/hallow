@@ -2,8 +2,139 @@
 
 # 🕯️ Hallow
 
-Hallow is moving from Ryoku's CachyOS edition to Ryoku on NixOS (#204). The CachyOS installer
-is retired; the NixOS flake that replaces it lands next.
+Hallow consecrates a **Ryoku on NixOS** machine. It is a Nix flake: the Ryoku desktop,
+dressed in Estate, with your shell, your sigils (configuration files) and the applications you
+choose. Nothing changes until you build it, and `nh os switch` shows you what will change first.
+
+One flake, two hosts, shared modules:
+
+| Host     | What it gets                                                                                                                                               |
+| :------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gaming` | Ryoku (Hyprland), Estate, Steam (with a gamescope session at login), gamemode, MangoHud, Heroic, Proton-GE, and the CachyOS kernel with the LAVD scheduler |
+| `dev`    | Ryoku (Hyprland), Estate, direnv with nix-direnv, and dev CLI tools                                                                                        |
+
+nixpkgs and Home Manager follow NixOS 26.11. Ryoku follows its own stable lane, with its own
+pinned package set.
+
+## Who owns what
+
+- **Ryoku** owns the desktop: compositors, shell, bars, launcher, Hub, lock screen, SDDM
+  theme, and app theming through matugen. It also owns `~/.config/ryoku`; its module refuses
+  Home Manager files there, except under `~/.config/ryoku/user_edits/`.
+- **Ryoku materializes its own configs** into `~/.config` at every login. Where it ships a file
+  Hallow also wants (`starship.toml`, `yazi/yazi.toml`, `btop/btop.conf`), Hallow's version goes
+  into `~/.config/ryoku/user_edits/`, which Ryoku lays on top last. Hallow never writes those
+  paths directly, so the two never fight. A change there reaches `~/.config` at the next login,
+  or right away with `systemctl --user restart ryoku-materialize`.
+- **This flake** adds Estate on top, without touching Ryoku's files:
+  - the Estate colour theme, as a Ryoku user theme (`~/.local/share/ryoku/themes/estate/`);
+  - the Estate rice: fonts, Hyprland window look, and the lock screen choice;
+  - a login service, `estate-look`, that installs and applies the rice, then selects the
+    theme, whenever either changes. Hub tweaks between rebuilds are left alone;
+  - Hallow's hand-drawn Estate sigils for Kitty, btop, yazi and bat, which win over the
+    colours matugen derives.
+- **Your own settings** go in `~/.zshrc.local`, which Home Manager never touches.
+
+## Layout
+
+```
+flake.nix                 hosts and inputs; set your login name here (`user`)
+theme/palette.json        Estate's colours: the one source of truth
+estate/palette.nix        the palette, read into Nix
+estate/lockscreen/estate/ optional: an Estate lock screen skin (see docs)
+modules/common.nix        nix, boot, locale, audio, your user, Home Manager wiring, `nh`
+modules/ryoku.nix         the Ryoku desktop and its options
+modules/estate.nix        the console colours, and the Ryoku Estate home module
+modules/gaming.nix        CachyOS kernel and cache, scx_lavd, AMD graphics, Steam and friends
+modules/dev.nix           dev host extras
+home/common.nix           zsh, Kitty, Starship, yazi, btop and bat
+home/zen.nix              Zen, as the default browser, with Ryoku's palette extension
+home/estate-ryoku.nix     the Estate theme, rice, lock skin install and estate-look service
+dotfiles/                 the sigils, as the files each tool reads
+docs/ryoku-authoring.md   fonts, and authoring lock screens, bar styles, panels and widgets
+hosts/<host>/             each host's imports and hardware
+scripts/                  ./scripts/verify and the checks it runs
+```
+
+## Installing on a new machine
+
+1. Install NixOS 26.11 from the ISO, as usual.
+   Note the `system.stateVersion` the installer writes in `/etc/nixos/configuration.nix`.
+2. Get this flake onto the machine at `~/nixos-config`, the path `nh` and Ryoku's
+   updater expect:
+
+   ```sh
+   nix-shell -p git --run 'git clone https://github.com/vixygrey/hallow ~/nixos-config'
+   cd ~/nixos-config
+   ```
+
+3. Replace the placeholder hardware file with the real one (`gaming` or `dev`):
+
+   ```sh
+   cp /etc/nixos/hardware-configuration.nix hosts/gaming/hardware-configuration.nix
+   ```
+
+4. Check `user` in `flake.nix` and `system.stateVersion` in `hosts/<host>/default.nix`.
+   Use the installer's value: it is not the version you run, and it never changes.
+5. Build and switch. On the gaming rig, the extra flags let this first build download the
+   CachyOS kernel instead of compiling it; later builds read the cache from the config.
+
+   ```sh
+   sudo nixos-rebuild switch --flake .#gaming \
+     --option extra-substituters https://cache.lantian.pub/lantian \
+     --option extra-trusted-public-keys lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=
+   ```
+
+   The dev machine needs no extra flags: `sudo nixos-rebuild switch --flake .#dev`.
+
+6. Reboot. At the login screen, pick **Ryoku (Hyprland)** for the desktop, or **Steam**
+   for a SteamOS-like session on the gaming rig. On the first desktop login, `estate-look`
+   applies Estate. Commit `flake.lock`.
+
+If Home Manager finds a file of yours where it wants to place a sigil, it moves yours aside
+with a `.pre-hm` suffix rather than overwriting it.
+
+After that:
+
+```sh
+nh os switch        # scry first: shows what changes, then asks before switching
+nix flake update    # newer packages within 26.11, and Ryoku's latest stable
+ryoku update        # or let Ryoku advance just its own input
+```
+
+If an update breaks something, pick the previous generation from the boot menu.
+
+## Things to decide
+
+- **Ryoku's optional apps** are set per host: the gaming rig drops Docker, VM tools,
+  openrgb, songrec and upscale; the dev machine keeps Docker and VM tools and drops the
+  gaming tools. Docker needs `sudo` unless you join the `docker` group (see the comment in
+  `hosts/dev/default.nix` for why that's off by default).
+- **Zen follows Estate** through Ryoku's palette bridge extension, which `home/zen.nix`
+  force-installs. The bridge's service is off until you enable it once in Ryogami,
+  Settings, Integrations.
+- **UI font.** The rice sets JetBrainsMono for both the UI and the terminal. Ryoku's own UI
+  default is Space Grotesk. See `docs/ryoku-authoring.md`.
+- **Fastfetch** is Ryoku's: its own config, themed by matugen and edited in the Hub.
+
+## Divining the repository
+
+Install the tools pinned in [mise.toml](mise.toml), run `npm ci`, then run `./scripts/verify`.
+It checks shell formatting and lint, Markdown and YAML formatting, and that every sigil draws
+from the Estate palette. On x86_64 Linux with Nix, it also evaluates both hosts with
+`nix flake check`; elsewhere CI does that for you.
+
+## What was checked, and what wasn't
+
+CI evaluates both hosts against nixos-26.11, Home Manager release-26.11, Ryoku's stable lane
+and the current nix-cachyos-kernel, with no build.
+
+Not checked:
+
+- **A full build.** Your first `nixos-rebuild` is the real test.
+- **Hardware:** booting, running games, and that `estate-look` applies cleanly on first
+  login. If it doesn't, run it by hand (`systemctl --user start estate-look`) and check
+  `journalctl --user -u estate-look`.
 
 ## License
 
