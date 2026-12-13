@@ -3,6 +3,7 @@
 {
   imports = [
     ./desktop.nix
+    ./developer.nix
     ./terminal.nix
   ];
 }
