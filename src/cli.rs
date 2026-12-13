@@ -15,9 +15,9 @@ use std::ffi::OsString;
 
 const ABOUT: &str = "Hallow: a preview-first rite that consecrates a Ryoku (CachyOS) workstation.\n\nNothing enters uninvited.";
 
-/// Shown until `setup.sh` switches to this binary (#137).
-const IN_PROGRESS: &str =
-    "The Rust port is in progress: run ./setup.sh, which still uses the Python version.";
+/// How Hallow is run, below the options.
+const RUN: &str =
+    "Run it as ./setup.sh, which builds this binary first. Without --bind, nothing changes.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
@@ -108,7 +108,7 @@ fn values(
 pub fn command() -> Command {
     Command::new("hallow")
         .about(ABOUT)
-        .after_help(IN_PROGRESS)
+        .after_help(RUN)
         .disable_version_flag(true)
         // argparse lets a switch repeat and lets the last value of a
         // single-value option win; repeating flags still collect every value.

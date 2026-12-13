@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-if ! command -v python3 >/dev/null 2>&1; then
-  printf '%s\n' 'Python 3.11+ is required. This script does not bootstrap system dependencies.' >&2
+if ! command -v cargo >/dev/null 2>&1; then
+  printf '%s\n' 'Hallow needs a Rust toolchain to build. Install it with: sudo pacman -S --needed rust' >&2
   exit 2
 fi
-exec python3 "$ROOT/setup.py" "$@"
+# Cargo keeps its downloads in the checkout unless you chose a CARGO_HOME, so
+# even the first scrying leaves your home untouched. Build output goes to
+# stderr, keeping stdout clean for --format json.
+export CARGO_HOME="${CARGO_HOME:-$ROOT/target/cargo-home}"
+cargo build --quiet --release --locked --manifest-path "$ROOT/Cargo.toml" >&2
+exec "$ROOT/target/release/hallow" "$@"

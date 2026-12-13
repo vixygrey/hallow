@@ -1,4 +1,4 @@
-//! The hallow binary's exit codes and streams while the port is in progress.
+//! The hallow binary's exit codes and streams.
 
 use std::process::{Command, Output};
 
@@ -14,7 +14,7 @@ fn stderr(output: &Output) -> String {
 }
 
 #[test]
-fn help_exits_zero_and_points_to_the_python_rite() {
+fn help_exits_zero_and_points_to_setup_sh() {
     let output = hallow(&["--help"]);
     assert!(output.status.success());
     let stdout = String::from_utf8(output.stdout).unwrap();
