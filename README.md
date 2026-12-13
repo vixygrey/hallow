@@ -56,6 +56,8 @@ With no arguments and a terminal attached, Hallow guides you through the rite:
 3. **Strangers at the threshold.** Each selected third-party source is shown, and you decide whether to invite it in **for this rite only**. The default is no. Turning away a required stranger can block the plan.
 4. **Scrying, then binding.** Hallow prints a read-only preview of every action, then asks whether to bind it. The default is no; only an explicit yes changes anything. A blocked plan cannot be bound.
 
+The rite asks one question per line. `./setup.sh --plain` asks for that plainly, even after Hallow gains a full-screen guided rite, which suits screen readers and small terminals. `--interactive` (`-i`) starts the guided rite with flags of your own, such as `--interactive --circle ai`, which skips the circle question.
+
 The circles are `terminal`, `developer`, `cloud`, `security`, `desktop`, `ai`, and `other`. Begin with `terminal`, then widen the circle as you need. `other` holds entries outside the curated circles, including Podman and OMP. Choosing a circle selects applications; it never invites a stranger in on your behalf.
 
 Old wards stay unbroken. An existing configuration file with different contents is preserved unless you separately approve its exact path for replacement, and symlinks are always protected. Hallow does not change your login shell, enable services, or import accounts and credentials. Applications already installed through a package manager are not upgraded behind your back.

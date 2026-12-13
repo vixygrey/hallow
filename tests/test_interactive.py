@@ -120,6 +120,33 @@ class InteractiveFlow(unittest.TestCase):
         self.assertNotIn("The circles of Hallow", output)
         self.assertIn(rc, (0, 2))
 
+    def test_plain_starts_the_guided_rite(self):
+        temporary, home, env = temp_home()
+        self.addCleanup(temporary.cleanup)
+        tty = _TtyStream()
+        with (
+            patch.dict(os.environ, env, clear=False),
+            patch("sys.stdin", tty),
+            patch("sys.stdout", tty),
+            patch("builtins.input", side_effect=["n", "n"]) as answers,
+        ):
+            rc = setup.main(["--plain", "--profile", "ai"])
+        self.assertIn(rc, (0, 2))
+        self.assertGreaterEqual(answers.call_count, 1)
+        self.assertNotIn("The circles of Hallow", tty.getvalue())
+
+    def test_plain_requires_a_terminal(self):
+        non_tty = _TtyStream()
+        non_tty._tty = False
+        with (
+            patch("sys.stdin", non_tty),
+            patch("sys.stdout", non_tty),
+            contextlib.redirect_stderr(io.StringIO()) as errors,
+            self.assertRaises(SystemExit),
+        ):
+            setup.main(["--plain"])
+        self.assertIn("--interactive requires a terminal", errors.getvalue())
+
     def test_bare_run_without_terminal_stays_non_interactive(self):
         temporary, home, env = temp_home()
         self.addCleanup(temporary.cleanup)
