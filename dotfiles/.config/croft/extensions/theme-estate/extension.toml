@@ -1,0 +1,41 @@
+# Estate for Croft: wine, blossom and crimson.
+# A theme-only extension, in the format `croft theme-import` writes. Croft
+# loads every ~/.config/croft/extensions/<dir>/extension.toml at launch.
+id = "estate"
+name = "Estate"
+description = "Estate, Hallow's palette: wine, blossom and crimson."
+api_version = 1
+
+[[themes]]
+id = "estate"
+label = "Estate"
+background = "#14060b"
+accent = "#e85d8f"
+selection = "#4a1a2c"
+search = "#241018"
+button = "#8f6b78"
+gradient = false
+# On-screen keyboard (Android only).
+osk_key = "#4a1a2c"
+osk_special = "#1d0a12"
+osk_armed = "#e85d8f"
+# Tab chrome.
+tab_strip = "#1d0a12"
+tab_inactive = "#241018"
+tab_active = "#4a1a2c"
+tab_hover = "#361420"
+tab_close_pill = "#e85d8f"
+# Code, matching Estate for Helix.
+syn_comment = "#8f6b78"
+syn_keyword = "#e85d8f"
+syn_string = "#f2d49b"
+syn_constant = "#a99bd8"
+syn_function = "#8fb573"
+syn_type = "#7fc4c0"
+syn_tag = "#f4b6c2"
+syn_fg = "#f6ece4"
+# The terminal: Kitty's Estate colours, black to bright white.
+ansi = [
+  "#1d0a12", "#e0445e", "#8fb573", "#f2d49b", "#a99bd8", "#e85d8f", "#7fc4c0", "#f6ece4",
+  "#8f6b78", "#e0445e", "#8fb573", "#f2d49b", "#a99bd8", "#f4b6c2", "#7fc4c0", "#ffffff",
+]
