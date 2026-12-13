@@ -1,0 +1,3 @@
+// Zellij, wearing Estate. Nothing else here is opinionated: everything not
+// set below keeps Zellij's defaults.
+theme "estate"
