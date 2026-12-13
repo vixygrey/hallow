@@ -295,6 +295,21 @@ mod tests {
         assert_eq!(fetcher.requests, ["https://example.invalid/missing"]);
     }
 
+    /// `fetcher.get`, retried while the fake `curl` is busy. Tests run on
+    /// many threads: one forking while another's script is still open for
+    /// writing makes exec fail with ETXTBSY on Linux for a moment.
+    fn get(fetcher: &mut CurlFetcher, url: &str) -> io::Result<Response> {
+        for _ in 0..100 {
+            match fetcher.get(url) {
+                Err(error) if error.kind() == io::ErrorKind::ExecutableFileBusy => {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                }
+                result => return result,
+            }
+        }
+        fetcher.get(url)
+    }
+
     /// A fake `curl` on a PATH of its own, running `script`; it records its
     /// arguments next to itself.
     fn curl(script: &str) -> (tempfile::TempDir, CurlFetcher) {
@@ -327,7 +342,7 @@ mod tests {
         let (bin, mut fetcher) = curl(
             "printf 'payload'; printf '%s\\n' \"$https_proxy\" >&2; printf 'https://cdn.invalid/a\\n' >&2",
         );
-        let response = fetcher.get("https://example.invalid/a").unwrap();
+        let response = get(&mut fetcher, "https://example.invalid/a").unwrap();
         assert_eq!(response.content_length, None);
         let (bytes, final_url) = body(response);
         assert_eq!(bytes, b"payload");
@@ -343,7 +358,7 @@ mod tests {
         let (_bin, mut fetcher) = curl(
             "echo 'curl: (22) The requested URL returned error: 404' >&2; echo 'https://example.invalid/a' >&2; exit 22",
         );
-        let response = fetcher.get("https://example.invalid/a").unwrap();
+        let response = get(&mut fetcher, "https://example.invalid/a").unwrap();
         let error = body(response).1.unwrap_err();
         assert_eq!(
             error.to_string(),
@@ -354,7 +369,7 @@ mod tests {
     #[test]
     fn a_body_dropped_early_stops_curl() {
         let (_bin, mut fetcher) = curl("while :; do printf 'xxxxxxxx'; done");
-        let mut response = fetcher.get("https://example.invalid/a").unwrap();
+        let mut response = get(&mut fetcher, "https://example.invalid/a").unwrap();
         let mut chunk = [0u8; 8];
         response.body.read_exact(&mut chunk).unwrap();
         drop(response);
@@ -363,7 +378,9 @@ mod tests {
     #[test]
     fn a_missing_curl_is_named() {
         let mut fetcher = CurlFetcher::new(Vars::new());
-        let error = fetcher.get("https://example.invalid/a").err().unwrap();
+        let error = get(&mut fetcher, "https://example.invalid/a")
+            .err()
+            .unwrap();
         assert_eq!(error.to_string(), "Required executable is missing: curl");
     }
 }
