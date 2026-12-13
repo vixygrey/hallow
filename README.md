@@ -29,7 +29,7 @@ in `hosts/<host>/default.nix`. `terminal` and `desktop` are on every host; the r
 | `developer` | uv, xh, mkcert, pnpm, Prettier, Ruff, ShellCheck, shfmt, pre-commit, ast-grep, delta, Posting, d2, gitlogue, yq, lazygit, TypeScript, Jujutsu, jjui, Croft         |
 | `cloud`     | AWS CLI v2, Granted, AWS CDK CLI, Session Manager plugin                                                                                                           |
 | `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age                                                                                                                           |
-| `ai`        | llama.cpp with Vulkan, the Hugging Face CLI (`hf`)                                                                                                                 |
+| `ai`        | llama.cpp with Vulkan, serving Mistral Small 3.2 and Inkling 2 Mini on `127.0.0.1:8080`; the Hugging Face CLI (`hf`)                                               |
 | `other`     | rootless Podman and podman-compose, OMP, rsync, rclone, watchexec, Trippy, doggo, nmap, Lazydocker, dive, hadolint, actionlint, typos, oxipng, jpegoptim, caligula |
 
 Ryoku already brings Starship, Fastfetch, yazi, bat, eza, fzf, zoxide and mise, so the
@@ -151,6 +151,13 @@ If an update breaks something, pick the previous generation from the boot menu.
   Memory the firmware sets aside as dedicated VRAM (the UMA frame buffer, set in the BIOS)
   comes out of the RAM Linux sees, before any of this applies. Keep it small and let the GTT
   limit do the work. Check after boot with `cat /proc/cmdline`.
+- **Local models** live in `~/models`, not the Nix store. At login the `llama-models`
+  service fetches any that are missing (about 34 GB the first time; follow it with
+  `journalctl --user -fu llama-models`). Then `llama-server` serves them on
+  `127.0.0.1:8080`, loading one at a time as requests name them. The models and their pinned
+  revisions are in `modules/circles/ai.nix`, the presets in
+  `dotfiles/.config/llama.cpp/models.ini`. llama.cpp comes from nixos-unstable, because
+  26.11's is too old for Inkling 2.
 - **Docker and Podman** both run on the dev machines. Podman is rootless, with Docker compatibility off,
   so `docker` always means Docker and `podman` always means Podman.
 - **gh** isn't in any circle, but Ryoku's base set still installs it.
