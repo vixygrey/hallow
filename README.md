@@ -22,15 +22,15 @@ pinned package set.
 The applications come in circles, one toggle each (`hallow.circles.<name>.enable`), set per host
 in `hosts/<host>/default.nix`. `terminal` and `desktop` are on every host; the rest are on the two dev machines.
 
-| Circle      | What it summons                                                                                                                                                    |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `terminal`  | Helix (your editor), vivid, ouch, Atuin, glow, eilmeldung, Zellij, aria2, duf, Harlequin, aerc, calcurse, ncdu, lnav, Nerdlog, jless, bandwhich                    |
-| `desktop`   | LibreOffice, calibre, Bitwarden, Obsidian                                                                                                                          |
-| `developer` | uv, xh, mkcert, pnpm, Prettier, Ruff, ShellCheck, shfmt, pre-commit, ast-grep, delta, Posting, d2, gitlogue, yq, lazygit, TypeScript, Jujutsu, jjui, Croft         |
-| `cloud`     | AWS CLI v2, Granted, AWS CDK CLI, Session Manager plugin                                                                                                           |
-| `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age                                                                                                                           |
-| `ai`        | llama.cpp with Vulkan, serving Mistral Small 3.2 and Inkling 2 Mini on `127.0.0.1:8080`; the Hugging Face CLI (`hf`)                                               |
-| `other`     | rootless Podman and podman-compose, OMP, rsync, rclone, watchexec, Trippy, doggo, nmap, Lazydocker, dive, hadolint, actionlint, typos, oxipng, jpegoptim, caligula |
+| Circle      | What it summons                                                                                                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `terminal`  | Helix (your editor), vivid, ouch, Atuin, glow, eilmeldung, Zellij, aria2, duf, Harlequin, aerc, calcurse, ncdu, lnav, Nerdlog, jless, bandwhich                                |
+| `desktop`   | LibreOffice, calibre, Bitwarden, Obsidian                                                                                                                                      |
+| `developer` | uv, xh, mkcert, pnpm, Prettier, Ruff, ShellCheck, shfmt, pre-commit, ast-grep, delta, Posting, d2, gitlogue, yq, lazygit, TypeScript, Jujutsu, jjui, Croft, ungoogled-chromium |
+| `cloud`     | AWS CLI v2, Granted, AWS CDK CLI, Session Manager plugin                                                                                                                       |
+| `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age                                                                                                                                       |
+| `ai`        | llama.cpp with Vulkan, serving Mistral Small 3.2 and Inkling 2 Mini on `127.0.0.1:8080`; the Hugging Face CLI (`hf`)                                                           |
+| `other`     | rootless Podman and podman-compose, OMP, rsync, rclone, watchexec, Trippy, doggo, nmap, Lazydocker, dive, hadolint, actionlint, typos, oxipng, jpegoptim, caligula             |
 
 Ryoku already brings Starship, Fastfetch, yazi, bat, eza, fzf, zoxide and mise, so the
 circles leave those to Ryoku. Everything comes from nixpkgs except iamlive and Croft, which
@@ -140,6 +140,10 @@ If an update breaks something, pick the previous generation from the boot menu.
   openrgb, songrec and upscale; the dev machines keep Docker and VM tools and drops the
   gaming tools. Docker needs `sudo` unless you join the `docker` group (see the comment in
   `modules/dev.nix` for why that's off by default).
+- **ungoogled-chromium** is on the dev machines for testing what Chrome users see, without
+  Google's background calls. Zen stays the default browser, and a policy stops Chromium
+  asking to replace it. It has no Web Store, so extensions install by hand (see
+  ungoogled-chromium's FAQ).
 - **Zen follows Estate** through Ryoku's palette bridge extension, which `home/zen.nix`
   force-installs. The bridge's service is off until you enable it once in Ryogami,
   Settings, Integrations.

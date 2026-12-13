@@ -26,6 +26,13 @@ in
       };
     };
 
+    # ungoogled-chromium is for testing what Chrome users see; Zen stays the
+    # default browser. These policies stop Chromium asking to take that over.
+    programs.chromium = {
+      enable = true;
+      extraOpts.DefaultBrowserSettingEnabled = false;
+    };
+
     # Inside, config and lib are Home Manager's: lib.hm lives only there.
     home-manager.users.${user} =
       { config, lib, ... }:
@@ -50,6 +57,7 @@ in
           typescript
           jujutsu
           jjui
+          ungoogled-chromium
           (callPackage ../../pkgs/croft.nix { })
         ];
 
