@@ -12,7 +12,7 @@ Hallow is part of **the estate**, the shared visual theme for [vixygrey](https:/
 | **Glyph**            | 🕯️                                                 |
 | **Description hook** | 🕯️ Nothing enters uninvited.                       |
 
-**Motif.** Five candles of different heights on a stone altar marked with a crimson pentagon, under a crescent moon.
+**Motif.** Five candles of different heights on a Gothic stone altar marked with a crimson pentagram, under a crescent moon, with petals falling.
 
 **Why.** Hallowed ground is where the work happens. Hallow prepares the workstation that every other repo is built on.
 
@@ -20,21 +20,22 @@ Hallow is part of **the estate**, the shared visual theme for [vixygrey](https:/
 
 All artwork lives in `.assets/`.
 
-| File                                               | Size                       | Use                                                                                                                                                                                                                                                   |
-| -------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hallow-masthead.png`                              | 2400×600 (4:1, 2× density) | Top of the README                                                                                                                                                                                                                                     |
-| `hallow-social-preview.png`                        | 1280×640 (2:1)             | Settings → General → Social preview                                                                                                                                                                                                                   |
-| `hallow-masthead.svg`, `hallow-social-preview.svg` | Sources                    | Editable artwork. Render with `rsvg-convert -w 2400 -h 600 hallow-masthead.svg -o hallow-masthead.png` and `rsvg-convert -w 1280 -h 640 hallow-social-preview.svg -o hallow-social-preview.png`, with Liberation Serif and Liberation Sans installed. |
+| File                        | Size                  | Use                                 |
+| --------------------------- | --------------------- | ----------------------------------- |
+| `hallow-masthead.jpeg`      | 3061×1312 (about 7:3) | Top of the README                   |
+| `hallow-social-preview.png` | 1280×640 (2:1)        | Settings → General → Social preview |
 
 README embed:
 
 ```html
-<p align="center">
-  <img src="./.assets/hallow-masthead.png" alt="Hallow — consecrated ground" width="100%" />
-</p>
+<img
+  src=".assets/hallow-masthead.jpeg"
+  alt="hallow, consecrated ground: a Ryoku on NixOS machine, consecrated in one flake. Five candles burn on a Gothic stone altar marked with a crimson pentagram, under a crescent moon and falling petals."
+  width="100%"
+/>
 ```
 
-Use the PNGs, not SVGs, in READMEs. SVG text depends on the viewer's installed fonts, so it won't look the same everywhere.
+Both images are finished artwork, with the text drawn in. To change the tagline, redraw them.
 
 ## Palette
 
