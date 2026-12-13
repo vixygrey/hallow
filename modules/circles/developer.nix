@@ -49,6 +49,7 @@ in
           delta
           typescript
           jujutsu
+          jjui
           (callPackage ../../pkgs/croft.nix { })
         ];
 
@@ -70,6 +71,10 @@ in
           # Jujutsu sits beside git, never in place of it. Its Estate colours go
           # in conf.d, so ~/.config/jj/config.toml stays yours to write.
           "jj/conf.d/estate.toml".source = ../../dotfiles/.config/jj/conf.d/estate.toml;
+
+          # jjui never writes its config.toml, so Home Manager can own it.
+          "jjui/config.toml".source = ../../dotfiles/.config/jjui/config.toml;
+          "jjui/themes/estate.toml".source = ../../dotfiles/.config/jjui/themes/estate.toml;
 
           # Croft's Estate theme, as a theme-only extension Croft loads at launch.
           "croft/extensions/theme-estate/extension.toml".source =

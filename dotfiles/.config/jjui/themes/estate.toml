@@ -1,0 +1,61 @@
+# Estate for jjui. A jjui theme replaces the built-in one entirely, so this
+# covers every key in jjui's default theme (v0.10.13), with each ANSI colour
+# drawn as Estate draws it in Kitty. jj's own Estate colours (jj/conf.d)
+# layer on top.
+[colors]
+"syntax keyword" = { fg = "#e85d8f", bold = true }
+"syntax string" = "#f2d49b"
+"syntax number" = "#a99bd8"
+"syntax comment" = { fg = "#8f6b78", italic = true }
+"syntax function" = "#8fb573"
+"syntax type" = "#7fc4c0"
+dimmed = "#8f6b78"
+title = { fg = "#e85d8f", bold = true }
+shortcut = "#e85d8f"
+matched = "#7fc4c0"
+target_marker = { fg = "#14060b", bg = "#e0445e", bold = true }
+source_marker = { fg = "#14060b", bg = "#7fc4c0" }
+success = "#8fb573"
+error = "#e0445e"
+"flash:selected" = "#7fc4c0"
+"confirmation text" = { fg = "#e85d8f", bold = true }
+"confirmation:selected" = { fg = "#14060b", bg = "#a99bd8", bold = true }
+"confirmation dimmed" = "#d9c3c8"
+"help title" = { fg = "#8fb573", bold = true }
+"revisions details:selected" = { bg = "#4a1a2c", bold = true }
+"revisions details dimmed:selected" = { fg = "#7fc4c0" }
+"revisions matched" = { underline = false, reverse = true }
+"oplog matched" = { underline = false, reverse = true }
+"revset title" = "#e85d8f"
+"revset text" = { fg = "#8fb573", bold = true }
+"revset completion" = { bg = "#1d0a12" }
+"revset completion dimmed" = { fg = "#8f6b78" }
+"revset completion text" = { fg = "#8fb573" }
+"revset completion matched" = { fg = "#8fb573", underline = true, bold = true }
+"revset completion:selected" = { bg = "#4a1a2c", bold = true }
+"revset completion dimmed:selected" = { fg = "#7fc4c0" }
+"revset completion text:selected" = { fg = "#8fb573" }
+"revset completion matched:selected" = { underline = true, bold = true }
+"status title" = { fg = "#14060b", bg = "#e85d8f", bold = true }
+"git matched" = { fg = "#e85d8f", bold = true }
+"bookmarks matched" = { fg = "#e85d8f", bold = true }
+"git remote title" = { fg = "#e85d8f", bg = "default", bold = true }
+"bookmarks remote title" = { fg = "#e85d8f", bg = "default", bold = true }
+"git:selected" = { fg = "#7fc4c0", bg = "default", bold = true, underline = false }
+"bookmarks:selected" = { fg = "#7fc4c0", bg = "default", bold = true, underline = false }
+"picker dimmed" = { fg = "#8f6b78" }
+"picker matched" = { underline = true }
+"picker:selected" = { fg = "#7fc4c0", bg = "#4a1a2c", bold = true, underline = false }
+"annotation header" = { fg = "#e85d8f", bold = true }
+"annotation dimmed" = "#8f6b78"
+"annotation error" = "#e0445e"
+
+# Estate is a dark palette; jjui uses this block on a dark terminal.
+[dark]
+background_blend = 0.4
+
+[dark.colors]
+":selected" = { bg = "#4a1a2c" }
+"annotation:selected" = { bg = "#4a1a2c" }
+"git title" = { fg = "#14060b", bg = "#a99bd8", bold = true }
+"bookmarks title" = { fg = "#14060b", bg = "#a99bd8", bold = true }
