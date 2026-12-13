@@ -44,6 +44,7 @@
           delta
           typescript
           jujutsu
+          (callPackage ../../pkgs/croft.nix { })
         ];
 
         # Tools you install yourself with `uv tool` or `pnpm add -g` land in

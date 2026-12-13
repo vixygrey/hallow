@@ -57,6 +57,7 @@
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
         in
         {
+          croft = pkgs.callPackage ./pkgs/croft.nix { };
           iamlive = pkgs.callPackage ./pkgs/iamlive.nix { };
         };
     };
