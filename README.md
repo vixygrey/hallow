@@ -25,7 +25,7 @@ in `hosts/<host>/default.nix`. `terminal` and `desktop` are on both hosts; the r
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `terminal`  | Helix (your editor), vivid, ouch, Atuin, glow, eilmeldung, Zellij, aria2, duf, Harlequin, aerc, calcurse, ncdu, lnav, Nerdlog, jless, bandwhich                    |
 | `desktop`   | LibreOffice, calibre, Bitwarden, Obsidian                                                                                                                          |
-| `developer` | uv, xh, mkcert, pnpm, Prettier, Ruff, ShellCheck, shfmt, pre-commit, ast-grep, delta, Posting, d2, gitlogue, yq, lazygit, TypeScript, Jujutsu, Croft               |
+| `developer` | uv, xh, mkcert, pnpm, Prettier, Ruff, ShellCheck, shfmt, pre-commit, ast-grep, delta, Posting, d2, gitlogue, yq, lazygit, TypeScript, Jujutsu, jjui, Croft         |
 | `cloud`     | AWS CLI v2, Granted, AWS CDK CLI, Session Manager plugin                                                                                                           |
 | `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age                                                                                                                           |
 | `ai`        | llama.cpp with Vulkan, the Hugging Face CLI (`hf`)                                                                                                                 |
@@ -55,7 +55,7 @@ draws their sigils, nothing more.
   - a login service, `estate-look`, that installs and applies the rice, then selects the
     theme, whenever either changes. Hub tweaks between rebuilds are left alone;
   - Hallow's hand-drawn Estate sigils for Kitty, btop, yazi, bat, Helix, Zellij, vivid
-    (`LS_COLORS`), lazygit, Lazydocker, Trippy, Jujutsu, Croft and OMP. Where matugen also themes an
+    (`LS_COLORS`), lazygit, Lazydocker, Trippy, Jujutsu, jjui, Croft and OMP. Where matugen also themes an
     app, Hallow's sigil wins.
 - **Your own settings** go in `~/.zshrc.local`, which Home Manager never touches.
 
