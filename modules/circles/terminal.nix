@@ -35,8 +35,13 @@
       # Accounts and sync stay yours: `atuin register` or `atuin login`.
       programs.atuin.enable = true;
 
-      # LS_COLORS, for ls, eza, fd and the rest, from vivid's Estate theme.
-      xdg.configFile."vivid/themes/estate.yml".source = ../../dotfiles/.config/vivid/themes/estate.yml;
+      xdg.configFile = {
+        # LS_COLORS, for ls, eza, fd and the rest, from vivid's Estate theme.
+        "vivid/themes/estate.yml".source = ../../dotfiles/.config/vivid/themes/estate.yml;
+        # Zellij wears Estate, and otherwise keeps its own defaults.
+        "zellij/config.kdl".source = ../../dotfiles/.config/zellij/config.kdl;
+        "zellij/themes/estate.kdl".source = ../../dotfiles/.config/zellij/themes/estate.kdl;
+      };
       programs.zsh.initContent = ''
         if (( $+commands[vivid] )) && [[ -z "$LS_COLORS" ]]; then
           export LS_COLORS="$(vivid generate estate)"
