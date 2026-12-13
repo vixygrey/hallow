@@ -49,5 +49,15 @@
         gaming = mkHost "gaming";
         dev = mkHost "dev";
       };
+
+      # The apps nixpkgs lacks, pinned by sha256. Build one alone to review
+      # it: `nix build .#iamlive`.
+      packages.x86_64-linux =
+        let
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        in
+        {
+          iamlive = pkgs.callPackage ./pkgs/iamlive.nix { };
+        };
     };
 }

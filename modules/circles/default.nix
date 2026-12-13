@@ -5,6 +5,7 @@
     ./cloud.nix
     ./desktop.nix
     ./developer.nix
+    ./security.nix
     ./terminal.nix
   ];
 }
