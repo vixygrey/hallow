@@ -2,6 +2,7 @@
 # Each host turns on the circles it wants in hosts/<host>/default.nix.
 {
   imports = [
+    ./desktop.nix
     ./terminal.nix
   ];
 }
