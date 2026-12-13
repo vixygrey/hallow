@@ -1,8 +1,8 @@
 //! The rite's top-level flow: `main()` in `setup.py`, ported one command at a
 //! time. `--validate-catalog`, `--grimoire` (#115), `--completion` (#116), the
 //! scrying and its plans (#120, #121), `--vigil` (#122), `--divine` (#123),
-//! `--scry` (#124), and `--bind` (#127 to #132) are complete. Binding a
-//! saved plan (#133) and the guided rite (#135) are still to come.
+//! `--scry` (#124), `--bind` (#127 to #132), and `--bind-plan` (#133) are
+//! complete. The guided rite (#135) is still to come.
 
 use crate::bind::Binding;
 use crate::catalog::{self, Catalog};
@@ -72,11 +72,20 @@ pub fn run(
         .map_err(error)?;
         return Ok(0);
     }
-    if let Some(path) = &args.apply_plan {
-        // The plan is checked now; binding it arrives with #133.
-        document::load(path, &env.cwd).map_err(error)?;
-        return Err(not_ready());
-    }
+    // A reviewed plan supplies the intent; its saved actions are never run.
+    // The binding plans again from that intent, under the lock.
+    let approved = match &args.apply_plan {
+        Some(path) => Some(document::load(path, &env.cwd).map_err(error)?),
+        None => None,
+    };
+    let restored;
+    let args = match &approved {
+        Some(plan) => {
+            restored = args.restored(&plan.intent);
+            &restored
+        }
+        None => args,
+    };
     args.check_selection().map_err(Failure::Usage)?;
     let catalog = Catalog::load().map_err(error)?;
     if let Some(shell) = args.completion {
@@ -113,6 +122,15 @@ pub fn run(
         return Ok(0);
     }
     let vars = env.command_vars(files.home());
+    let binding = Binding {
+        env,
+        files: &files,
+        vars: &vars,
+        intent: &intent,
+        selected: selected.clone(),
+        quiet: args.quiet,
+        color,
+    };
     let mut detector = Detector::new(&files, &vars, runner, env.architecture());
     let json = args.format == Some(Format::Json);
     if args.doctor {
@@ -126,8 +144,25 @@ pub fn run(
         report::print_report(&document, json, color, out).map_err(error)?;
         return Ok(0);
     }
+    if let Some(plan) = &approved
+        && plan.catalog_digest != catalog::digest()
+    {
+        return Err(error("Plan catalog digest does not match this checkout"));
+    }
     if args.apply && (env.euid == 0 || !env.ryoku_cachyos().map_err(error)?) {
         return Err(error(BIND_HOST));
+    }
+    if let Some(plan) = &approved {
+        let mut ids: Vec<&str> = selected.iter().map(|entry| entry.id()).collect();
+        ids.sort_unstable();
+        if plan.selected_ids != ids {
+            return Err(error(
+                "Plan selection intent does not match the current catalog",
+            ));
+        }
+        // Binding a plan skips the preview; the binding prints its scrying.
+        drop(detector);
+        return bound(binding.bind(runner, fetcher, out, err));
     }
     let mut planner = Planner::new(
         detector,
@@ -157,25 +192,20 @@ pub fn run(
     if !planner.blocks.is_empty() {
         return Ok(2);
     }
-    let mut preserved = planner.preserved;
     if args.apply {
-        let binding = Binding {
-            env,
-            files: &files,
-            vars: &vars,
-            intent: &intent,
-            selected,
-            quiet: args.quiet,
-            color,
-        };
-        preserved = binding
-            .bind(runner, fetcher, out, err)
-            .map_err(|stop| match stop {
-                files::Error::Interrupted => Failure::Interrupted,
-                stop => error(stop),
-            })?;
+        drop(planner);
+        return bound(binding.bind(runner, fetcher, out, err));
     }
-    Ok(if preserved.is_empty() { 0 } else { 3 })
+    Ok(if planner.preserved.is_empty() { 0 } else { 3 })
+}
+
+/// A binding's exit code: 3 when old wards stand, 130 for Ctrl-C.
+fn bound(result: files::Result<Vec<String>>) -> Result<u8, Failure> {
+    match result {
+        Ok(preserved) => Ok(if preserved.is_empty() { 0 } else { 3 }),
+        Err(files::Error::Interrupted) => Err(Failure::Interrupted),
+        Err(stop) => Err(error(stop)),
+    }
 }
 
 /// `Unknown --<flag> entries: a, b; use --list`, with "did you mean" hints.
@@ -285,6 +315,7 @@ mod tests {
     use crate::env::Vars;
     use crate::fetch::FixtureFetcher;
     use crate::runner::RecordingRunner;
+    use serde_json::json;
     use std::ffi::OsString;
 
     /// A machine with an empty home and nothing on `PATH`.
@@ -399,6 +430,104 @@ mod tests {
         let (result, out) = run_with(&["--apps-only", "--only", "omp"]);
         assert_eq!(result, Ok(2), "a stranger not invited blocks");
         assert!(out.contains("BLOCKED omp: review "), "{out}");
+    }
+
+    /// A Ryoku machine with an empty home that is also the working directory.
+    fn ryoku(home: &std::path::Path) -> Env {
+        let mut env = machine(home, &[]);
+        env.os_release = Ok("ID=cachyos\n".to_string());
+        env.ryoku_installed = true;
+        env
+    }
+
+    fn run_on(env: &Env, list: &[&str]) -> (Result<u8, Failure>, String, RecordingRunner) {
+        let args = cli::parse(std::iter::once("hallow").chain(list.iter().copied())).unwrap();
+        let mut console = MemoryConsole::new();
+        let mut runner = RecordingRunner::new();
+        let result = run(
+            &args,
+            env,
+            &mut runner,
+            &mut FixtureFetcher::new(),
+            &mut console,
+        );
+        (result, console.out_text(), runner)
+    }
+
+    /// Inscribe a theme-only plan in `home`, then edit it with `change`.
+    fn inscribe(env: &Env, change: impl FnOnce(&mut Value)) {
+        // Inscribing never overwrites a plan.
+        let _ = std::fs::remove_file(env.home.join("plan.json"));
+        let (result, _, _) = run_on(
+            env,
+            &[
+                "--theme-only",
+                "--format",
+                "json",
+                "--inscribe",
+                "plan.json",
+            ],
+        );
+        assert_eq!(result, Ok(0));
+        let path = env.home.join("plan.json");
+        let mut plan: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        change(&mut plan);
+        std::fs::write(&path, document::bytes(&plan)).unwrap();
+    }
+
+    #[test]
+    fn a_reviewed_plan_binds_from_its_intent_alone() {
+        let home = tempfile::tempdir().unwrap();
+        let env = ryoku(home.path());
+        // A saved action is never run as written: only the intent counts.
+        inscribe(&env, |plan| {
+            plan["actions"] = json!([{"kind": "dependency", "value": "evil"}]);
+        });
+        let (result, out, runner) = run_on(&env, &["--bind-plan", "plan.json"]);
+        assert_eq!(result, Ok(0), "{out}");
+        assert_eq!(out.matches("The scrying shows ").count(), 1, "{out}");
+        assert!(out.ends_with("The rite is sealed. 🕯️\n"), "{out}");
+        assert!(runner.calls.is_empty(), "{:?}", runner.commands());
+        assert!(home.path().join(".zshrc").is_file());
+    }
+
+    #[test]
+    fn a_plan_for_another_catalog_or_selection_is_refused() {
+        let home = tempfile::tempdir().unwrap();
+        let env = ryoku(home.path());
+        inscribe(&env, |plan| plan["catalog_digest"] = json!("0".repeat(64)));
+        let (result, out, _) = run_on(&env, &["--bind-plan", "plan.json"]);
+        assert_eq!(
+            result,
+            Err(error("Plan catalog digest does not match this checkout"))
+        );
+        inscribe(&env, |plan| plan["selected_ids"] = json!(["omp"]));
+        let (result, _, _) = run_on(&env, &["--bind-plan", "plan.json"]);
+        assert_eq!(
+            result,
+            Err(error(
+                "Plan selection intent does not match the current catalog"
+            ))
+        );
+        assert!(out.is_empty());
+        assert!(!home.path().join(".zshrc").exists());
+    }
+
+    #[test]
+    fn a_plan_binds_only_on_ryoku_and_takes_no_extra_selection() {
+        let home = tempfile::tempdir().unwrap();
+        let mut env = ryoku(home.path());
+        inscribe(&env, |_| {});
+        let args = cli::parse(["hallow", "--bind-plan", "plan.json", "--only", "micro"]);
+        let refused = args.map(|args| args.check(false)).unwrap().unwrap_err();
+        assert_eq!(
+            refused,
+            "--apply-plan cannot be combined with other plan options"
+        );
+        env.ryoku_installed = false;
+        let (result, _, _) = run_on(&env, &["--bind-plan", "plan.json"]);
+        assert_eq!(result, Err(error(BIND_HOST)));
+        assert!(!home.path().join(".zshrc").exists());
     }
 
     #[test]
