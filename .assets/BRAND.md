@@ -4,13 +4,13 @@ Hallow is part of **the estate**, the shared visual theme for [vixygrey](https:/
 
 ## Identity
 
-|                      |                                           |
-| -------------------- | ----------------------------------------- |
-| **Name**             | Hallow                                    |
-| **Room**             | _consecrated ground_                      |
-| **Tagline**          | A CachyOS workstation, set up in one rite |
-| **Glyph**            | 🕯️                                        |
-| **Description hook** | 🕯️ Nothing enters uninvited.              |
+|                      |                                                    |
+| -------------------- | -------------------------------------------------- |
+| **Name**             | Hallow                                             |
+| **Room**             | _consecrated ground_                               |
+| **Tagline**          | A Ryoku on NixOS machine, consecrated in one flake |
+| **Glyph**            | 🕯️                                                 |
+| **Description hook** | 🕯️ Nothing enters uninvited.                       |
 
 **Motif.** Five candles of different heights on a stone altar marked with a crimson pentagon, under a crescent moon.
 
@@ -74,7 +74,7 @@ A thin Crimson rule separates the room title from the tagline.
 - After the glyph comes the hook, a short gothic line, then a plain sentence saying what the repo actually is.
 - Keep it dry and witty rather than edgy. The aim is "unholy by night," not horror.
 - Never let the theme hide technical facts. Commands, APIs and docs stay plain.
-- Hallow's own voice and vocabulary (circles, the grimoire, sigils, scrying, binding) live in [CONVENTIONS.md](../CONVENTIONS.md). Machine-readable output never changes for the theme: status words, JSON, exit codes and `ERROR:` prefixes stay plain.
+- Hallow's own voice and vocabulary (circles, sigils, vestments) live in [CONVENTIONS.md](../CONVENTIONS.md). Nix options, paths and commands never change for the theme.
 
 ## Don't
 
