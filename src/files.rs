@@ -126,6 +126,8 @@ pub struct Files {
     /// Backups made by replacements, in order. Writing needs only a shared
     /// `Files`, so a binding can deploy while its detector reads.
     backups: RefCell<Vec<PathBuf>>,
+    /// `BACKUP` lines not yet printed; see [`Files::take_notices`].
+    notices: RefCell<String>,
 }
 
 impl Files {
@@ -144,6 +146,7 @@ impl Files {
             home: home.canonicalize()?,
             replacements,
             backups: RefCell::new(Vec::new()),
+            notices: RefCell::new(String::new()),
         })
     }
 
@@ -171,6 +174,13 @@ impl Files {
             }
         }
         Ok(path)
+    }
+
+    /// The `BACKUP <path> -> <backup>` lines written since the last call,
+    /// each with its newline. Python prints them from `put`; the binding
+    /// prints them at the same point in its output.
+    pub fn take_notices(&self) -> String {
+        std::mem::take(&mut self.notices.borrow_mut())
     }
 
     /// Backups made by replacements so far, in order.
@@ -302,7 +312,11 @@ impl Files {
             stream.write_all(&bytes)?;
             stream.flush()?;
             stream.sync_all()?;
-            println!("{} {relative} -> {}", paint("BACKUP"), backup.display());
+            self.notices.borrow_mut().push_str(&format!(
+                "{} {relative} -> {}\n",
+                paint("BACKUP"),
+                backup.display()
+            ));
             self.backups.borrow_mut().push(backup);
             original = Some(bytes);
         }
@@ -472,6 +486,11 @@ mod tests {
         assert_eq!(fs::read(home.path.join("receipt.json")).unwrap(), b"new");
         let backups = files.backups();
         assert_eq!(fs::read(&backups[0]).unwrap(), b"old");
+        assert_eq!(
+            files.take_notices(),
+            format!("BACKUP receipt.json -> {}\n", backups[0].display())
+        );
+        assert_eq!(files.take_notices(), "", "each notice is taken once");
         assert_eq!(
             files.status("receipt.json", b"newer", 0o600).unwrap(),
             Status::Preserve,
