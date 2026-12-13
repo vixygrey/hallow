@@ -36,6 +36,7 @@
     terminal.enable = true;
     desktop.enable = true;
     developer.enable = true;
+    cloud.enable = true;
   };
 
   # Set this to what the installer's generated configuration.nix says,
