@@ -35,7 +35,7 @@ Status words in the output (`INSTALLED`, `PLANNED`, `BLOCKED`, `UNCHANGED`, and 
 
 ## Before the rite
 
-Finish the normal Ryoku installation first. Run Hallow as your own user, **never with `sudo`**. Binding requires Ryoku on x86_64; scrying works on any machine. Hallow needs Python 3.11+ and the package managers Ryoku already provides. Read the grimoire and the preview before you bind anything.
+Finish the normal Ryoku installation first. Run Hallow as your own user, **never with `sudo`**. Binding requires Ryoku on x86_64; scrying works on any machine. Hallow needs the Rust toolchain and the package managers Ryoku already provides; Ryoku ships `rust` in its base set, and `./setup.sh` builds Hallow on first use. If `cargo` is missing, it tells you to run `sudo pacman -S --needed rust` and stops. Read the grimoire and the preview before you bind anything.
 
 Before the first binding on a new machine, walk through [the consecration](docs/machine-commissioning.md): storage, encryption, backups, and the decisions only you can make for that machine.
 

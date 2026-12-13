@@ -30,10 +30,13 @@ smoke_preview() {
   local temporary status
   temporary="$(mktemp -d "${TMPDIR:-/tmp}/hallow-verify.XXXXXX")"
   temporary_directories+=("$temporary")
+  # The preview runs in a fresh home; the toolchain and its downloads stay
+  # where they already are.
   if env HOME="$temporary" \
     XDG_CONFIG_HOME="$temporary/.config" \
     XDG_DATA_HOME="$temporary/.local/share" \
-    PYTHONDONTWRITEBYTECODE=1 \
+    CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" \
+    RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" \
     "$ROOT/setup.sh" "$@"; then
     status=0
   else
@@ -45,6 +48,24 @@ smoke_preview() {
   fi
   if [[ -n "$(find "$temporary" -mindepth 1 -print -quit)" ]]; then
     printf 'Preview wrote to temporary home: %s\n' "$temporary" >&2
+    exit 2
+  fi
+}
+
+# Without cargo, setup.sh names the package to install and installs nothing.
+missing_cargo() {
+  local bin output status
+  bin="$(mktemp -d "${TMPDIR:-/tmp}/hallow-verify.XXXXXX")"
+  temporary_directories+=("$bin")
+  ln -s "$(command -v bash)" "$bin/bash"
+  ln -s "$(command -v dirname)" "$bin/dirname"
+  if output="$(env PATH="$bin" "$ROOT/setup.sh" --theme-only 2>&1)"; then
+    status=0
+  else
+    status=$?
+  fi
+  if [[ "$status" -ne 2 || "$output" != *'sudo pacman -S --needed rust'* ]]; then
+    printf 'setup.sh without cargo returned %s: %s\n' "$status" "$output" >&2
     exit 2
   fi
 }
@@ -82,4 +103,5 @@ smoke_preview --theme-only
 smoke_preview --expect=2 --apps-only --only eilmeldung
 smoke_preview --status --apps-only --only omp --trust omp --format json
 smoke_preview --doctor --format json
+missing_cargo
 printf '%s\n' 'Verification passed.'
