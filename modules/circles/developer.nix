@@ -42,6 +42,8 @@
           yq-go
           lazygit
           delta
+          typescript
+          jujutsu
         ];
 
         # Tools you install yourself with `uv tool` or `pnpm add -g` land in
@@ -57,6 +59,10 @@
 
         # Ryoku doesn't theme lazygit, so it wears Hallow's Estate sigil.
         xdg.configFile."lazygit/config.yml".source = ../../dotfiles/.config/lazygit/config.yml;
+
+        # Jujutsu sits beside git, never in place of it. Its Estate colours go
+        # in conf.d, so ~/.config/jj/config.toml stays yours to write.
+        xdg.configFile."jj/conf.d/estate.toml".source = ../../dotfiles/.config/jj/conf.d/estate.toml;
       };
   };
 }
