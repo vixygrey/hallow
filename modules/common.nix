@@ -68,7 +68,7 @@
     environment.systemPackages = with pkgs; [
       git
       curl
-      micro
+      helix
     ];
 
     # `nh os switch` shows what will change before switching: the preview comes
