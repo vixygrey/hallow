@@ -1,4 +1,4 @@
-<img src=".assets/hallow-masthead.png" alt="Hallow: consecrated ground. Candles on an altar under a crescent moon." width="100%">
+<img src=".assets/hallow-masthead.jpeg" alt="hallow, consecrated ground: a Ryoku on NixOS machine, consecrated in one flake. Five candles burn on a Gothic stone altar marked with a crimson pentagram, under a crescent moon and falling petals." width="100%">
 
 # 🕯️ Hallow
 
