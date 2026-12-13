@@ -6,6 +6,10 @@
     # release together, never one at a time.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
+    # Unstable, for the few packages the release is too old for. Each use says
+    # why; everything else stays on 26.11.
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+
     home-manager = {
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
