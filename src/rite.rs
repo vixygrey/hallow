@@ -1,8 +1,8 @@
 //! The rite's top-level flow: `main()` in `setup.py`, ported one command at a
 //! time. `--validate-catalog`, `--grimoire` (#115), `--completion` (#116), the
 //! scrying and its plans (#120, #121), `--vigil` (#122), `--divine` (#123),
-//! and `--scry` (#124) are complete. Binding (#127) runs the steps whose
-//! port has landed and refuses the rest before anything changes.
+//! `--scry` (#124), and `--bind` (#127 to #132) are complete. Binding a
+//! saved plan (#133) and the guided rite (#135) are still to come.
 
 use crate::bind::Binding;
 use crate::catalog::{self, Catalog};

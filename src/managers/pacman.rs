@@ -7,7 +7,7 @@ use crate::files::Result;
 use crate::pyfmt;
 use std::collections::BTreeSet;
 
-/// Written only after llama.cpp's Vulkan smoke check passes (#128).
+/// Written only after llama.cpp's Vulkan smoke check passes (#132).
 pub const VULKAN_MARKER: &str = ".local/state/hallow/vulkan-verified";
 
 impl Detector<'_> {
