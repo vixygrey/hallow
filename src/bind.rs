@@ -3,7 +3,8 @@
 //! (#128) and archive (#129) installs are confirmed before the rite moves on.
 //! Sigils go through the safe-file rules, and git is pointed at delta only
 //! where you chose nothing else (#130). The fixed palette is saved and
-//! selected through Ryogami (#131).
+//! selected through Ryogami (#131), and llama.cpp's Vulkan build must show a
+//! working device (#132).
 
 use crate::archives;
 use crate::catalog::Entry;
@@ -11,6 +12,7 @@ use crate::cli::Intent;
 use crate::env::{Env, Vars};
 use crate::fetch::Fetcher;
 use crate::files::{Error, Files, Result, Status};
+use crate::managers::VULKAN_MARKER;
 use crate::managers::{self, Detector};
 use crate::plan::{Planner, Step};
 use crate::pyfmt;
@@ -37,21 +39,6 @@ pub const OMENS_CHANGED: &str =
 
 /// Where the Flathub remote's description lives.
 const FLATHUB_REPO: &str = "https://dl.flathub.org/repo/flathub.flatpakrepo";
-
-/// Steps whose binding is still to be ported, and the issue porting each.
-fn unported(step: &Step) -> Option<&'static str> {
-    match step {
-        Step::Dependency(_) | Step::Flathub => None,
-        // Its Vulkan smoke check is ported with #132.
-        Step::App(entry) if entry.id() == "llama-cpp-vulkan" => Some("#132"),
-        Step::App(_)
-        | Step::ReceiptMigrate(_)
-        | Step::File { .. }
-        | Step::BatCache
-        | Step::GitDeltaConfig
-        | Step::FixedTheme(_) => None,
-    }
-}
 
 /// Everything a binding plans from: the same inputs as the scrying.
 pub struct Binding<'a> {
@@ -100,17 +87,6 @@ impl Binding<'_> {
         let mut preserved = std::mem::take(&mut planner.preserved);
         // The binding confirms installs against the state planning read.
         let mut detector = planner.into_detector();
-        // Refuse before anything runs, so an unported step never leaves a
-        // rite half bound.
-        if let Some((step, issue)) = steps
-            .iter()
-            .find_map(|step| unported(step).map(|issue| (step, issue)))
-        {
-            return Err(Error::Safety(format!(
-                "binding {} steps is not ported yet ({issue}); run ./setup.sh",
-                step.kind()
-            )));
-        }
         // A file that changed since planning is left alone, and counted.
         preserved.extend(run_steps(
             &steps,
@@ -297,10 +273,7 @@ fn run_step(
             ],
             out,
         ),
-        step => Err(Error::Safety(format!(
-            "binding {} steps is not ported yet",
-            step.kind()
-        ))),
+        Step::File { .. } => unreachable!("run_steps deploys files"),
     }
 }
 
@@ -332,6 +305,9 @@ fn install_app(
         let argv: Vec<&str> = argv.iter().map(String::as_str).collect();
         command(detector, &argv, out)?;
     }
+    if entry.id() == VULKAN_ENTRY {
+        verify_vulkan(detector, out, err)?;
+    }
     if !detector.is_installed(entry)? {
         detector.forget();
         if !detector.is_installed(entry)? {
@@ -348,6 +324,40 @@ fn install_app(
         entry.id()
     )?;
     out.flush()?;
+    Ok(())
+}
+
+/// The entry whose install must prove a working Vulkan device.
+const VULKAN_ENTRY: &str = "llama-cpp-vulkan";
+
+/// Package presence alone doesn't prove llama.cpp's GPU backend works, so
+/// `llama-cli --list-devices` must list a Vulkan device. Its output is shown.
+/// Success writes the marker the detector requires; failure removes it and
+/// stops the rite.
+fn verify_vulkan(detector: &mut Detector, out: &mut dyn Write, err: &mut dyn Write) -> Result<()> {
+    let marker = detector.files().target(VULKAN_MARKER)?;
+    let (runner, vars) = detector.runner();
+    let result = runner::run(runner, vars, &["llama-cli", "--list-devices"], true)?;
+    out.write_all(result.stdout.as_bytes())?;
+    out.flush()?;
+    err.write_all(result.stderr.as_bytes())?;
+    if result.code != 0 || !report::lists_vulkan(&result.stdout) {
+        match std::fs::remove_file(&marker) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
+            _ => {}
+        }
+        return Err(Error::Safety(
+            "The Vulkan build was installed, but no working Vulkan device was detected; check Ryoku/CachyOS GPU drivers before rerunning"
+                .to_string(),
+        ));
+    }
+    detector.files().directory(".local/state/hallow")?;
+    OpenOptions::new()
+        .write(true)
+        .create(true)
+        .mode(0o600)
+        .custom_flags(OFlags::NOFOLLOW.bits() as i32)
+        .open(&marker)?;
     Ok(())
 }
 
@@ -522,29 +532,6 @@ mod tests {
         assert!(out.contains("BLOCKED ncdu: pacman is unavailable"), "{out}");
         assert!(!out.contains("+ "), "{out}");
         assert!(runner.calls.is_empty());
-    }
-
-    #[test]
-    fn unported_steps_are_refused_before_anything_runs() {
-        let (root, files) = home();
-        tool(root.path(), "pacman");
-        let mut runner = RecordingRunner::new();
-        let (result, out) = bind(
-            &files,
-            root.path(),
-            &[pacman_entry("ncdu"), pacman_entry("llama-cpp-vulkan")],
-            false,
-            &mut runner,
-        );
-        assert_eq!(
-            result.unwrap_err().to_string(),
-            "binding app steps is not ported yet (#132); run ./setup.sh"
-        );
-        assert!(out.contains("INSTALL ncdu via pacman: ncdu\n"), "{out}");
-        assert!(
-            runner.calls.iter().all(|call| call.capture),
-            "only queries ran"
-        );
     }
 
     #[test]
@@ -899,13 +886,72 @@ mod tests {
         );
     }
 
+    fn llama() -> Entry {
+        entry(json!({
+            "id": "llama-cpp-vulkan", "method": "pacman", "package": "llama-cpp", "version": "",
+            "source": "https://archlinux.org", "notes": "", "third_party": false,
+        }))
+    }
+
+    /// Install llama.cpp's Vulkan build with `llama-cli` answering `devices`.
+    fn install_llama(bench: &Bench, devices: Output) -> (Result<Vec<String>>, String) {
+        tool(&bench._root.path().join("bin"), "llama-cli");
+        let mut runner = RecordingRunner::new();
+        runner
+            .reply(&["pacman", "-Qq"], listing("llama-cpp\n"))
+            .reply(&["llama-cli", "--list-devices"], devices);
+        run_on(bench, &[Step::App(llama())], &mut runner)
+    }
+
     #[test]
-    fn the_vulkan_check_waits_for_its_port() {
-        let archive = entry(json!({"id": "omp", "method": "archive"}));
-        assert_eq!(unported(&Step::App(archive)), None);
-        let vulkan = entry(json!({"id": "llama-cpp-vulkan", "method": "pacman"}));
-        assert_eq!(unported(&Step::App(vulkan)), Some("#132"));
-        assert_eq!(unported(&Step::App(pacman_entry("ncdu"))), None);
+    fn a_vulkan_device_is_proven_before_llama_cpp_is_confirmed() {
+        let bench = bench();
+        let marker = bench.files.home().join(VULKAN_MARKER);
+        let devices = listing("Available devices:\n  Vulkan0: AMD Radeon 890M (RADV GFX1150)\n");
+        let (result, out) = install_llama(&bench, devices);
+        result.unwrap();
+        assert_eq!(
+            out,
+            "+ sudo pacman -S --needed llama-cpp\n\
+             Available devices:\n  Vulkan0: AMD Radeon 890M (RADV GFX1150)\n\
+             CONFIRMED llama-cpp-vulkan\n"
+        );
+        assert!(marker.is_file());
+        assert_eq!(mode(&marker), 0o600);
+    }
+
+    #[test]
+    fn no_vulkan_device_removes_the_marker_and_stops_the_rite() {
+        let failing = Output {
+            code: 1,
+            stdout: "  Vulkan0: AMD Radeon\n".to_string(),
+            ..Output::default()
+        };
+        for devices in [listing("Available devices:\n  CPU: AMD Ryzen\n"), failing] {
+            let bench = bench();
+            let marker = bench.files.home().join(VULKAN_MARKER);
+            std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
+            std::fs::write(&marker, "").unwrap();
+            let (result, out) = install_llama(&bench, devices);
+            assert_eq!(
+                result.unwrap_err().to_string(),
+                "The Vulkan build was installed, but no working Vulkan device was detected; check Ryoku/CachyOS GPU drivers before rerunning"
+            );
+            assert!(!marker.exists());
+            assert!(!out.contains("CONFIRMED"), "{out}");
+        }
+    }
+
+    #[test]
+    fn a_missing_llama_cli_stops_the_rite() {
+        let bench = bench();
+        let mut runner = RecordingRunner::new();
+        runner.reply(&["pacman", "-Qq"], listing("llama-cpp\n"));
+        let (result, _) = run_on(&bench, &[Step::App(llama())], &mut runner);
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "Required executable is missing: llama-cli"
+        );
     }
 
     #[test]

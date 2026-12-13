@@ -158,7 +158,7 @@ pub fn disk_usage(path: &Path) -> std::io::Result<DiskUsage> {
 /// Whether `llama-cli --list-devices` listed a Vulkan device: a line that
 /// starts, after any whitespace, with `Vulkan<digits>` and then `:`
 /// (`(?m)^\s*Vulkan\d+\s*:`, where the whitespace may span lines).
-fn lists_vulkan(output: &str) -> bool {
+pub(crate) fn lists_vulkan(output: &str) -> bool {
     let starts = std::iter::once(0).chain(output.match_indices('\n').map(|(index, _)| index + 1));
     starts.into_iter().any(|start| {
         let rest = output[start..].trim_start_matches(pyfmt::isspace);

@@ -5,6 +5,7 @@
 
 pub mod flatpak;
 mod pacman;
+pub use pacman::VULKAN_MARKER;
 pub mod pnpm;
 mod uv;
 
