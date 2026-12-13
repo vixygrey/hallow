@@ -25,6 +25,7 @@
 
   hallow.circles = {
     terminal.enable = true;
+    desktop.enable = true;
   };
 
   # Set this to what the installer's generated configuration.nix says,
