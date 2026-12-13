@@ -1,5 +1,5 @@
-# The llama-server user service (the ai circle) listens here. GPT and Claude
-# stay on OMP's built-in providers: listing them here would replace their
+# The llama-server user service (the ai circle) listens here. GPT, Claude and
+# Gemini stay on OMP's built-in providers: listing them here would replace their
 # catalogs.
 providers:
   llamacpp:
