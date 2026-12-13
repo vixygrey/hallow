@@ -135,6 +135,8 @@ fn run_steps(
             }
             step => run_step(step, detector, fetcher, color, out, err),
         };
+        // Backups made by an archive or a receipt, even one that then failed.
+        out.write_all(detector.files().take_notices().as_bytes())?;
         if detector.runner().0.interrupted() {
             return Err(Error::Interrupted);
         }
@@ -153,6 +155,7 @@ fn put_file(
     out: &mut dyn Write,
 ) -> Result<Status> {
     let status = files.put(path, data, mode)?;
+    out.write_all(files.take_notices().as_bytes())?;
     let label = status.as_str().to_uppercase();
     writeln!(out, "{} {path}", report::paint_for(&label, color))?;
     Ok(status)
@@ -590,7 +593,11 @@ mod tests {
         let mut runner = RecordingRunner::new();
         let (result, out) = bind(&files, &root.path().join("bin"), &[], true, &mut runner);
         assert_eq!(result.unwrap(), [".config/bat/config"]);
-        assert!(out.contains("REPLACE .zshrc\n"), "{out}");
+        let backup = format!(
+            "BACKUP .zshrc -> {}\nREPLACE .zshrc\n",
+            files.backups()[0].display()
+        );
+        assert!(out.contains(&backup), "{out}");
         assert!(out.contains("PROTECTED .config/bat/config\n"), "{out}");
         let ours = theme::dotfiles()
             .find(|(name, _)| name == ".zshrc")
