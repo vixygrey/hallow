@@ -9,7 +9,9 @@
 - Prefer nixpkgs. An app nixpkgs lacks gets a small derivation in `pkgs/`, pinned to an upstream
   release by sha256 and reviewable on its own.
 - Allow unfree packages only by name, through `hallow.unfree`.
-- Follow the voice in [CONVENTIONS.md](CONVENTIONS.md) for user-facing text.
+- Follow the voice in [CONVENTIONS.md](CONVENTIONS.md) for user-facing text, and the estate's
+  [Theme rules](https://github.com/vixygrey/vixygrey/blob/main/.assets/BRAND.md#theme-rules)
+  for where the theme may appear.
 - Use an Issue First git workflow: every change starts from a GitHub issue.
 - Use a trunk-based git workflow: short-lived branches from `main`, kept current by rebasing onto
   `main`, never by merging `main` in.
