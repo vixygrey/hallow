@@ -55,7 +55,7 @@ draws their sigils, nothing more.
   - a login service, `estate-look`, that installs and applies the rice, then selects the
     theme, whenever either changes. Hub tweaks between rebuilds are left alone;
   - Hallow's hand-drawn Estate sigils for Kitty, btop, yazi, bat, Helix, Zellij, vivid
-    (`LS_COLORS`), lazygit, Lazydocker, Trippy, Jujutsu and OMP. Where matugen also themes an
+    (`LS_COLORS`), lazygit, Lazydocker, Trippy, Jujutsu, Croft and OMP. Where matugen also themes an
     app, Hallow's sigil wins.
 - **Your own settings** go in `~/.zshrc.local`, which Home Manager never touches.
 
@@ -146,8 +146,12 @@ If an update breaks something, pick the previous generation from the boot menu.
 - **Docker and Podman** both run on `dev`. Podman is rootless, with Docker compatibility off,
   so `docker` always means Docker and `podman` always means Podman.
 - **gh** isn't in any circle, but Ryoku's base set still installs it.
-- **Croft keeps its own theme.** Its theme picker writes `~/.config/croft/config.json`, which
-  Home Manager can't own without breaking the picker. Pick a theme inside Croft.
+- **Croft wears Estate** through a theme-only extension in
+  `~/.config/croft/extensions/theme-estate/`. The first switch selects it by writing
+  `~/.config/croft/config.json`, only if that file doesn't exist yet. After that the file is
+  Croft's, and its theme picker is yours. On a machine where Croft already has a config, pick
+  **Estate** once in Croft's theme picker. Disable the extension in Croft's Extensions view
+  rather than uninstalling it: Home Manager owns its file.
 - **Croft releases often.** To update it, change `version` and `hash` in `pkgs/croft.nix`
   together, from the release's `SHA256SUMS`.
 - **OMP's Estate theme** is placed but not selected. Choose it in your OMP settings.

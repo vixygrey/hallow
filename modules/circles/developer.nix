@@ -7,6 +7,10 @@
   user,
   ...
 }:
+let
+  # Selects Croft's Estate theme on a machine where Croft has no config yet.
+  croftSeed = pkgs.writeText "croft-config.json" (builtins.toJSON { theme = "estate"; });
+in
 {
   options.hallow.circles.developer.enable = lib.mkEnableOption "the developer circle";
 
@@ -22,8 +26,9 @@
       };
     };
 
+    # Inside, config and lib are Home Manager's: lib.hm lives only there.
     home-manager.users.${user} =
-      { config, ... }:
+      { config, lib, ... }:
       {
         home.packages = with pkgs; [
           uv
@@ -58,12 +63,29 @@
           "${config.xdg.dataHome}/pnpm"
         ];
 
-        # Ryoku doesn't theme lazygit, so it wears Hallow's Estate sigil.
-        xdg.configFile."lazygit/config.yml".source = ../../dotfiles/.config/lazygit/config.yml;
+        xdg.configFile = {
+          # Ryoku doesn't theme lazygit, so it wears Hallow's Estate sigil.
+          "lazygit/config.yml".source = ../../dotfiles/.config/lazygit/config.yml;
 
-        # Jujutsu sits beside git, never in place of it. Its Estate colours go
-        # in conf.d, so ~/.config/jj/config.toml stays yours to write.
-        xdg.configFile."jj/conf.d/estate.toml".source = ../../dotfiles/.config/jj/conf.d/estate.toml;
+          # Jujutsu sits beside git, never in place of it. Its Estate colours go
+          # in conf.d, so ~/.config/jj/config.toml stays yours to write.
+          "jj/conf.d/estate.toml".source = ../../dotfiles/.config/jj/conf.d/estate.toml;
+
+          # Croft's Estate theme, as a theme-only extension Croft loads at launch.
+          "croft/extensions/theme-estate/extension.toml".source =
+            ../../dotfiles/.config/croft/extensions/theme-estate/extension.toml;
+        };
+
+        # Croft's theme picker writes config.json, so Home Manager never owns
+        # it. Estate is selected once, by seeding the file only if it doesn't
+        # exist yet. After that the file, and the picker, are yours.
+        home.activation.croftEstate = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          croft_config="${config.xdg.configHome}/croft/config.json"
+          if [ ! -e "$croft_config" ] && [ ! -L "$croft_config" ]; then
+            run mkdir -p "$(dirname "$croft_config")"
+            run install -m 0600 ${croftSeed} "$croft_config"
+          fi
+        '';
       };
   };
 }
