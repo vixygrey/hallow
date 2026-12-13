@@ -23,6 +23,10 @@
       inputs.home-manager.follows = "home-manager";
     };
 
+    # Per-machine fixes for the Framework dev machines. It has no nixpkgs
+    # input of its own: its modules use ours.
+    nixos-hardware.url = "github:NixOS/nixos-hardware/master";
+
     # The CachyOS kernel. It deliberately does not follow our nixpkgs, so its
     # kernels match what its binary cache has already built.
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel";
@@ -47,7 +51,8 @@
     {
       nixosConfigurations = {
         gaming = mkHost "gaming";
-        dev = mkHost "dev";
+        dev-desktop = mkHost "dev-desktop";
+        dev-laptop = mkHost "dev-laptop";
       };
 
       # The apps nixpkgs lacks, pinned by sha256. Build one alone to review

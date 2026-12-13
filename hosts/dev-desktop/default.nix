@@ -1,0 +1,20 @@
+# The Framework Desktop (Ryzen AI Max 300).
+{ inputs, ... }:
+{
+  imports = [
+    ./hardware-configuration.nix
+    # Framework's fixes for this machine. It keeps NixOS's default kernel
+    # unless that is too old for this hardware.
+    inputs.nixos-hardware.nixosModules.framework-desktop-amd-ai-max-300-series
+    ../../modules/common.nix
+    ../../modules/estate.nix
+    ../../modules/ryoku.nix
+    ../../modules/dev.nix
+  ];
+
+  networking.hostName = "dev-desktop";
+
+  # Set this to what the installer's generated configuration.nix says,
+  # then never change it. It is not the NixOS version you run.
+  system.stateVersion = "26.11";
+}
