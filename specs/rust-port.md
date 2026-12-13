@@ -198,7 +198,7 @@ The 80 Python tests are behavior specifications. Each file maps to a Rust test m
 
 The font, python-helper, npm and AUR install methods were removed from the Python version before the port (#104), so none of them are ported.
 
-`scripts/validate-palette.py` becomes a Rust integration test (`tests/palette.rs`) using the `toml` and `plist` crates as dev-dependencies, so development needs no Python either.
+`scripts/validate-palette.py` became a Rust integration test (`tests/palette.rs`, #136) using the `toml` and `plist` crates as dev-dependencies, so development needs no Python either.
 
 ### Differential harness
 

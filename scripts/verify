@@ -63,15 +63,14 @@ fi
 cd -- "$ROOT"
 npm run format:check
 ./scripts/format-python --check
-"$ROOT/.venv/bin/ruff" check --no-cache setup.py archives.py safe_files.py scripts/validate-palette.py tests
+"$ROOT/.venv/bin/ruff" check --no-cache setup.py archives.py safe_files.py tests
 ./scripts/format-shell --check
 cargo fmt --check
 cargo clippy --locked --all-targets --quiet -- -D warnings
 cargo test --locked --quiet
 compile_cache="$(mktemp -d "${TMPDIR:-/tmp}/hallow-verify.XXXXXX")"
 temporary_directories+=("$compile_cache")
-PYTHONPYCACHEPREFIX="$compile_cache/pycache" python3 -m py_compile setup.py archives.py safe_files.py scripts/validate-palette.py
-python3 -B scripts/validate-palette.py
+PYTHONPYCACHEPREFIX="$compile_cache/pycache" python3 -m py_compile setup.py archives.py safe_files.py
 python3 -B -m unittest discover -s tests -v
 python3 -B tests/golden/generate.py --check
 zsh -n dotfiles/.zshrc dotfiles/.config/hallow/setup.zsh
