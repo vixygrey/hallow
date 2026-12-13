@@ -1,12 +1,8 @@
 .DS_Store
-__pycache__/
-*.py[cod]
-.venv/
 node_modules/
-.env
-!.env.example
 .vscode/*
 !.vscode/settings.json
 .idea/
-*-plan.json
-target/
+# nix build output links
+result
+result-*
