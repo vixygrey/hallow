@@ -24,8 +24,8 @@ in
   ];
 
   home.sessionVariables = {
-    EDITOR = "micro";
-    VISUAL = "micro";
+    EDITOR = "hx";
+    VISUAL = "hx";
   };
 
   xdg.configFile = {
@@ -41,7 +41,14 @@ in
 
     "${userEdits}/btop/btop.conf".source = ../dotfiles/.config/btop/btop.conf;
     "btop/themes/estate.theme".source = ../dotfiles/.config/btop/themes/estate.theme;
+
+    # Helix is your editor; the package is in the system set, for sudoedit too.
+    "helix/config.toml".source = ../dotfiles/.config/helix/config.toml;
+    "helix/themes/estate.toml".source = ../dotfiles/.config/helix/themes/estate.toml;
   };
+
+  # A reference to keep at hand while Helix becomes muscle memory.
+  home.file."Desktop/helix-guide.md".source = ../docs/helix-guide.md;
 
   # Ryoku's /etc/zshrc already starts Starship, zoxide, fzf, mise and
   # fastfetch, so Home Manager doesn't start them again.
@@ -51,7 +58,7 @@ in
     syntaxHighlighting.enable = true;
     initContent = ''
       # Ryoku's /etc/zshrc sets EDITOR to nvim before this file runs.
-      export EDITOR=micro VISUAL=micro
+      export EDITOR=hx VISUAL=hx
 
       # Coding agents get plain commands, not your aliases.
       if [[ -z "''${AI_AGENT:-}" ]]; then

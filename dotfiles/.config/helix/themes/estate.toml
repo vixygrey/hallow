@@ -1,0 +1,109 @@
+# Estate for Helix: wine, blossom and crimson.
+
+"ui.background" = { bg = "bg" }
+"ui.text" = "fg"
+"ui.text.focus" = { fg = "fg", bg = "current" }
+"ui.text.inactive" = "dim"
+"ui.selection" = { bg = "current" }
+"ui.selection.primary" = { bg = "selection" }
+"ui.cursor" = { fg = "bg", bg = "blush" }
+"ui.cursor.primary" = { fg = "bg", bg = "rose" }
+"ui.cursor.match" = { fg = "yellow", modifiers = ["underlined", "bold"] }
+"ui.cursorline.primary" = { bg = "panel_soft" }
+"ui.linenr" = "comment"
+"ui.linenr.selected" = "lilac"
+"ui.gutter" = { bg = "bg" }
+"ui.statusline" = { fg = "fg", bg = "panel" }
+"ui.statusline.inactive" = { fg = "dim", bg = "panel_soft" }
+"ui.statusline.normal" = { fg = "bg", bg = "lilac", modifiers = ["bold"] }
+"ui.statusline.insert" = { fg = "bg", bg = "mint", modifiers = ["bold"] }
+"ui.statusline.select" = { fg = "bg", bg = "rose", modifiers = ["bold"] }
+"ui.bufferline" = { fg = "muted", bg = "panel_soft" }
+"ui.bufferline.active" = { fg = "bg", bg = "lilac" }
+"ui.bufferline.background" = { bg = "bg" }
+"ui.popup" = { fg = "fg", bg = "panel" }
+"ui.popup.info" = { fg = "fg", bg = "panel" }
+"ui.window" = "selection"
+"ui.help" = { fg = "fg", bg = "panel" }
+"ui.menu" = { fg = "fg", bg = "panel" }
+"ui.menu.selected" = { fg = "bg", bg = "lilac" }
+"ui.menu.scroll" = { fg = "comment", bg = "panel" }
+"ui.picker.header" = { fg = "lilac", modifiers = ["bold"] }
+"ui.highlight" = { bg = "current" }
+"ui.virtual.whitespace" = "current"
+"ui.virtual.ruler" = { bg = "panel_soft" }
+"ui.virtual.indent-guide" = "current"
+"ui.virtual.inlay-hint" = "comment"
+"ui.virtual.jump-label" = { fg = "rose", modifiers = ["bold"] }
+
+"comment" = { fg = "comment", modifiers = ["italic"] }
+"keyword" = "rose"
+"keyword.directive" = "blush"
+"function" = "mint"
+"function.builtin" = "cyan"
+"function.macro" = "blush"
+"type" = "cyan"
+"type.builtin" = { fg = "cyan", modifiers = ["italic"] }
+"constructor" = "cyan"
+"constant" = "lilac"
+"constant.builtin" = "lilac"
+"constant.numeric" = "lilac"
+"constant.character.escape" = "blush"
+"string" = "yellow"
+"string.regexp" = "peach"
+"string.special" = "peach"
+"variable" = "fg"
+"variable.builtin" = { fg = "lilac", modifiers = ["italic"] }
+"variable.parameter" = { fg = "peach", modifiers = ["italic"] }
+"variable.other.member" = "muted"
+"attribute" = "mint"
+"tag" = "rose"
+"namespace" = "blush"
+"operator" = "rose"
+"punctuation" = "muted"
+"label" = "cyan"
+"special" = "blush"
+
+"markup.heading" = { fg = "lilac", modifiers = ["bold"] }
+"markup.bold" = { modifiers = ["bold"] }
+"markup.italic" = { modifiers = ["italic"] }
+"markup.strikethrough" = { modifiers = ["crossed_out"] }
+"markup.link.url" = { fg = "cyan", modifiers = ["underlined"] }
+"markup.link.text" = "blush"
+"markup.quote" = { fg = "dim", modifiers = ["italic"] }
+"markup.raw" = "yellow"
+"markup.list" = "rose"
+
+"diff.plus" = "mint"
+"diff.minus" = "red"
+"diff.delta" = "peach"
+
+"error" = "red"
+"warning" = "peach"
+"info" = "cyan"
+"hint" = "lilac"
+"diagnostic.error" = { underline = { color = "red", style = "curl" } }
+"diagnostic.warning" = { underline = { color = "peach", style = "curl" } }
+"diagnostic.info" = { underline = { color = "cyan", style = "curl" } }
+"diagnostic.hint" = { underline = { color = "lilac", style = "curl" } }
+"diagnostic.unnecessary" = { modifiers = ["dim"] }
+"diagnostic.deprecated" = { modifiers = ["crossed_out"] }
+
+[palette]
+bg = "#14060b"
+panel = "#241018"
+panel_soft = "#1d0a12"
+current = "#361420"
+selection = "#4a1a2c"
+fg = "#f6ece4"
+muted = "#d9c3c8"
+dim = "#ab8e97"
+comment = "#8f6b78"
+cyan = "#7fc4c0"
+mint = "#8fb573"
+peach = "#e3b36a"
+rose = "#e85d8f"
+blush = "#f4b6c2"
+lilac = "#a99bd8"
+red = "#e0445e"
+yellow = "#f2d49b"

@@ -21,7 +21,7 @@ image_quality = 75
 
 [opener]
 edit = [
-  { run = '${EDITOR:-micro} "$@"', block = true, desc = 'Edit', for = 'unix' },
+  { run = '${EDITOR:-hx} "$@"', block = true, desc = 'Edit', for = 'unix' },
 ]
 
 [open]
