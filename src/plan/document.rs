@@ -49,6 +49,7 @@ impl Planner<'_> {
                 Step::Dependency(value) => {
                     json!({"kind": step.kind(), "value": value})
                 }
+                Step::FixedTheme(value) => json!({"kind": step.kind(), "value": value}),
                 Step::Flathub | Step::GitDeltaConfig | Step::BatCache => {
                     json!({"kind": step.kind(), "value": null})
                 }

@@ -2,7 +2,8 @@
 //! refuse if anything new blocks, then run each step in order. Package-manager
 //! (#128) and archive (#129) installs are confirmed before the rite moves on.
 //! Sigils go through the safe-file rules, and git is pointed at delta only
-//! where you chose nothing else (#130).
+//! where you chose nothing else (#130). The fixed palette is saved and
+//! selected through Ryogami (#131).
 
 use crate::archives;
 use crate::catalog::Entry;
@@ -15,7 +16,10 @@ use crate::plan::{Planner, Step};
 use crate::pyfmt;
 use crate::report;
 use crate::runner::{self, Runner};
+use crate::theme::ryoku;
 use rustix::fs::OFlags;
+use serde_json::{Value, json};
+use std::ffi::OsStr;
 use std::fs::{File, OpenOptions, TryLockError};
 use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
@@ -44,7 +48,8 @@ fn unported(step: &Step) -> Option<&'static str> {
         | Step::ReceiptMigrate(_)
         | Step::File { .. }
         | Step::BatCache
-        | Step::GitDeltaConfig => None,
+        | Step::GitDeltaConfig
+        | Step::FixedTheme(_) => None,
     }
 }
 
@@ -177,6 +182,60 @@ fn put_file(
     Ok(status)
 }
 
+/// `Setup.apply_fixed_theme`: have Ryogami save the palette unless it is
+/// already saved exactly, then select it unless it is already selected. A
+/// palette that changed since planning stops the rite.
+fn apply_fixed_theme(detector: &mut Detector, color: bool, out: &mut dyn Write) -> Result<()> {
+    let roles = ryoku::roles()?;
+    let path = detector.files().target(ryoku::PATH)?;
+    let runtime = detector
+        .runner()
+        .1
+        .get(OsStr::new("XDG_RUNTIME_DIR"))
+        .cloned();
+    let runtime = runtime.as_deref();
+    let created = !path.exists();
+    if created {
+        let saved = ryoku::call(
+            runtime,
+            "theme.designer.save",
+            json!({"name": ryoku::NAME, "dark": roles, "light": roles}),
+        )?;
+        if saved.get("id").and_then(Value::as_str) != Some(ryoku::NAME)
+            || !ryoku::matches(&path, &roles)
+        {
+            return Err(Error::Safety(
+                "Ryogami did not save the requested fixed palette".to_string(),
+            ));
+        }
+    } else if !path.is_dir() || !ryoku::matches(&path, &roles) {
+        return Err(Error::Safety(format!(
+            "Ryoku palette changed during apply: {}",
+            path.display()
+        )));
+    }
+    let current = ryoku::call(
+        runtime,
+        "settings.get",
+        json!({"keys": ["theme.policy", "theme.staticTheme"]}),
+    )?;
+    let values = current.get("values").cloned().unwrap_or(Value::Null);
+    if created || values["theme.policy"] != "fixed" || values["theme.staticTheme"] != ryoku::NAME {
+        ryoku::call(
+            runtime,
+            "settings.set",
+            json!({"values": {"theme.policy": "fixed", "theme.staticTheme": ryoku::NAME}}),
+        )?;
+    }
+    writeln!(
+        out,
+        "{} Ryoku fixed palette {}",
+        report::paint_for("CONFIRMED", color),
+        ryoku::NAME
+    )?;
+    Ok(())
+}
+
 /// `Setup.configure_delta_pager`: point git's pager and interactive diff
 /// filter at delta, the minimal setup its docs give, unless you already
 /// chose something else for either.
@@ -225,6 +284,7 @@ fn run_step(
         }
         Step::BatCache => command(detector, &["bat", "cache", "--build"], out),
         Step::GitDeltaConfig => configure_delta(detector, out),
+        Step::FixedTheme(_) => apply_fixed_theme(detector, color, out),
         Step::Flathub => command(
             detector,
             &[
@@ -337,6 +397,7 @@ mod tests {
     use crate::managers::testing::{entry, tool};
     use crate::runner::{Output, RecordingRunner};
     use crate::theme;
+    use crate::theme::ryoku::tests::{FakeRyogami, result, save_theme};
     use serde_json::json;
     use std::ffi::OsString;
     use std::os::unix::fs::PermissionsExt;
@@ -373,17 +434,33 @@ mod tests {
         theme: bool,
         runner: &mut RecordingRunner,
     ) -> (Result<Vec<String>>, String) {
-        let env = machine(files, bin);
-        let vars = env.command_vars(files.home());
         let intent = Intent {
             apps_only: !theme,
             ..Intent::default()
         };
+        bind_with(files, bin, entries, &intent, None, runner)
+    }
+
+    /// Bind with this intent, in a desktop session at `runtime` if any.
+    fn bind_with(
+        files: &Files,
+        bin: &Path,
+        entries: &[Entry],
+        intent: &Intent,
+        runtime: Option<&OsStr>,
+        runner: &mut RecordingRunner,
+    ) -> (Result<Vec<String>>, String) {
+        let mut env = machine(files, bin);
+        if let Some(runtime) = runtime {
+            env.vars
+                .insert("XDG_RUNTIME_DIR".into(), runtime.to_owned());
+        }
+        let vars = env.command_vars(files.home());
         let binding = Binding {
             env: &env,
             files,
             vars: &vars,
-            intent: &intent,
+            intent,
             selected: entries.iter().collect(),
             quiet: false,
             color: false,
@@ -599,6 +676,121 @@ mod tests {
             assert_eq!(set, expected);
             assert_eq!(out.lines().count(), expected.len(), "{out}");
         }
+    }
+
+    /// Bind `--theme-only --fixed-theme` with the Ryoku shell present, in a
+    /// session whose Ryogami is `ryogami`, if any.
+    fn bind_fixed_theme(
+        files: &Files,
+        ryogami: Option<&FakeRyogami>,
+    ) -> (Result<Vec<String>>, String) {
+        let bin = files.home().join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        tool(&bin, "ryoku-shell");
+        let intent = Intent {
+            theme_only: true,
+            fixed_theme: true,
+            ..Intent::default()
+        };
+        let runtime = ryogami.map(FakeRyogami::runtime);
+        bind_with(
+            files,
+            &bin,
+            &[],
+            &intent,
+            runtime,
+            &mut RecordingRunner::new(),
+        )
+    }
+
+    /// A Ryogami that saves the palette into `home` when asked, and reports
+    /// `selected` as the current theme settings.
+    fn ryogami(count: usize, home: &Path, saves: bool, selected: Value) -> FakeRyogami {
+        let theme = home.join(ryoku::PATH);
+        FakeRyogami::serve(count, move |request| match request["method"].as_str() {
+            Some("theme.designer.save") => {
+                if saves {
+                    save_theme(&theme, request["params"]["dark"].as_object().unwrap());
+                }
+                result(json!({"id": ryoku::NAME}))
+            }
+            Some("settings.get") => result(json!({"values": selected.clone()})),
+            _ => result(json!({})),
+        })
+    }
+
+    fn methods(ryogami: FakeRyogami) -> Vec<String> {
+        ryogami
+            .requests()
+            .iter()
+            .map(|line| {
+                let request: Value = serde_json::from_str(line).unwrap();
+                request["method"].as_str().unwrap().to_string()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_fixed_palette_is_saved_then_selected() {
+        let (_root, files) = home();
+        let ryogami = ryogami(3, files.home(), true, json!({"theme.policy": "dynamic"}));
+        let (result, out) = bind_fixed_theme(&files, Some(&ryogami));
+        result.unwrap();
+        assert!(
+            out.contains("\nPLAN fixed-theme: {'name': 'Estate', 'roles': {'primary': '#a99bd8', "),
+            "{out}"
+        );
+        assert!(
+            out.ends_with("CONFIRMED Ryoku fixed palette Estate\nThe rite is sealed. 🕯️\n"),
+            "{out}"
+        );
+        assert_eq!(
+            methods(ryogami),
+            ["theme.designer.save", "settings.get", "settings.set"]
+        );
+    }
+
+    #[test]
+    fn a_saved_palette_is_selected_without_saving_it_again() {
+        let (_root, files) = home();
+        save_theme(&files.home().join(ryoku::PATH), &ryoku::roles().unwrap());
+        let ryogami = ryogami(2, files.home(), true, json!({"theme.policy": "dynamic"}));
+        bind_fixed_theme(&files, Some(&ryogami)).0.unwrap();
+        assert_eq!(methods(ryogami), ["settings.get", "settings.set"]);
+        // Ryogami already uses it, though its settings file says otherwise.
+        let selected = json!({"theme.policy": "fixed", "theme.staticTheme": "Estate"});
+        let ryogami = self::ryogami(1, files.home(), true, selected);
+        let (result, out) = bind_fixed_theme(&files, Some(&ryogami));
+        result.unwrap();
+        assert!(
+            out.contains("CONFIRMED Ryoku fixed palette Estate\n"),
+            "{out}"
+        );
+        assert_eq!(methods(ryogami), ["settings.get"]);
+    }
+
+    #[test]
+    fn a_palette_ryogami_did_not_save_stops_the_rite() {
+        let (_root, files) = home();
+        let ryogami = ryogami(1, files.home(), false, json!({}));
+        let (result, _) = bind_fixed_theme(&files, Some(&ryogami));
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "Ryogami did not save the requested fixed palette"
+        );
+        assert_eq!(methods(ryogami), ["theme.designer.save"]);
+    }
+
+    #[test]
+    fn binding_the_fixed_palette_needs_ryogami_running() {
+        let (_root, files) = home();
+        let (result, out) = bind_fixed_theme(&files, None);
+        assert_eq!(result.unwrap_err().to_string(), OMENS_CHANGED);
+        assert!(
+            out.contains("BLOCKED --fixed-theme requires an active Ryogami daemon\n"),
+            "{out}"
+        );
+        assert!(!files.home().join(".zshrc").exists(), "nothing was bound");
     }
 
     /// An empty home, with sudo and every package manager on a PATH of

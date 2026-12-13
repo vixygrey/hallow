@@ -10,15 +10,16 @@ use crate::archives;
 use crate::catalog::Entry;
 use crate::cli::Intent;
 use crate::env::{self, Env};
-use crate::files::{Error, Result, Status};
+use crate::files::{Error, Files, Result, Status};
 use crate::managers::{Detector, pnpm};
 use crate::pyfmt;
 use crate::report;
-use crate::theme;
-use serde_json::Value;
+use crate::theme::{self, ryoku};
+use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::io::Write;
+use std::os::unix::fs::FileTypeExt;
 use std::path::Path;
 
 /// The Flathub remote Hallow adds and expects.
@@ -45,6 +46,8 @@ pub enum Step {
     },
     /// Rebuild bat's theme cache.
     BatCache,
+    /// Save and select the fixed palette through Ryogami: `{"name", "roles"}`.
+    FixedTheme(Value),
 }
 
 impl Step {
@@ -58,6 +61,7 @@ impl Step {
             Step::App(_) => "app",
             Step::File { .. } => "file",
             Step::BatCache => "bat-cache",
+            Step::FixedTheme(_) => "fixed-theme",
         }
     }
 
@@ -68,6 +72,9 @@ impl Step {
             Step::ReceiptMigrate(entry) | Step::App(entry) => {
                 pyfmt::repr_value(&Value::Object(entry.raw().clone()))
                     .expect("catalog entries contain no floats")
+            }
+            Step::FixedTheme(value) => {
+                pyfmt::repr_value(value).expect("the palette contains no floats")
             }
             Step::File { .. } | Step::Flathub | Step::GitDeltaConfig | Step::BatCache => {
                 String::new()
@@ -430,8 +437,77 @@ impl<'a> Planner<'a> {
             self.steps.push(Step::BatCache);
         }
         if self.intent.fixed_theme {
-            return Err(Error::Safety("--fixed-theme is not ported yet".to_string()));
+            match self.plan_fixed_theme(out) {
+                Err(Error::Safety(message)) => {
+                    self.blocks.push(format!("--fixed-theme: {message}"));
+                }
+                result => result?,
+            }
         }
+        Ok(())
+    }
+
+    /// `Setup.plan_fixed_theme`: save and select the palette unless Ryoku
+    /// already uses it. A different palette under its name is preserved,
+    /// and a binding needs Ryogami running.
+    fn plan_fixed_theme(&mut self, out: &mut dyn Write) -> Result<()> {
+        if self.detector.executable("ryoku-shell").is_none() {
+            self.blocks
+                .push("--fixed-theme requires the Ryoku shell".to_string());
+            return Ok(());
+        }
+        let files = self.detector.files();
+        let path = files.target(ryoku::PATH)?;
+        let roles = ryoku::roles()?;
+        if path.exists() && (!path.is_dir() || !ryoku::matches(&path, &roles)) {
+            self.blocks.push(format!(
+                "{} already exists with different content; preserving the existing palette",
+                ryoku::PATH
+            ));
+            return Ok(());
+        }
+        // Unreadable or malformed settings mean "not selected yet"; a
+        // symlink can't be read, and an oversized file stops.
+        let settings = files.target(ryoku::SETTINGS)?;
+        let theme = match Files::read_bounded(&settings, 65536) {
+            Ok(data) => {
+                let data = data.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&data);
+                serde_json::from_slice::<Value>(data)
+                    .ok()
+                    .and_then(|document| document.get("theme").cloned())
+                    .unwrap_or(Value::Null)
+            }
+            Err(Error::Io(_)) => Value::Null,
+            Err(error) => return Err(error),
+        };
+        if path.is_dir() && theme["policy"] == "fixed" && theme["staticTheme"] == ryoku::NAME {
+            writeln!(
+                out,
+                "{} Ryoku fixed palette {}",
+                self.paint("INSTALLED"),
+                ryoku::NAME
+            )?;
+            return Ok(());
+        }
+        if self.apply {
+            let socket = self
+                .env
+                .vars
+                .get(OsStr::new("XDG_RUNTIME_DIR"))
+                .filter(|runtime| !runtime.is_empty())
+                .map(|runtime| Path::new(runtime).join(ryoku::SOCKET));
+            let running = socket.is_some_and(|socket| {
+                std::fs::metadata(socket).is_ok_and(|metadata| metadata.file_type().is_socket())
+            });
+            if !running {
+                self.blocks
+                    .push("--fixed-theme requires an active Ryogami daemon".to_string());
+                return Ok(());
+            }
+        }
+        self.steps.push(Step::FixedTheme(
+            json!({"name": ryoku::NAME, "roles": Value::Object(roles)}),
+        ));
         Ok(())
     }
 }

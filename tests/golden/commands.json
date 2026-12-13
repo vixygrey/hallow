@@ -519,6 +519,15 @@
   },
   {
     "arguments": [
+      "--theme-only",
+      "--fixed-theme"
+    ],
+    "exit_code": 2,
+    "failure": null,
+    "stdout": "CREATE .config/bat/config\nCREATE .config/bat/themes/Estate.tmTheme\nCREATE .config/btop/btop.conf\nCREATE .config/btop/themes/estate.theme\nCREATE .config/hallow/fastfetch/config.jsonc\nCREATE .config/hallow/setup.zsh\nCREATE .config/ryoku/user_edits/kitty/kitty.conf\nCREATE .config/lazydocker/config.yml\nCREATE .config/lazygit/config.yml\nCREATE .config/micro/colorschemes/estate.micro\nCREATE .config/micro/settings.json\nCREATE .config/hallow/starship.toml\nCREATE .config/trippy/trippy.toml\nCREATE .config/ryoku/user_edits/yazi/theme.toml\nCREATE .config/ryoku/user_edits/yazi/yazi.toml\nCREATE .omp/agent/themes/estate.json\nCREATE .zshrc\nBLOCKED --fixed-theme requires the Ryoku shell\nThe scrying shows 17 actions, 1 blockers, 0 preserved conflicts. Nothing is bound yet.\n"
+  },
+  {
+    "arguments": [
       "--circle",
       "terminal",
       "--banish",
