@@ -106,10 +106,6 @@ pub fn run(
         grimoire(&catalog, &selected, json, out).map_err(error)?;
         return Ok(0);
     }
-    // The fixed theme (#131) is not ported yet.
-    if args.fixed_theme {
-        return Err(not_ready());
-    }
     let files = Files::new(&env.home, &intent.replace).map_err(error)?;
     if !args.diff.is_empty() {
         let text = diff::scry(&args.diff, &files, env, intent.apps_only).map_err(error)?;
@@ -343,10 +339,13 @@ mod tests {
     }
 
     #[test]
-    fn unported_commands_are_refused_without_output() {
-        let (result, out) = run_with(&["--fixed-theme"]);
-        assert_eq!(result, Err(not_ready()));
-        assert!(out.is_empty());
+    fn the_fixed_theme_is_scried_and_blocked_without_the_ryoku_shell() {
+        let (result, out) = run_with(&["--theme-only", "--fixed-theme"]);
+        assert_eq!(result, Ok(2));
+        assert!(
+            out.contains("\nBLOCKED --fixed-theme requires the Ryoku shell\n"),
+            "{out}"
+        );
     }
 
     #[test]

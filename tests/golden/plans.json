@@ -31,6 +31,20 @@
       "platform": "linux"
     }
   },
+  "fixed-theme": {
+    "arguments": [
+      "--theme-only",
+      "--fixed-theme"
+    ],
+    "exit_code": 2,
+    "home": "empty temporary directory",
+    "path": "empty directory (no package managers)",
+    "preflight": {
+      "architecture": "x86_64",
+      "is_ryoku_cachyos": false,
+      "platform": "linux"
+    }
+  },
   "terminal-circle": {
     "arguments": [
       "--circle",

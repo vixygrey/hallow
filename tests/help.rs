@@ -24,13 +24,20 @@ fn help_exits_zero_and_points_to_the_python_rite() {
 }
 
 #[test]
-fn valid_arguments_are_refused_until_the_rite_is_ported() {
-    for args in [&["--bind"][..], &["--fixed-theme"][..]] {
-        let output = hallow(args);
-        assert_eq!(output.status.code(), Some(2), "args: {args:?}");
-        assert!(output.stdout.is_empty());
-        assert!(stderr(&output).starts_with("ERROR: "), "args: {args:?}");
-    }
+fn binding_never_touches_the_real_home() {
+    // Off Ryoku, --bind is refused; on Ryoku, nothing is on PATH, so the
+    // scrying blocks before the lock. Either way the home stays empty, and
+    // a test run on a real Ryoku machine never binds its owner's home.
+    let home = tempfile::tempdir().unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_hallow"))
+        .arg("--bind")
+        .env_clear()
+        .env("HOME", home.path())
+        .env("PATH", "")
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
+    assert_eq!(std::fs::read_dir(home.path()).unwrap().count(), 0);
 }
 
 #[test]

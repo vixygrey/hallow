@@ -497,18 +497,111 @@ fn bat_on_path_rebuilds_its_cache() {
 }
 
 #[test]
-fn the_fixed_theme_and_bad_prerequisites_stop() {
+fn bad_prerequisites_stop() {
     let mut machine = Machine::new();
-    let fixed = Intent {
-        fixed_theme: true,
-        ..Intent::default()
-    };
-    assert!(machine.plan(&[], &fixed, false).is_err());
     machine.pacman("");
     let bad = pacman_entry("bad", "bad", &["Not A Package"]);
     let error = machine.plan(&[bad], &apps(), false).err().unwrap();
     assert_eq!(
         error.to_string(),
         "Implicit prerequisites must be pacman package names: Not A Package"
+    );
+}
+
+fn fixed() -> Intent {
+    Intent {
+        theme_only: true,
+        fixed_theme: true,
+        ..Intent::default()
+    }
+}
+
+/// The fixed-theme steps of a plan.
+fn fixed_theme_steps(plan: &Plan) -> Vec<&String> {
+    plan.steps
+        .iter()
+        .filter(|step| step.starts_with("fixed-theme"))
+        .collect()
+}
+
+#[test]
+fn the_fixed_theme_needs_the_ryoku_shell() {
+    let mut machine = Machine::new();
+    let plan = machine.plan(&[], &fixed(), false).unwrap();
+    assert_eq!(plan.blocks, ["--fixed-theme requires the Ryoku shell"]);
+    machine.tool("ryoku-shell");
+    let plan = machine.plan(&[], &fixed(), false).unwrap();
+    assert!(plan.blocks.is_empty(), "{:?}", plan.blocks);
+    let [step] = fixed_theme_steps(&plan)[..] else {
+        panic!("{:?}", plan.steps);
+    };
+    assert!(
+        step.starts_with("fixed-theme {'name': 'Estate', 'roles': {'primary': '#a99bd8', 'primaryText': '#14060b', "),
+        "{step}"
+    );
+}
+
+#[test]
+fn a_different_palette_under_the_name_is_preserved() {
+    let mut machine = Machine::new();
+    machine.tool("ryoku-shell");
+    let scheme = machine.write(
+        ".local/share/ryoku/themes/Estate/scheme.json",
+        br##"{"dark":{"mPrimary":"#abcdef"}}"##,
+    );
+    let plan = machine.plan(&[], &fixed(), false).unwrap();
+    assert_eq!(
+        plan.blocks,
+        [
+            ".local/share/ryoku/themes/Estate already exists with different content; preserving the existing palette"
+        ]
+    );
+    assert!(fixed_theme_steps(&plan).is_empty());
+    assert_eq!(
+        std::fs::read(scheme).unwrap(),
+        br##"{"dark":{"mPrimary":"#abcdef"}}"##
+    );
+}
+
+#[test]
+fn a_saved_and_selected_palette_is_installed() {
+    let mut machine = Machine::new();
+    machine.tool("ryoku-shell");
+    crate::theme::ryoku::tests::save_theme(
+        &machine.home.join(".local/share/ryoku/themes/Estate"),
+        &ryoku::roles().unwrap(),
+    );
+    let settings = ".config/ryoku/ryogami.json";
+    machine.write(
+        settings,
+        br#"{"theme": {"policy": "fixed", "staticTheme": "Estate"}}"#,
+    );
+    let plan = machine.plan(&[], &fixed(), false).unwrap();
+    assert!(
+        plan.out
+            .contains("\nINSTALLED Ryoku fixed palette Estate\n"),
+        "{}",
+        plan.out
+    );
+    assert!(fixed_theme_steps(&plan).is_empty());
+    for (data, planned) in [
+        (
+            &br#"{"theme": {"policy": "dynamic", "staticTheme": "Estate"}}"#[..],
+            true,
+        ),
+        (&b"{not json"[..], true),
+        (&br#"{"theme": ["fixed"]}"#[..], true),
+    ] {
+        machine.write(settings, data);
+        let plan = machine.plan(&[], &fixed(), false).unwrap();
+        assert_eq!(!fixed_theme_steps(&plan).is_empty(), planned);
+    }
+    machine.write(settings, &vec![b' '; 70000]);
+    let plan = machine.plan(&[], &fixed(), false).unwrap();
+    assert_eq!(plan.blocks.len(), 1);
+    assert!(
+        plan.blocks[0].starts_with("--fixed-theme: File exceeds 65536 bytes: "),
+        "{:?}",
+        plan.blocks
     );
 }

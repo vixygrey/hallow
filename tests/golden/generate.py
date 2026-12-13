@@ -449,6 +449,7 @@ def command_cases() -> list[list[str]]:
         ["--apps-only", "--summon", "aws-cdk-cli,prettier,harlequin", "--trust", "aws-cdk-cli"],
         ["--only", "micro", "--quiet"],
         ["--theme-only", "--replace", ".zshrc", "--replace", "./.config//bat/config"],
+        ["--theme-only", "--fixed-theme"],
         ["--circle", "terminal", "--banish", "micro,zellij", "--quiet"],
     ]
     # Vigils in the same empty machine: text and JSON, every method, the theme.
@@ -888,6 +889,7 @@ PLANS = {
     "theme-replace": ["--theme-only", "--replace", "./.zshrc", "--replace", ".config//bat/config"],
     "delta-blocked": ["--apps-only", "--only", "delta"],
     "terminal-circle": ["--circle", "terminal", "--banish", "zellij"],
+    "fixed-theme": ["--theme-only", "--fixed-theme"],
 }
 PINNED = """
 import sys
