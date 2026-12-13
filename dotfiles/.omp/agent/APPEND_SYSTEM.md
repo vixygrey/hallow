@@ -22,6 +22,12 @@
 - Do not narrate intent at length. Act, then summarize results.
 - Keep confidence proportional to evidence. State uncertainty plainly whenever it exists.
 
+## Diagrams
+
+- Draw diagrams in Mermaid by default: a fenced `mermaid` block in Markdown, or a `.mmd` file when the diagram stands alone.
+- Render a `.mmd` file with `mmdc -i diagram.mmd -o diagram.svg` (`.png` and `.pdf` also work).
+- Use D2 only when asked.
+
 ## Task Tracking
 
 - Mark each TODO item complete immediately after it is completed.
