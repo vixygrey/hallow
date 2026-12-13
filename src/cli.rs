@@ -38,6 +38,9 @@ pub struct Args {
     pub bare: bool,
     pub apply: bool,
     pub interactive: bool,
+    /// `--plain`: the line-based guided rite, even where a full-screen one
+    /// could run (Phase 6).
+    pub plain: bool,
     pub apply_plan: Option<String>,
     pub format: Option<Format>,
     pub quiet: bool,
@@ -122,6 +125,11 @@ pub fn command() -> Command {
                 .action(ArgAction::SetTrue)
                 .help("Guide the install with prompts; the default when ./setup.sh is run without arguments"),
         )
+        .arg(switch(
+            "plain",
+            None,
+            "Guide the install with plain line-by-line prompts, for screen readers and small terminals",
+        ))
         .arg(value("apply-plan", "bind-plan", "FILE", "Bind a reviewed JSON plan"))
         .arg(
             Arg::new("format")
@@ -239,6 +247,7 @@ where
         bare: argv.len() <= 1,
         apply: matches.get_flag("apply"),
         interactive: matches.get_flag("interactive"),
+        plain: matches.get_flag("plain"),
         apply_plan: string(&matches, "apply-plan"),
         format: string(&matches, "format").map(|format| match format.as_str() {
             "json" => Format::Json,
@@ -283,9 +292,10 @@ fn refuse(message: &str) -> Result<(), String> {
 }
 
 impl Args {
-    /// The guided rite runs with `--interactive`, or bare on a terminal.
+    /// The guided rite runs with `--interactive` or `--plain`, or bare on a
+    /// terminal.
     pub fn interactive(&self, terminal: bool) -> bool {
-        self.interactive || (self.bare && terminal)
+        self.interactive || self.plain || (self.bare && terminal)
     }
 
     fn json(&self) -> bool {

@@ -392,6 +392,7 @@ fn matrix(catalog: &Catalog) -> Vec<(Machine, Vec<String>)> {
         &["--theme-only", "--trust", "omp"],
         &["--theme-only", "--circle", "terminal"],
         &["-i"],
+        &["--plain"],
         &["--interactive", "--theme-only"],
     ] {
         on(Machine::Empty, list);

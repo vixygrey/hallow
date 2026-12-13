@@ -1360,6 +1360,11 @@ def main(argv=None) -> int:
         help="Guide the install with prompts; the default when ./setup.sh is run without arguments",
     )
     parser.add_argument(
+        "--plain",
+        action="store_true",
+        help="Guide the install with plain line-by-line prompts, for screen readers and small terminals",
+    )
+    parser.add_argument(
         "--apply-plan", "--bind-plan", metavar="FILE", help="Bind a reviewed JSON plan"
     )
     parser.add_argument("--format", choices=("text", "json"), default=None)
@@ -1455,7 +1460,9 @@ def main(argv=None) -> int:
         help="Print a shell completion script for the given shell and exit",
     )
     args = parser.parse_args(argv)
-    interactive = args.interactive or (bare_run and sys.stdin.isatty() and sys.stdout.isatty())
+    interactive = (
+        args.interactive or args.plain or (bare_run and sys.stdin.isatty() and sys.stdout.isatty())
+    )
     if interactive:
         if not (sys.stdin.isatty() and sys.stdout.isatty()):
             parser.error("--interactive requires a terminal")
