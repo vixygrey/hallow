@@ -1,0 +1,44 @@
+# Hallow writes this file only when it doesn't exist yet. After that it's
+# OMP's, and /settings, /model and `omp config set` write here.
+
+modelRoles:
+  default: llamacpp/mistral-small-3.2
+  smol: llamacpp/mistral-small-3.2
+  vision: llamacpp/mistral-small-3.2
+  plan: llamacpp/inkling-2-mini
+  slow: llamacpp/inkling-2-mini
+  web: web/duckduckgo # Primary search engine
+
+theme:
+  dark: estate
+
+memory:
+  backend: local # Or 'mnemopi' for searchable local SQLite semantic memory
+
+providers:
+  webKeyless: false # Disables Parallel, Exa, and Firecrawl keyless endpoints
+
+retry:
+  fallbackChains:
+    # Every role without its own chain: the ChatGPT subscription, then
+    # Claude through ANTHROPIC_API_KEY.
+    default:
+      - openai-codex/gpt-5.5
+      - anthropic/claude-opus-5-5
+    web:
+      - web/startpage # Fallback 1: Google results stripped of trackers/IP logging
+      - web/mojeek # Fallback 2: Independent UK crawler with zero tracking
+      - web/ecosia # Fallback 3: Privacy-friendly Bing-backed results
+
+task:
+  maxConcurrency: 2
+
+compaction:
+  enabled: true
+  reserveTokens: 16384
+
+bash:
+  confirm: true # Prompts before executing shell commands
+
+notifications:
+  onComplete: true

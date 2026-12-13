@@ -1,0 +1,35 @@
+# The llama-server user service (the ai circle) listens here. GPT and Claude
+# stay on OMP's built-in providers: listing them here would replace their
+# catalogs.
+providers:
+  llamacpp:
+    baseUrl: http://127.0.0.1:8080/v1
+    api: openai-completions
+    auth: none
+    models:
+      - id: mistral-small-3.2
+        name: Mistral Small 3.2 (24B Vision)
+        input: [text, image]
+        reasoning: false
+        contextWindow: 65536
+        maxTokens: 16384
+        cost:
+          input: 0
+          output: 0
+          cacheRead: 0
+          cacheWrite: 0
+
+      - id: inkling-2-mini
+        name: Inkling 2 Mini (Vision + Reasoning)
+        input: [text, image]
+        reasoning: true
+        compat:
+          supportsReasoningEffort: false
+          replayReasoningContent: true
+        contextWindow: 131072
+        maxTokens: 32768
+        cost:
+          input: 0
+          output: 0
+          cacheRead: 0
+          cacheWrite: 0
