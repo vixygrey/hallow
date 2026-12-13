@@ -50,6 +50,7 @@ in
           ast-grep
           posting
           d2
+          mermaid-cli
           gitlogue
           yq-go
           lazygit

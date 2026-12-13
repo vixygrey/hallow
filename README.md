@@ -22,15 +22,15 @@ pinned package set.
 The applications come in circles, one toggle each (`hallow.circles.<name>.enable`), set per host
 in `hosts/<host>/default.nix`. `terminal` and `desktop` are on every host; the rest are on the two dev machines.
 
-| Circle      | What it summons                                                                                                                                                                |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `terminal`  | Helix (your editor), vivid, ouch, Atuin, glow, eilmeldung, Zellij, aria2, duf, Harlequin, aerc, calcurse, ncdu, lnav, Nerdlog, jless, bandwhich                                |
-| `desktop`   | LibreOffice, calibre, Bitwarden, Obsidian                                                                                                                                      |
-| `developer` | uv, xh, mkcert, pnpm, Prettier, Ruff, ShellCheck, shfmt, pre-commit, ast-grep, delta, Posting, d2, gitlogue, yq, lazygit, TypeScript, Jujutsu, jjui, Croft, ungoogled-chromium |
-| `cloud`     | AWS CLI v2, Granted, AWS CDK CLI, Session Manager plugin                                                                                                                       |
-| `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age                                                                                                                                       |
-| `ai`        | llama.cpp with Vulkan, serving Mistral Small 3.2 and Inkling 2 Mini on `127.0.0.1:8080`; the Hugging Face CLI (`hf`)                                                           |
-| `other`     | rootless Podman and podman-compose, OMP, rsync, rclone, watchexec, Trippy, doggo, nmap, Lazydocker, dive, hadolint, actionlint, typos, oxipng, jpegoptim, caligula             |
+| Circle      | What it summons                                                                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `terminal`  | Helix (your editor), vivid, ouch, Atuin, glow, eilmeldung, Zellij, aria2, duf, Harlequin, aerc, calcurse, ncdu, lnav, Nerdlog, jless, bandwhich                                             |
+| `desktop`   | LibreOffice, calibre, Bitwarden, Obsidian                                                                                                                                                   |
+| `developer` | uv, xh, mkcert, pnpm, Prettier, Ruff, ShellCheck, shfmt, pre-commit, ast-grep, delta, Posting, d2, mermaid-cli, gitlogue, yq, lazygit, TypeScript, Jujutsu, jjui, Croft, ungoogled-chromium |
+| `cloud`     | AWS CLI v2, Granted, AWS CDK CLI, Session Manager plugin                                                                                                                                    |
+| `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age                                                                                                                                                    |
+| `ai`        | llama.cpp with Vulkan, serving Mistral Small 3.2 and Inkling 2 Mini on `127.0.0.1:8080`; the Hugging Face CLI (`hf`)                                                                        |
+| `other`     | rootless Podman and podman-compose, OMP, rsync, rclone, watchexec, Trippy, doggo, nmap, Lazydocker, dive, hadolint, actionlint, typos, oxipng, jpegoptim, caligula                          |
 
 Ryoku already brings Starship, Fastfetch, yazi, bat, eza, fzf, zoxide and mise, so the
 circles leave those to Ryoku. Everything comes from nixpkgs except iamlive and Croft, which
@@ -175,6 +175,7 @@ If an update breaks something, pick the previous generation from the boot menu.
   together, from the release's `SHA256SUMS`.
 - **OMP runs on the local models**, falling back to GPT, then Claude, when llama-server
   can't answer. `~/.omp/agent/models.yml` and `APPEND_SYSTEM.md` are Home Manager's.
+  `APPEND_SYSTEM.md` makes Mermaid OMP's diagram tool, rendered with `mmdc`.
   `config.yml` is written once, only if it doesn't exist yet, with the model roles, the
   fallbacks and the Estate theme. After that it's OMP's, so `/settings` and `/model` keep
   working, but later changes to `dotfiles/.omp/agent/config.yml` won't reach a machine that
