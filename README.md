@@ -169,7 +169,15 @@ If an update breaks something, pick the previous generation from the boot menu.
   rather than uninstalling it: Home Manager owns its file.
 - **Croft releases often.** To update it, change `version` and `hash` in `pkgs/croft.nix`
   together, from the release's `SHA256SUMS`.
-- **OMP's Estate theme** is placed but not selected. Choose it in your OMP settings.
+- **OMP runs on the local models**, falling back to GPT, then Claude, when llama-server
+  can't answer. `~/.omp/agent/models.yml` and `APPEND_SYSTEM.md` are Home Manager's.
+  `config.yml` is written once, only if it doesn't exist yet, with the model roles, the
+  fallbacks and the Estate theme. After that it's OMP's, so `/settings` and `/model` keep
+  working, but later changes to `dotfiles/.omp/agent/config.yml` won't reach a machine that
+  already has one. Sign in once on each machine, and keep both credentials out of the repo:
+  - ChatGPT: run `/login openai-codex` in OMP.
+  - Claude: put `export ANTHROPIC_API_KEY=...` in `~/.zshrc.local`, and don't also run
+    `/login anthropic`, because a stored sign-in wins over the key.
 
 ## Divining the repository
 

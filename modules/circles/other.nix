@@ -7,6 +7,9 @@
   user,
   ...
 }:
+let
+  ompSeed = ../../dotfiles/.omp/agent/config.yml;
+in
 {
   options.hallow.circles.other.enable = lib.mkEnableOption "the other circle";
 
@@ -23,33 +26,51 @@
     # capability, so it never runs as root.
     programs.trippy.enable = true;
 
-    home-manager.users.${user} = {
-      home.packages = with pkgs; [
-        podman-compose
-        omp
-        rsync
-        rclone
-        watchexec
-        doggo
-        nmap
-        lazydocker
-        dive
-        hadolint
-        actionlint
-        typos
-        oxipng
-        jpegoptim
-        caligula
-      ];
+    # Inside, config and lib are Home Manager's: lib.hm lives only there.
+    home-manager.users.${user} =
+      { config, lib, ... }:
+      {
+        home.packages = with pkgs; [
+          podman-compose
+          omp
+          rsync
+          rclone
+          watchexec
+          doggo
+          nmap
+          lazydocker
+          dive
+          hadolint
+          actionlint
+          typos
+          oxipng
+          jpegoptim
+          caligula
+        ];
 
-      xdg.configFile = {
-        "trippy/trippy.toml".source = ../../dotfiles/.config/trippy/trippy.toml;
-        "lazydocker/config.yml".source = ../../dotfiles/.config/lazydocker/config.yml;
+        xdg.configFile = {
+          "trippy/trippy.toml".source = ../../dotfiles/.config/trippy/trippy.toml;
+          "lazydocker/config.yml".source = ../../dotfiles/.config/lazydocker/config.yml;
+        };
+
+        # OMP's local models and your standing instructions. OMP never writes
+        # these, so Home Manager owns them.
+        home.file = {
+          ".omp/agent/themes/estate.json".source = ../../dotfiles/.omp/agent/themes/estate.json;
+          ".omp/agent/models.yml".source = ../../dotfiles/.omp/agent/models.yml;
+          ".omp/agent/APPEND_SYSTEM.md".source = ../../dotfiles/.omp/agent/APPEND_SYSTEM.md;
+        };
+
+        # /settings, /model and the theme picker write config.yml, so Home
+        # Manager never owns it. It's seeded once, if it doesn't exist yet: model
+        # roles, fallbacks to GPT and Claude, and the Estate theme.
+        home.activation.ompConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          omp_config="${config.home.homeDirectory}/.omp/agent/config.yml"
+          if [ ! -e "$omp_config" ] && [ ! -L "$omp_config" ]; then
+            run mkdir -p "$(dirname "$omp_config")"
+            run install -m 0600 ${ompSeed} "$omp_config"
+          fi
+        '';
       };
-
-      # OMP reads themes from here. Select it in your OMP settings yourself:
-      # the rest of OMP's configuration is yours.
-      home.file.".omp/agent/themes/estate.json".source = ../../dotfiles/.omp/agent/themes/estate.json;
-    };
   };
 }
