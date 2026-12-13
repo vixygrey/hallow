@@ -8,11 +8,11 @@ choose. Nothing changes until you build it, and `nh os switch` shows you what wi
 
 One flake, three hosts, shared modules:
 
-| Host          | What it gets                                                                                                                                                                 |
-| :------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gaming`      | Ryoku (Hyprland), Estate, Steam (with a gamescope session at login), gamemode, MangoHud, Heroic, Proton-GE, and the CachyOS kernel with the LAVD scheduler                   |
-| `dev-desktop` | The Framework Desktop (Ryzen AI Max 300): Ryoku (Hyprland), Estate, every circle, direnv with nix-direnv, Framework firmware updates, and 48 GiB of RAM available to the GPU |
-| `dev-laptop`  | The Framework Laptop 13 (Ryzen AI 300): the same as `dev-desktop`, plus Framework's laptop fixes (suspend, fingerprint reader, brightness sensor, power profiles)            |
+| Host          | What it gets                                                                                                                                                                                           |
+| :------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gaming`      | Ryoku (Hyprland), Estate, Steam (with a gamescope session at login), gamemode, MangoHud, Heroic, Proton-GE, and the CachyOS kernel with the LAVD scheduler                                             |
+| `dev-desktop` | The Framework Desktop (Ryzen AI Max 300): Ryoku (Hyprland), Estate, every circle, direnv with nix-direnv, Framework firmware updates, and up to 48 GiB of RAM for the GPU (`hallow.circles.ai.gttGiB`) |
+| `dev-laptop`  | The Framework Laptop 13 (Ryzen AI 300): the same as `dev-desktop`, plus Framework's laptop fixes (suspend, fingerprint reader, brightness sensor, power profiles)                                      |
 
 nixpkgs and Home Manager follow NixOS 26.11. Ryoku follows its own stable lane, with its own
 pinned package set.
@@ -146,6 +146,11 @@ If an update breaks something, pick the previous generation from the boot menu.
 - **UI font.** The rice sets JetBrainsMono for both the UI and the terminal. Ryoku's own UI
   default is Space Grotesk. See `docs/ryoku-authoring.md`.
 - **Fastfetch** is Ryoku's: its own config, themed by matugen and edited in the Hub.
+- **GPU memory on the dev machines.** Each sets `hallow.circles.ai.gttGiB = 48`, so the GPU
+  may map up to 48 GiB of the 64 GB for local models. That's a ceiling, not a reservation.
+  Memory the firmware sets aside as dedicated VRAM (the UMA frame buffer, set in the BIOS)
+  comes out of the RAM Linux sees, before any of this applies. Keep it small and let the GTT
+  limit do the work. Check after boot with `cat /proc/cmdline`.
 - **Docker and Podman** both run on the dev machines. Podman is rootless, with Docker compatibility off,
   so `docker` always means Docker and `podman` always means Podman.
 - **gh** isn't in any circle, but Ryoku's base set still installs it.
