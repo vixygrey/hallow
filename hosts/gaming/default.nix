@@ -23,6 +23,10 @@
     "mise"
   ];
 
+  hallow.circles = {
+    terminal.enable = true;
+  };
+
   # Set this to what the installer's generated configuration.nix says,
   # then never change it. It is not the NixOS version you run.
   system.stateVersion = "26.11";
