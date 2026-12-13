@@ -28,6 +28,7 @@
         calcurse
         ncdu
         lnav
+        nerdlog
         jless
       ];
 
