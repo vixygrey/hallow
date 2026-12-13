@@ -1,0 +1,122 @@
+# Estate for vivid, which turns it into LS_COLORS for ls, eza, fd and the
+# rest. The file-type groups follow vivid's own Dracula theme.
+colors:
+  bg: "14060b"
+  panel_soft: "1d0a12"
+  fg: "f6ece4"
+  muted: "d9c3c8"
+  dim: "ab8e97"
+  comment: "8f6b78"
+  cyan: "7fc4c0"
+  mint: "8fb573"
+  peach: "e3b36a"
+  rose: "e85d8f"
+  blush: "f4b6c2"
+  lilac: "a99bd8"
+  red: "e0445e"
+  yellow: "f2d49b"
+
+core:
+  normal_text:
+    foreground: fg
+  regular_file:
+    foreground: fg
+  reset_to_normal:
+    foreground: fg
+  directory:
+    foreground: lilac
+    font-style: bold
+  symlink:
+    foreground: cyan
+  multi_hard_link: {}
+  fifo:
+    foreground: yellow
+    background: panel_soft
+  socket:
+    foreground: rose
+    background: panel_soft
+    font-style: bold
+  door:
+    foreground: rose
+    background: panel_soft
+    font-style: bold
+  block_device:
+    foreground: yellow
+    background: panel_soft
+    font-style: bold
+  character_device:
+    foreground: yellow
+    background: panel_soft
+    font-style: bold
+  broken_symlink:
+    foreground: red
+    background: panel_soft
+    font-style: bold
+  missing_symlink_target:
+    foreground: red
+    background: panel_soft
+  setuid:
+    foreground: fg
+    background: red
+  setgid:
+    foreground: bg
+    background: yellow
+  file_with_capability: {}
+  sticky_other_writable:
+    foreground: bg
+    background: mint
+  other_writable:
+    foreground: lilac
+    background: panel_soft
+  sticky:
+    foreground: bg
+    background: lilac
+  executable_file:
+    foreground: mint
+    font-style: bold
+
+text:
+  special:
+    foreground: peach
+  todo:
+    foreground: yellow
+    font-style: bold
+  licenses:
+    foreground: dim
+  configuration:
+    foreground: peach
+  other:
+    foreground: muted
+
+markup:
+  foreground: blush
+
+programming:
+  foreground: yellow
+
+media:
+  image:
+    foreground: rose
+  audio:
+    foreground: cyan
+  video:
+    foreground: peach
+    font-style: bold
+  fonts:
+    foreground: blush
+  3d:
+    foreground: rose
+
+office:
+  foreground: peach
+
+archives:
+  foreground: red
+  font-style: bold
+
+executable:
+  foreground: mint
+  font-style: bold
+
+unimportant:
+  foreground: comment
