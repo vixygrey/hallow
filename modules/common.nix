@@ -9,6 +9,8 @@
   ...
 }:
 {
+  imports = [ ./circles ];
+
   options.hallow.unfree = lib.mkOption {
     type = lib.types.listOf lib.types.str;
     default = [ ];
