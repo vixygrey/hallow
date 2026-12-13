@@ -21,10 +21,11 @@ providers:
 retry:
   fallbackChains:
     # Every role without its own chain: the ChatGPT subscription, then
-    # Claude through ANTHROPIC_API_KEY.
+    # Claude through ANTHROPIC_API_KEY, then Gemini through GEMINI_API_KEY.
     default:
       - openai-codex/gpt-5.5
       - anthropic/claude-opus-5-5
+      - google/gemini-4-neon
     web:
       - web/startpage # Fallback 1: Google results stripped of trackers/IP logging
       - web/mojeek # Fallback 2: Independent UK crawler with zero tracking
