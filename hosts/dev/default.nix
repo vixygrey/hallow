@@ -39,6 +39,7 @@
     cloud.enable = true;
     security.enable = true;
     ai.enable = true;
+    other.enable = true;
   };
 
   # Set this to what the installer's generated configuration.nix says,
