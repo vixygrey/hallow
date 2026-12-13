@@ -1,7 +1,9 @@
-//! Sigils: where each dotfile deploys (#120). The Ryoku fixed theme over
-//! ryogami follows with #131.
+//! Sigils: where each dotfile deploys (#120), and the Ryoku fixed theme over
+//! Ryogami ([`ryoku`], #131).
 
 use crate::embedded;
+
+pub mod ryoku;
 use std::path::{Component, Path};
 
 /// Ryoku regenerates its own Kitty and Yazi files on updates, so those are

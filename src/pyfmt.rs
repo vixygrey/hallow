@@ -8,7 +8,8 @@
 use serde_json::Value;
 use std::fmt::{self, Write as _};
 
-/// The `json.dumps(value, sort_keys=True, ...)` styles Hallow writes.
+/// The `json.dumps(value, ...)` styles Hallow writes, all with sorted keys
+/// except [`Style::InOrder`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Style {
     /// Python's default separators `", "` and `": "`: receipts and legacy identities.
@@ -17,6 +18,9 @@ pub enum Style {
     Compact,
     /// `indent=2`: plans and reports. Callers add the trailing newline.
     Indent2,
+    /// Python's default separators with keys in stored order (no
+    /// `sort_keys`): Ryogami requests.
+    InOrder,
 }
 
 /// A value Hallow never writes and this module therefore does not format.
@@ -72,7 +76,9 @@ fn write_value(
             // Python sorts keys by code point; Rust's str ordering (UTF-8 bytes)
             // gives the same order, unlike UTF-16 code units.
             let mut entries: Vec<_> = map.iter().collect();
-            entries.sort_by_key(|(key, _)| *key);
+            if style != Style::InOrder {
+                entries.sort_by_key(|(key, _)| *key);
+            }
             let key_separator = if style == Style::Compact { ":" } else { ": " };
             write_container(
                 out,
@@ -112,8 +118,8 @@ fn write_container<T>(
                 out.push(',');
                 newline(out, depth + 1);
             }
-            (Style::Default, 0) | (Style::Compact, 0) => {}
-            (Style::Default, _) => out.push_str(", "),
+            (Style::Default | Style::InOrder | Style::Compact, 0) => {}
+            (Style::Default | Style::InOrder, _) => out.push_str(", "),
             (Style::Compact, _) => out.push(','),
         }
         write_item(out, item)?;
