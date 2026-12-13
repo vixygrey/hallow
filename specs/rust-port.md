@@ -213,6 +213,8 @@ While both implementations exist, `tests/differential.rs` runs Python and Rust s
 - every combination error
 - pre-seeded homes: existing receipts (v0 and v1), launchers, renamed copies, old wards, symlinked parents
 
+Binding is compared in `tests/differential_bind.rs` (#134). Python's `main()` refuses to bind off Ryoku, so a small driver runs `Setup.apply()` and Rust runs `Binding::bind()` in-process, against a synthetic catalog with fixture downloads and stateful fake package managers that record every call. It covers a fresh machine, a home Python set up (Rust must change nothing), a lived-in home with replacements, symlinks, and a version 0 receipt, and the failures: a failing install, a tampered download, an uninvited stranger, and a taken launcher.
+
 Zero differences is the cutover gate. The harness is deleted along with the Python code.
 
 ## Phases
