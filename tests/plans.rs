@@ -264,7 +264,7 @@ fn unreadable_plans_are_refused() {
 }
 
 #[test]
-fn bind_plan_checks_the_plan_before_refusing_to_bind() {
+fn a_python_plan_is_refused_and_a_rust_plan_binds_only_on_ryoku() {
     let root = tempfile::tempdir().unwrap();
     let env = machine(root.path());
     let python = std::fs::read(golden("plans/theme-only.json")).unwrap();
@@ -278,8 +278,7 @@ fn bind_plan_checks_the_plan_before_refusing_to_bind() {
     let (result, _) = run(&env, &["--bind-plan", "rust.json"]);
     assert_eq!(
         result,
-        Err(rite::Failure::Error(
-            "the Rust rite is not ready yet; run ./setup.sh".to_string()
-        ))
+        Err(rite::Failure::Error(rite::BIND_HOST.to_string())),
+        "the plan passed its checks; this machine isn't Ryoku"
     );
 }

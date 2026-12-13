@@ -410,6 +410,25 @@ impl Args {
             && self.trust.is_empty())
     }
 
+    /// These arguments with a plan's `intent` restored over them, as
+    /// `main()` does for `--apply-plan`: the plan's selection, invitations,
+    /// replacements, and switches, and a binding.
+    pub fn restored(&self, intent: &Intent) -> Args {
+        let list = |names: &BTreeSet<String>| names.iter().cloned().collect::<Vec<_>>();
+        Args {
+            apply: true,
+            profile: list(&intent.profiles),
+            only: list(&intent.only),
+            skip: list(&intent.skip),
+            trust: list(&intent.trust),
+            replace: list(&intent.replace),
+            apps_only: intent.apps_only,
+            theme_only: intent.theme_only,
+            fixed_theme: intent.fixed_theme,
+            ..self.clone()
+        }
+    }
+
     /// The selection rules `main()` checks after restoring a plan's intent.
     pub fn check_selection(&self) -> Result<(), String> {
         if !self.only.is_empty() && tokens(&self.only).is_empty() {
