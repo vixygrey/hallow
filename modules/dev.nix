@@ -2,8 +2,9 @@
 # dev shell (flake.nix + .envrc), which direnv loads when you cd in.
 { pkgs, user, ... }:
 {
+  # No gh: #186 drops it. Ryoku's own base set still installs it, and
+  # removing it from there would mean patching Ryoku.
   environment.systemPackages = with pkgs; [
-    gh
     just
     hyperfine
     tokei
