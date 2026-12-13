@@ -1,6 +1,14 @@
 # Hallow
 
 - Run `./scripts/verify` before declaring repository work complete.
+- Keep both hosts evaluating: `./scripts/check-flake` (CI's `nix` job) must pass.
+- Preview before switching: document `nh os switch`, never a path that switches unseen.
+- Never have Home Manager write a file Ryoku materializes into `~/.config`; lay it over through
+  `~/.config/ryoku/user_edits/` instead. Never write inside `~/.config/ryoku` otherwise.
+- Hold every sigil to the Estate palette in `theme/palette.json` (`./scripts/check-palette`).
+- Prefer nixpkgs. An app nixpkgs lacks gets a small derivation in `pkgs/`, pinned to an upstream
+  release by sha256 and reviewable on its own.
+- Allow unfree packages only by name, through `hallow.unfree`.
 - Follow the voice in [CONVENTIONS.md](CONVENTIONS.md) for user-facing text.
 - Use an Issue First git workflow: every change starts from a GitHub issue.
 - Use a trunk-based git workflow: short-lived branches from `main`, kept current by rebasing onto

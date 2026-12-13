@@ -18,8 +18,18 @@ require() {
 require npx
 require shellcheck
 
-shell_scripts=(scripts/verify scripts/format-shell)
-
 ./scripts/format-shell --check
-shellcheck "${shell_scripts[@]}"
+find scripts -type f -perm -u+x -print0 | xargs -0 shellcheck
 npx --no-install prettier --check .
+./scripts/check-palette
+
+# The flake evaluates only where Nix runs on x86_64 Linux. CI's nix job always
+# runs it; set HALLOW_REQUIRE_NIX=1 to make its absence an error here too.
+if command -v nix >/dev/null 2>&1 && [[ "$(uname -sm)" == "Linux x86_64" ]]; then
+  ./scripts/check-flake
+elif [[ "${HALLOW_REQUIRE_NIX:-0}" == 1 ]]; then
+  printf 'Nix on x86_64 Linux is required to evaluate the flake.\n' >&2
+  exit 2
+else
+  printf 'Skipping the flake evaluation: it needs Nix on x86_64 Linux. CI runs it.\n'
+fi
