@@ -1,7 +1,9 @@
-//! Terminal input and output (#117): where reports go and whether a terminal is
-//! attached, so output and colors can be checked in tests.
+//! Terminal input and output (#117): where reports go, whether a terminal is
+//! attached, and the guided rite's answers (#135), so output, colors, and
+//! prompts can be checked in tests.
 
-use std::io::{self, IsTerminal, Write};
+use std::collections::VecDeque;
+use std::io::{self, BufRead, IsTerminal, Write};
 
 /// Where a rite writes, and whether it is talking to a terminal.
 pub trait Console {
@@ -12,6 +14,10 @@ pub trait Console {
 
     /// stdout and stderr together, for work that writes to both.
     fn streams(&mut self) -> (&mut dyn Write, &mut dyn Write);
+
+    /// One line typed on stdin, without its line ending; `None` at the end
+    /// of input.
+    fn read_line(&mut self) -> io::Result<Option<String>>;
 
     /// Both stdin and stdout are terminals: the guided rite is possible.
     fn is_terminal(&self) -> bool {
@@ -57,6 +63,15 @@ impl Console for ProcessConsole {
         (&mut self.out, &mut self.err)
     }
 
+    fn read_line(&mut self) -> io::Result<Option<String>> {
+        let mut line = String::new();
+        if io::stdin().lock().read_line(&mut line)? == 0 {
+            return Ok(None);
+        }
+        let line = line.strip_suffix('\n').unwrap_or(&line);
+        Ok(Some(line.strip_suffix('\r').unwrap_or(line).to_string()))
+    }
+
     fn stdin_is_terminal(&self) -> bool {
         self.stdin_terminal
     }
@@ -72,6 +87,8 @@ impl Console for ProcessConsole {
 pub struct MemoryConsole {
     pub out: Vec<u8>,
     pub err: Vec<u8>,
+    /// The lines `read_line` answers with, in order; then the end of input.
+    pub input: VecDeque<String>,
     pub stdin_terminal: bool,
     pub stdout_terminal: bool,
 }
@@ -88,6 +105,14 @@ impl MemoryConsole {
             stdin_terminal: true,
             stdout_terminal: true,
             ..Self::default()
+        }
+    }
+
+    /// A terminal console that answers prompts with these lines.
+    pub fn answering(lines: &[&str]) -> Self {
+        MemoryConsole {
+            input: lines.iter().map(|line| line.to_string()).collect(),
+            ..Self::terminal()
         }
     }
 
@@ -111,6 +136,10 @@ impl Console for MemoryConsole {
 
     fn streams(&mut self) -> (&mut dyn Write, &mut dyn Write) {
         (&mut self.out, &mut self.err)
+    }
+
+    fn read_line(&mut self) -> io::Result<Option<String>> {
+        Ok(self.input.pop_front())
     }
 
     fn stdin_is_terminal(&self) -> bool {
