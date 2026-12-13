@@ -1,14 +1,18 @@
-{ ... }:
+# The Framework Laptop 13 (Ryzen AI 300).
+{ inputs, ... }:
 {
   imports = [
     ./hardware-configuration.nix
+    # Framework's fixes for this machine. It keeps NixOS's default kernel
+    # unless that is too old for this hardware.
+    inputs.nixos-hardware.nixosModules.framework-amd-ai-300-series
     ../../modules/common.nix
     ../../modules/estate.nix
     ../../modules/ryoku.nix
     ../../modules/dev.nix
   ];
 
-  networking.hostName = "dev";
+  networking.hostName = "dev-laptop";
 
   # Set this to what the installer's generated configuration.nix says,
   # then never change it. It is not the NixOS version you run.

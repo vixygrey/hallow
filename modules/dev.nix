@@ -35,6 +35,9 @@
     other.enable = true;
   };
 
+  # Framework firmware arrives through fwupd: run `fwupdmgr update`.
+  services.fwupd.enable = true;
+
   # No gh: #186 drops it. Ryoku's own base set still installs it, and
   # removing it from there would mean patching Ryoku.
   environment.systemPackages = with pkgs; [

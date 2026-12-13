@@ -1,5 +1,5 @@
 # Languages, linters, formatters and git tools. Project toolchains still
-# belong in each repo's own dev shell, which direnv loads on the dev host.
+# belong in each repo's own dev shell, which direnv loads on the dev machines.
 {
   config,
   lib,

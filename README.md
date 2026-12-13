@@ -6,12 +6,13 @@ Hallow consecrates a **Ryoku on NixOS** machine. It is a Nix flake: the Ryoku de
 dressed in Estate, with your shell, your sigils (configuration files) and the applications you
 choose. Nothing changes until you build it, and `nh os switch` shows you what will change first.
 
-One flake, two hosts, shared modules:
+One flake, three hosts, shared modules:
 
-| Host     | What it gets                                                                                                                                               |
-| :------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gaming` | Ryoku (Hyprland), Estate, Steam (with a gamescope session at login), gamemode, MangoHud, Heroic, Proton-GE, and the CachyOS kernel with the LAVD scheduler |
-| `dev`    | Ryoku (Hyprland), Estate, direnv with nix-direnv, and dev CLI tools                                                                                        |
+| Host          | What it gets                                                                                                                                                                 |
+| :------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gaming`      | Ryoku (Hyprland), Estate, Steam (with a gamescope session at login), gamemode, MangoHud, Heroic, Proton-GE, and the CachyOS kernel with the LAVD scheduler                   |
+| `dev-desktop` | The Framework Desktop (Ryzen AI Max 300): Ryoku (Hyprland), Estate, every circle, direnv with nix-direnv, Framework firmware updates, and 48 GiB of RAM available to the GPU |
+| `dev-laptop`  | The Framework Laptop 13 (Ryzen AI 300): the same as `dev-desktop`, plus Framework's laptop fixes (suspend, fingerprint reader, brightness sensor, power profiles)            |
 
 nixpkgs and Home Manager follow NixOS 26.11. Ryoku follows its own stable lane, with its own
 pinned package set.
@@ -19,7 +20,7 @@ pinned package set.
 ## The circles
 
 The applications come in circles, one toggle each (`hallow.circles.<name>.enable`), set per host
-in `hosts/<host>/default.nix`. `terminal` and `desktop` are on both hosts; the rest are on `dev`.
+in `hosts/<host>/default.nix`. `terminal` and `desktop` are on every host; the rest are on the two dev machines.
 
 | Circle      | What it summons                                                                                                                                                    |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -70,7 +71,7 @@ modules/common.nix        nix, boot, locale, audio, your user, Home Manager wiri
 modules/ryoku.nix         the Ryoku desktop and its options
 modules/estate.nix        the console colours, and the Ryoku Estate home module
 modules/gaming.nix        CachyOS kernel and cache, scx_lavd, AMD graphics, Steam and friends
-modules/dev.nix           dev host extras
+modules/dev.nix           what both dev machines get: circles, Docker, VM tools, fwupd
 modules/circles/          one module per circle, each with its own toggle
 pkgs/                     the apps nixpkgs lacks, pinned by sha256
 home/common.nix           zsh, Kitty, Starship, yazi, btop and bat
@@ -95,7 +96,8 @@ scripts/                  ./scripts/verify and the checks it runs
    cd ~/nixos-config
    ```
 
-3. Replace the placeholder hardware file with the real one (`gaming` or `dev`):
+3. Replace the placeholder hardware file with the real one (`gaming`, `dev-desktop` or
+   `dev-laptop`):
 
    ```sh
    cp /etc/nixos/hardware-configuration.nix hosts/gaming/hardware-configuration.nix
@@ -112,7 +114,8 @@ scripts/                  ./scripts/verify and the checks it runs
      --option extra-trusted-public-keys lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=
    ```
 
-   The dev machine needs no extra flags: `sudo nixos-rebuild switch --flake .#dev`.
+   The dev machines need no extra flags: `sudo nixos-rebuild switch --flake .#dev-desktop`
+   (or `.#dev-laptop`). After that, `nh os switch` picks the host by its hostname.
 
 6. Reboot. At the login screen, pick **Ryoku (Hyprland)** for the desktop, or **Steam**
    for a SteamOS-like session on the gaming rig. On the first desktop login, `estate-look`
@@ -134,16 +137,16 @@ If an update breaks something, pick the previous generation from the boot menu.
 ## Things to decide
 
 - **Ryoku's optional apps** are set per host: the gaming rig drops Docker, VM tools,
-  openrgb, songrec and upscale; the dev machine keeps Docker and VM tools and drops the
+  openrgb, songrec and upscale; the dev machines keep Docker and VM tools and drops the
   gaming tools. Docker needs `sudo` unless you join the `docker` group (see the comment in
-  `hosts/dev/default.nix` for why that's off by default).
+  `modules/dev.nix` for why that's off by default).
 - **Zen follows Estate** through Ryoku's palette bridge extension, which `home/zen.nix`
   force-installs. The bridge's service is off until you enable it once in Ryogami,
   Settings, Integrations.
 - **UI font.** The rice sets JetBrainsMono for both the UI and the terminal. Ryoku's own UI
   default is Space Grotesk. See `docs/ryoku-authoring.md`.
 - **Fastfetch** is Ryoku's: its own config, themed by matugen and edited in the Hub.
-- **Docker and Podman** both run on `dev`. Podman is rootless, with Docker compatibility off,
+- **Docker and Podman** both run on the dev machines. Podman is rootless, with Docker compatibility off,
   so `docker` always means Docker and `podman` always means Podman.
 - **gh** isn't in any circle, but Ryoku's base set still installs it.
 - **Croft wears Estate** through a theme-only extension in
