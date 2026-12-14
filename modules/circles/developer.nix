@@ -37,12 +37,19 @@ in
     home-manager.users.${user} =
       { config, lib, ... }:
       {
+        # The tools projects scaffolded by Quickening use, for editors and ad hoc
+        # runs. Each project's own checks run the exact versions its package.json
+        # or rust-toolchain.toml pins, so these never stand in for them. rustup
+        # installs whichever Rust a project's rust-toolchain.toml names, and mise
+        # (from Ryoku) whichever Node and pnpm its mise.toml names.
         home.packages = with pkgs; [
           uv
           xh
           mkcert
           pnpm
           prettier
+          eslint
+          stylelint
           ruff
           shellcheck
           shfmt
@@ -57,6 +64,7 @@ in
           lazygit
           delta
           typescript
+          rustup
           jujutsu
           jjui
           ungoogled-chromium
