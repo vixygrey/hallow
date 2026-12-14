@@ -1,8 +1,9 @@
 # Your shell, your terminal, and the Estate sigils for the tools every host has.
 #
 # Ryoku materializes its own configs into ~/.config at every login. For a file
-# Ryoku ships there (starship.toml, yazi/yazi.toml, btop/btop.conf), Hallow's
-# version goes into Ryoku's user_edits overlay, which Ryoku lays on top last.
+# Ryoku ships there (starship.toml, fastfetch/config.jsonc, yazi/yazi.toml,
+# btop/btop.conf), Hallow's version goes into Ryoku's user_edits overlay, which
+# Ryoku lays on top last.
 # Writing those paths directly would fight Ryoku's materializer. Files Ryoku
 # never ships (kitty/user.conf, btop/themes/estate.theme) go straight in.
 { pkgs, ... }:
@@ -35,6 +36,7 @@ in
     # Ryoku's zsh integration starts Starship; this is the prompt it reads:
     # Hallow's Estate prompt, with a NixOS glyph added.
     "${userEdits}/starship.toml".source = ../dotfiles/.config/starship.toml;
+    "${userEdits}/fastfetch/config.jsonc".source = ../dotfiles/.config/fastfetch/config.jsonc;
 
     "${userEdits}/yazi/yazi.toml".source = ../dotfiles/.config/yazi/yazi.toml;
     "${userEdits}/yazi/theme.toml".source = ../dotfiles/.config/yazi/theme.toml;
