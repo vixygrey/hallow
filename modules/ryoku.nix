@@ -19,6 +19,9 @@
     # Ryoku's optional apps are set per host, in hosts/<host>/default.nix.
   };
 
-  # The fonts the Estate rice names. Ryoku installs its own defaults too.
-  fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono ];
+  # The Estate shell uses a serif; Kitty keeps its Nerd Font.
+  fonts.packages = [
+    pkgs.libertine
+    pkgs.nerd-fonts.jetbrains-mono
+  ];
 }

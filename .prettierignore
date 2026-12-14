@@ -1,5 +1,8 @@
 node_modules/
 pnpm-lock.yaml
+.venv/
+**/__pycache__/
+*.pyc
 *.nix
 *.toml
 *.kdl
