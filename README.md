@@ -205,6 +205,13 @@ Not checked:
   login. If it doesn't, run it by hand (`systemctl --user start estate-look`) and check
   `journalctl --user -u estate-look`.
 
+## Documents
+
+- [AGENTS.md](AGENTS.md): how work is done in this repository, for agents and people.
+- [CONVENTIONS.md](CONVENTIONS.md): version control, voice, and Hallow's vocabulary.
+- [.assets/BRAND.md](.assets/BRAND.md): Hallow's room, glyph, and motif on the estate.
+- [docs/helix-guide.md](docs/helix-guide.md) and [docs/ryoku-authoring.md](docs/ryoku-authoring.md): guides for working on the machine.
+
 ## License
 
 Hallow is licensed under the [MIT License](LICENSE). Every application it summons keeps its own license.
