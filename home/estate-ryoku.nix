@@ -54,7 +54,7 @@ let
     assets = lib.optionalAttrs hasLockSkin { lock = "estate"; };
     look = {
       shell = {
-        fontFamily = "JetBrainsMono Nerd Font";
+        fontFamily = "Linux Libertine";
         terminalFontFamily = "JetBrainsMono Nerd Font";
         fontSize = 11;
       };

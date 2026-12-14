@@ -22,10 +22,11 @@ Set under `look.shell` in `home/estate-ryoku.nix`:
 | `terminalFontFamily`    | Kitty's font, written to Kitty's `current-font.conf`.                               |
 | `fontSize`, `fontScale` | Base size and overall scale.                                                        |
 
-The font must be installed: add its package to `fonts.packages` in `modules/ryoku.nix`.
+The Estate rice uses Linux Libertine for the shell UI and JetBrainsMono Nerd Font for Kitty and terminal text.
+Both fonts are installed through `fonts.packages` in `modules/ryoku.nix`.
 A rice can also bundle font files (`assets.fonts`), but on NixOS a package is cleaner.
 
-A gothic display face (for example a blackletter or engraved serif) works better on the lock screen than as the UI font: it bundles its own fonts and is drawn large.
+A more ornate gothic display face works better on the lock screen than as the UI font: it bundles its own fonts and is drawn large.
 
 ## Visual tuning without code: capture it from the Hub
 

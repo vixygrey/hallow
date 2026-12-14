@@ -3,6 +3,9 @@ node_modules/
 .vscode/*
 !.vscode/settings.json
 .idea/
+.venv/
+**/__pycache__/
+*.pyc
 # nix build output links
 result
 result-*
