@@ -6,3 +6,22 @@ node_modules/
 # nix build output links
 result
 result-*
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Editor and OS cruft
+*.swp
+*.swo
+*~
+.DS_Store?
+._*
+Thumbs.db
+desktop.ini
+
+# Logs and temp
+*.log
+tmp/
