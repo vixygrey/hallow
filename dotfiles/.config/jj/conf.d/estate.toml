@@ -17,3 +17,10 @@
 "hint" = "#7fc4c0"
 "diff added" = "#8fb573"
 "diff removed" = "#e0445e"
+
+# `jj push` scans the commits about to be pushed for secrets with gitleaks, runs
+# the repository's pre-push hooks from .pre-commit-config.yaml, and only then runs
+# `jj git push` with the same arguments (#232). jj never runs git hooks, so push
+# with `jj push`, never plain `jj git push`.
+[aliases]
+push = ["util", "exec", "--", "jj-push"]

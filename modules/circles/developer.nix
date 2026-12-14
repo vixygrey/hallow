@@ -47,6 +47,7 @@ in
           shellcheck
           shfmt
           pre-commit
+          gitleaks
           ast-grep
           posting
           d2
@@ -60,6 +61,7 @@ in
           jjui
           ungoogled-chromium
           (callPackage ../../pkgs/croft.nix { })
+          (callPackage ../../pkgs/jj-push.nix { })
         ];
 
         # Tools you install yourself with `uv tool` or `pnpm add -g` land in
