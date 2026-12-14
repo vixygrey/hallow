@@ -1,0 +1,46 @@
+name: Grievance (bug report)
+description: Something in Hallow behaves wrongly. Security problems go through private vulnerability reporting instead.
+title: "grievance: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A grievance is a bug report. Please describe the problem plainly. Security problems belong in private vulnerability reporting, not here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including any error output.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest sequence of steps that shows the problem.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The version you ran, or the commit you built from.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, and any other tool involved, with versions.
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Decision records
+      description: Any record in docs/decisions/ this touches, if you know.

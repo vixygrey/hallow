@@ -4,8 +4,10 @@
 
 Hallow uses an issue-first, trunk-based workflow with atomic commits and rebase-merge only.
 
-- **Start from an issue.** Open or pick a GitHub issue before writing code. One pull request closes
-  one issue, with `Closes #N` in its description.
+- **Start from an issue.** Open or pick a GitHub issue before writing code, with the form that
+  fits: Grievance (bug report), Petition (feature request), or Writ (planned work). One pull request
+  closes one issue, with `Closes #N` in its description, and the pull request template has a
+  heading for each part of the description.
 - **Branch briefly.** Branch from the current `main`, keep the branch short-lived, and bring it up
   to date with `git rebase origin/main`. Never merge `main` into a branch.
 - **Commit atomically.** Each commit is one logical change: it builds, passes `./scripts/verify`,
