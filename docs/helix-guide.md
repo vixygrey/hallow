@@ -1,13 +1,15 @@
 # Helix, at a glance
 
-Helix is your default editor (`hx`). Hallow places this guide on your Desktop as
-`helix-guide.md`; it lives in the repository at `docs/helix-guide.md`.
+Helix is your default editor (`hx`).
+Hallow places this guide on your Desktop as `helix-guide.md`; it lives in the repository at `docs/helix-guide.md`.
 
-The first thing to learn: **in Helix you select first, then act.** `w` doesn't only move to
-the next word, it selects it. `d` then deletes whatever is selected. Every command shows its
-reach before it touches anything.
+The first thing to learn: **in Helix you select first, then act.**
+`w` doesn't only move to the next word, it selects it.
+`d` then deletes whatever is selected.
+Every command shows its reach before it touches anything.
 
-Run `hx --tutor` once. It takes about half an hour and covers everything below by hand.
+Run `hx --tutor` once.
+It takes about half an hour and covers everything below by hand.
 
 ## Modes
 
@@ -57,7 +59,8 @@ Put a count first for more: `3w` selects across three words, `5j` moves five lin
 
 ## Many cursors
 
-Helix edits every selection at once. This is where it earns its keep.
+Helix edits every selection at once.
+This is where it earns its keep.
 
 | Key       | Does                                                          |
 | --------- | ------------------------------------------------------------- |
@@ -70,8 +73,9 @@ Helix edits every selection at once. This is where it earns its keep.
 | `(` / `)` | Cycle which selection is primary                              |
 | `&`       | Align the selections into a column                            |
 
-To rename `foo` to `bar` across a block: select the block (`mif`), press `s`, type `foo`, press
-`Enter`, then `c` and type `bar`. Every match changes together. `Esc` and `,` to finish.
+To rename `foo` to `bar` across a block: select the block (`mif`), press `s`, type `foo`, press `Enter`, then `c` and type `bar`.
+Every match changes together.
+`Esc` and `,` to finish.
 
 ## Changing
 
@@ -120,9 +124,9 @@ To rename `foo` to `bar` across a block: select the block (`mif`), press `s`, ty
 | `Space p` | Paste from the system clipboard                 |
 | `Space ?` | Every command, searchable                       |
 
-Language tools: `gd` goes to the definition, `gr` lists references, `gy` goes to the type,
-`gi` to implementations. They need a language server on your `PATH`. `hx --health` shows which
-languages have one, and `hx --health python` shows the details for one language.
+Language tools: `gd` goes to the definition, `gr` lists references, `gy` goes to the type, `gi` to implementations.
+They need a language server on your `PATH`.
+`hx --health` shows which languages have one, and `hx --health python` shows the details for one language.
 
 ## Windows and buffers
 
@@ -164,14 +168,14 @@ Hallow draws Helix's config and the Estate theme from the flake:
 - `dotfiles/.config/helix/config.toml` becomes `~/.config/helix/config.toml`.
 - `dotfiles/.config/helix/themes/estate.toml` becomes `~/.config/helix/themes/estate.toml`.
 
-Home Manager makes those files read-only. To change a setting for good, edit it in the flake
-and rebuild with `nh os switch`. To try one first, use `:set` or `:theme` in Helix.
+Home Manager makes those files read-only.
+To change a setting for good, edit it in the flake and rebuild with `nh os switch`.
+To try one first, use `:set` or `:theme` in Helix.
 
 ## Coming from Vim
 
 - Order flips: Vim's `dw` is Helix's `wd`. Select, then act.
 - `x` selects a line; it doesn't delete a character. `d` deletes.
 - Visual mode is `v`, but you rarely need it: most motions already select.
-- `:s/a/b/g` doesn't exist. Use `%` (or a narrower selection), `s`, type the pattern, `Enter`,
-  then `c` and the replacement.
+- `:s/a/b/g` doesn't exist. Use `%` (or a narrower selection), `s`, type the pattern, `Enter`, then `c` and the replacement.
 - There are no plugins to install: language support, fuzzy finding and git hunks are built in.
