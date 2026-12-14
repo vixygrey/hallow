@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Guidance for AI coding agents working in this repository.
-Humans should start with the [README](README.md) and the decision records in [docs/decisions/](docs/decisions/); this file is the short version for agents.
+People should start with the [README](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), and the decision records in [docs/decisions/](docs/decisions/); this file is the short version for agents.
 
 ## What this project is
 
@@ -168,8 +168,13 @@ Earlier commits put the issue number in the summary, such as `(#148)`; new commi
 
 ### GitHub CLI
 
-Every `gh` command needs the user's approval, each time, before it runs.
-That covers reads as well as writes: issues, pull requests, comments, labels, releases, and `gh api`.
+These `gh` commands run without asking first:
+
+- every `gh issue` command except `gh issue delete` and `gh issue transfer`;
+- `gh pr create`, `gh pr checkout`, `gh pr status`, `gh pr checks`, `gh pr view`, and `gh pr list`;
+- `gh run list`, `gh run watch`, and `gh run view`.
+
+Every other `gh` command needs the user's approval, each time, before it runs: for example `gh pr merge`, `gh pr edit`, `gh pr comment`, `gh issue delete`, `gh repo`, `gh release`, and `gh api`.
 Say what the command will do and wait for a yes; approval for one command never covers the next.
 
 ## Checks

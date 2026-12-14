@@ -151,6 +151,7 @@ Not checked:
 ## Documents
 
 - [AGENTS.md](AGENTS.md): how work is done in this repository, for agents and people: version control, checks, and Hallow's rules.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute, in short.
 - [docs/decisions/](docs/decisions/): the decision records, one per design decision, with the reasons and the alternatives.
 - [CONVENTIONS.md](CONVENTIONS.md): Hallow's voice and vocabulary.
 - [.assets/BRAND.md](.assets/BRAND.md): Hallow's room, glyph, and motif on the estate.
