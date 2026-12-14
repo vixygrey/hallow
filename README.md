@@ -41,12 +41,12 @@ Accounts, vaults, cloud credentials and keys stay your own work: Hallow installs
 ## Who owns what
 
 - **Ryoku** owns the desktop: compositors, shell, bars, launcher, Hub, lock screen, SDDM theme, and app theming through matugen. It also owns `~/.config/ryoku`; its module refuses Home Manager files there, except under `~/.config/ryoku/user_edits/`.
-- **Ryoku materializes its own configs** into `~/.config` at every login. Where it ships a file Hallow also wants (`starship.toml`, `yazi/yazi.toml`, `btop/btop.conf`), Hallow's version goes into `~/.config/ryoku/user_edits/`, which Ryoku lays on top last. Hallow never writes those paths directly, so the two never fight. A change there reaches `~/.config` at the next login, or right away with `systemctl --user restart ryoku-materialize`.
+- **Ryoku materializes its own configs** into `~/.config` at every login. Where it ships a file Hallow also wants (`starship.toml`, `fastfetch/config.jsonc`, `yazi/yazi.toml`, `btop/btop.conf`), Hallow's version goes into `~/.config/ryoku/user_edits/`, which Ryoku lays on top last. Hallow never writes those paths directly, so the two never fight. A change there reaches `~/.config` at the next login, or right away with `systemctl --user restart ryoku-materialize`.
 - **This flake** adds Estate on top, without touching Ryoku's files:
   - the Estate colour theme, as a Ryoku user theme (`~/.local/share/ryoku/themes/estate/`);
   - the Estate rice: fonts, Hyprland window look, and the lock screen choice;
   - a login service, `estate-look`, that installs and applies the rice, then selects the theme, whenever either changes. Hub tweaks between rebuilds are left alone;
-  - Hallow's hand-drawn Estate sigils for Kitty, btop, yazi, bat, Helix, Zellij, vivid (`LS_COLORS`), lazygit, Lazydocker, Trippy, Jujutsu, jjui, Croft, OMP and herdr. Where matugen also themes an app, Hallow's sigil wins.
+  - Hallow's hand-drawn Estate sigils for Kitty, Fastfetch, btop, yazi, bat, Helix, Zellij, vivid (`LS_COLORS`), lazygit, Lazydocker, Trippy, Jujutsu, jjui, Croft, OMP and herdr. Fastfetch uses a compact NixOS logo in Estate colours, icon-and-label system, desktop and hardware rows, and GPU memory usage when reported. Where matugen also themes an app, Hallow's sigil wins.
 - **Your own settings** go in `~/.zshrc.local`, which Home Manager never touches.
 
 ## Layout
