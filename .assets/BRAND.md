@@ -14,9 +14,12 @@ All of them share one palette, one type system, and one voice, set in the estate
 | **Glyph**            | 🕯️                                                 |
 | **Description hook** | 🕯️ Nothing enters uninvited.                       |
 
-**Motif.** Five candles of different heights on a Gothic stone altar marked with a crimson pentagram, under a crescent moon, with petals falling.
+**Motif.**
+Five candles of different heights on a Gothic stone altar marked with a crimson pentagram, under a crescent moon, with petals falling.
 
-**Why.** Hallowed ground is where the work happens. Hallow prepares the workstation that every other repo is built on.
+**Why.**
+Hallowed ground is where the work happens.
+Hallow prepares the workstation that every other repo is built on.
 
 ## Assets
 
@@ -37,7 +40,8 @@ README embed:
 />
 ```
 
-Both images are finished artwork, with the text drawn in. To change the tagline, redraw them.
+Both images are finished artwork, with the text drawn in.
+To change the tagline, redraw them.
 
 ## Palette, typography, and layout
 
