@@ -188,7 +188,7 @@ If an update breaks something, pick the previous generation from the boot menu.
 
 ## Divining the repository
 
-Install the tools pinned in [mise.toml](mise.toml), run `npm ci`, then run `./scripts/verify`.
+Install the tools pinned in [mise.toml](mise.toml) with `mise trust && mise install`, run `pnpm install`, then run `./scripts/verify`.
 It checks shell formatting and lint, Markdown and YAML formatting, and that every sigil draws
 from the Estate palette. On x86_64 Linux with Nix, it also evaluates both hosts with
 `nix flake check`; elsewhere CI does that for you.

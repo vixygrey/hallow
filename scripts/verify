@@ -4,9 +4,6 @@ set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-if command -v go >/dev/null 2>&1; then
-  PATH="$(go env GOPATH)/bin:$PATH"
-fi
 
 require() {
   if ! command -v "$1" >/dev/null 2>&1; then
@@ -15,12 +12,12 @@ require() {
   fi
 }
 
-require npx
+require pnpm
 require shellcheck
 
 ./scripts/format-shell --check
 find scripts -type f -perm -u+x -print0 | xargs -0 shellcheck
-npx --no-install prettier --check .
+pnpm exec prettier --check .
 ./scripts/check-palette
 
 # The flake evaluates only where Nix runs on x86_64 Linux. CI's nix job always

@@ -1,3 +1,8 @@
+# The tools ./scripts/verify needs, installed by mise (https://mise.jdx.dev).
+# Node and pnpm at major versions, so mise installs the newest release of each;
+# shfmt exactly, because scripts/format-shell requires that version. Run
+# `mise trust && mise install` once after cloning.
 [tools]
-node = "24.18.1"
-go = "1.26"
+node = "26"
+pnpm = "12"
+shfmt = "3.14.1"
