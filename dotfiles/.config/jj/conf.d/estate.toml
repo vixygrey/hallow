@@ -18,6 +18,20 @@
 "diff added" = "#8fb573"
 "diff removed" = "#e0445e"
 
+# Sign your commits as `jj git push` sends them, not while you work: jj rewrites
+# the working-copy commit on almost every command. Your signing backend and key
+# go in ~/.config/jj/config.toml.
+[signing]
+behavior = "drop"
+
+[revsets]
+git-sign-on-push = "~signed() & mine()"
+
+# Store text with LF line endings, as .gitattributes asks git to. This applies
+# only to files jj reads after it is set.
+[working-copy]
+eol-conversion = "input"
+
 # jj's diffs page through delta, as git's do, so the two look the same. delta
 # needs git-format diffs.
 [ui]
