@@ -87,8 +87,9 @@ in
           # Ryoku doesn't theme lazygit, so it wears Hallow's Estate sigil.
           "lazygit/config.yml".source = ../../dotfiles/.config/lazygit/config.yml;
 
-          # Jujutsu sits beside git, never in place of it. Its Estate colours go
-          # in conf.d, so ~/.config/jj/config.toml stays yours to write.
+          # Jujutsu is the default, with git as the fallback. Its Estate colours,
+          # signing on push, line endings, delta, and the `jj push` alias go in
+          # conf.d, so ~/.config/jj/config.toml stays yours to write.
           "jj/conf.d/estate.toml".source = ../../dotfiles/.config/jj/conf.d/estate.toml;
 
           # jjui never writes its config.toml, so Home Manager can own it.
