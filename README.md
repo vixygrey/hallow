@@ -207,8 +207,9 @@ Not checked:
 
 ## Documents
 
-- [AGENTS.md](AGENTS.md): how work is done in this repository, for agents and people.
-- [CONVENTIONS.md](CONVENTIONS.md): version control, voice, and Hallow's vocabulary.
+- [AGENTS.md](AGENTS.md): how work is done in this repository, for agents and people: version control, checks, and Hallow's rules.
+- [docs/decisions/](docs/decisions/): the decision records, one per design decision, with the reasons and the alternatives.
+- [CONVENTIONS.md](CONVENTIONS.md): Hallow's voice and vocabulary.
 - [.assets/BRAND.md](.assets/BRAND.md): Hallow's room, glyph, and motif on the estate.
 - [docs/helix-guide.md](docs/helix-guide.md) and [docs/ryoku-authoring.md](docs/ryoku-authoring.md): guides for working on the machine.
 
