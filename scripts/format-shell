@@ -2,12 +2,13 @@
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+# Keep in step with mise.toml.
 EXPECTED_SHFMT_VERSION="3.14.1"
 SHFMT="${SHFMT:-shfmt}"
 
 require_shfmt() {
   if ! command -v "$SHFMT" >/dev/null 2>&1; then
-    printf 'shfmt is unavailable. Run: go install mvdan.cc/sh/v3/cmd/shfmt@v%s\n' "$EXPECTED_SHFMT_VERSION" >&2
+    printf 'shfmt is unavailable. mise.toml pins shfmt %s; install it with: mise install\n' "$EXPECTED_SHFMT_VERSION" >&2
     exit 2
   fi
 
@@ -15,8 +16,8 @@ require_shfmt() {
   actual_version="$("$SHFMT" --version)"
   actual_version="${actual_version#v}"
   if [[ "$actual_version" != "$EXPECTED_SHFMT_VERSION" ]]; then
-    printf 'shfmt %s is required. Run: go install mvdan.cc/sh/v3/cmd/shfmt@v%s\n' \
-      "$EXPECTED_SHFMT_VERSION" "$EXPECTED_SHFMT_VERSION" >&2
+    printf 'shfmt %s is required, as mise.toml pins; install it with: mise install\n' \
+      "$EXPECTED_SHFMT_VERSION" >&2
     exit 2
   fi
 }
