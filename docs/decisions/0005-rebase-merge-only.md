@@ -1,6 +1,6 @@
 # ADR-0005: Pull requests merge with rebase-merge only, and every commit is atomic
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0007](0007-land-workflow.md)
 **Date:** 2026-12-14, in UTC
 **Refs:** [#153](https://github.com/vixygrey/hallow/issues/153)
 

@@ -1,0 +1,41 @@
+# Lands a pull request on main through Quickening's Landing workflow (ADR-0020 in
+# Quickening), which pushes its checked head commit as a fast-forward, so the commits keep
+# their hashes and their authors' signatures. Start it by hand from main, in the Actions
+# tab or with `gh workflow run land.yml --ref main -f pull-request=<number>`.
+# Landing is pinned to a Quickening release by commit SHA; Dependabot moves the pin.
+name: Land
+
+on:
+  workflow_dispatch:
+    inputs:
+      pull-request:
+        description: Number of the pull request to land
+        required: true
+        type: number
+
+permissions:
+  contents: read
+
+# One landing at a time. A run started while another waits replaces the waiting one,
+# which GitHub shows as cancelled; start that one again once the first has landed.
+concurrency:
+  group: land
+  cancel-in-progress: false
+
+jobs:
+  land:
+    name: Land
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    uses: vixygrey/quickening/.github/workflows/landing.yml@0526c9a0c19fd8cfeca9cc55115302e8c4985afc # v0.3.0
+    with:
+      # A manually started workflow passes its inputs on as text, and Landing takes a
+      # number, so convert it (vixygrey/quickening#73).
+      pull-request: ${{ fromJSON(inputs.pull-request) }}
+    # Only the deploy key is passed, never `secrets: inherit`. This job has no
+    # environment, so the value here is empty; Landing's push job runs in the land
+    # environment, which supplies it (vixygrey/quickening#75).
+    secrets:
+      LAND_DEPLOY_KEY: ${{ secrets.LAND_DEPLOY_KEY }}
