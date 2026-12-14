@@ -1,0 +1,31 @@
+# herdr's settings, seeded once by the other circle: herdr writes this file
+# itself (onboarding, Settings, `herdr config reset-keys`), so Home Manager never
+# owns it. Every colour is an Estate colour from theme/palette.json.
+
+# Hallow installs the OMP integration, so the first-run setup has nothing to do.
+onboarding = false
+
+[theme]
+name = "catppuccin"
+
+# The Estate vestments, laid over every token of the base theme.
+[theme.custom]
+accent = "#e85d8f"        # rose
+panel_bg = "#241018"      # panel
+sidebar_bg = "#1d0a12"    # panel_soft
+active_row_bg = "#361420" # current
+selection_bg = "#4a1a2c"  # selection
+surface0 = "#241018"      # panel
+surface1 = "#361420"      # current
+surface_dim = "#14060b"   # bg
+overlay0 = "#8f6b78"      # comment
+overlay1 = "#ab8e97"      # dim
+text = "#f6ece4"          # fg
+subtext0 = "#d9c3c8"      # muted
+mauve = "#a99bd8"         # lilac
+green = "#8fb573"         # mint
+yellow = "#f2d49b"        # yellow
+red = "#e0445e"           # red
+blue = "#a99bd8"          # lilac
+teal = "#7fc4c0"          # cyan
+peach = "#e3b36a"         # peach

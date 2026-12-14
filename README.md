@@ -30,7 +30,7 @@ The applications come in circles, one toggle each (`hallow.circles.<name>.enable
 | `cloud`     | AWS CLI v2, Granted, AWS CDK CLI, Session Manager plugin                                                                                                                                                                                                                                     |
 | `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age                                                                                                                                                                                                                                                     |
 | `ai`        | llama.cpp with Vulkan, serving Mistral Small 3.2 and Inkling 2 Mini on `127.0.0.1:8080`; the Hugging Face CLI (`hf`)                                                                                                                                                                         |
-| `other`     | rootless Podman and podman-compose, OMP, rsync, rclone, watchexec, Trippy, doggo, nmap, Lazydocker, dive, hadolint, actionlint, typos, oxipng, jpegoptim, caligula                                                                                                                           |
+| `other`     | rootless Podman and podman-compose, OMP, herdr (with its OMP integration and skill), rsync, rclone, watchexec, Trippy, doggo, nmap, Lazydocker, dive, hadolint, actionlint, typos, oxipng, jpegoptim, caligula                                                                               |
 
 Ryoku already brings Starship, Fastfetch, yazi, bat, eza, fzf, zoxide and mise, so the circles leave those to Ryoku.
 Everything comes from nixpkgs except iamlive and Croft, which nixpkgs lacks: `pkgs/` pins each to its upstream release by sha256.
@@ -46,7 +46,7 @@ Accounts, vaults, cloud credentials and keys stay your own work: Hallow installs
   - the Estate colour theme, as a Ryoku user theme (`~/.local/share/ryoku/themes/estate/`);
   - the Estate rice: fonts, Hyprland window look, and the lock screen choice;
   - a login service, `estate-look`, that installs and applies the rice, then selects the theme, whenever either changes. Hub tweaks between rebuilds are left alone;
-  - Hallow's hand-drawn Estate sigils for Kitty, btop, yazi, bat, Helix, Zellij, vivid (`LS_COLORS`), lazygit, Lazydocker, Trippy, Jujutsu, jjui, Croft and OMP. Where matugen also themes an app, Hallow's sigil wins.
+  - Hallow's hand-drawn Estate sigils for Kitty, btop, yazi, bat, Helix, Zellij, vivid (`LS_COLORS`), lazygit, Lazydocker, Trippy, Jujutsu, jjui, Croft, OMP and herdr. Where matugen also themes an app, Hallow's sigil wins.
 - **Your own settings** go in `~/.zshrc.local`, which Home Manager never touches.
 
 ## Layout
