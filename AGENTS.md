@@ -183,6 +183,7 @@ Say what the command will do and wait for a yes; approval for one command never 
 mise trust && mise install   # once: Node, pnpm, and shfmt at the versions mise.toml pins
 pnpm install --frozen-lockfile
 ./scripts/verify
+./scripts/check-flake   # requires Nix on x86_64 Linux; evaluates every host
 ```
 
 `./scripts/verify` runs shfmt, ShellCheck, Prettier, and the palette check, then `./scripts/check-flake`, which evaluates every host.
