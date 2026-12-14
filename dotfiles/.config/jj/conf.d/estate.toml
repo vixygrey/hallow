@@ -18,6 +18,12 @@
 "diff added" = "#8fb573"
 "diff removed" = "#e0445e"
 
+# jj's diffs page through delta, as git's do, so the two look the same. delta
+# needs git-format diffs.
+[ui]
+pager = "delta"
+diff-formatter = ":git"
+
 # `jj push` scans the commits about to be pushed for secrets with gitleaks, runs
 # the repository's pre-push hooks from .pre-commit-config.yaml, and only then runs
 # `jj git push` with the same arguments (#232). jj never runs git hooks, so push
