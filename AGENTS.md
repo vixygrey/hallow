@@ -9,7 +9,7 @@ Hallow is a Nix flake that sets up a Ryoku on NixOS machine: the Ryoku desktop, 
 It defines three hosts (`gaming`, `dev-desktop`, and `dev-laptop`) from shared modules, with applications grouped into circles that each host turns on or off.
 
 **Current status: working.**
-CI's `nix` job evaluates every host on each pull request, but nothing builds a host in CI, so a change is only proven on a machine by `nh os switch`.
+CI's `nix` job evaluates every host on each pull request, and builds Gildframe to check `theme/palette.json`, but nothing builds a host in CI, so a change is only proven on a machine by `nh os switch`.
 
 ## Read before you change anything
 
@@ -55,7 +55,7 @@ Hallow adds one stricter rule of its own, in [ADR-0002](docs/decisions/0002-plai
 
 - **Preview before switching.** Document `nh os switch`, which shows what will change first, never a path that switches unseen.
 - **Ryoku's files stay Ryoku's** ([ADR-0006](docs/decisions/0006-ryoku-files-by-ryokus-own-mechanisms.md)). Never have Home Manager write a file Ryoku ships or seeds. A file Ryoku lays at every login goes into `~/.config/ryoku/user_edits/` as a regular file, copied in by `home/common.nix`, never as a Home Manager link. A file matugen renders, such as yazi's `theme.toml`, goes there too, and `estate-look` turns that app off in Ryoku's per-app list so the render leaves it alone. A file Ryoku seeds once, such as Fastfetch's or Starship's, goes through Ryoku's own mechanism for it: the Estate rice or a Starship layout. Inside `~/.config/ryoku`, write only in `user_edits/` and `rices/estate/`.
-- **Every sigil uses the Estate palette** in `theme/palette.json`, which `./scripts/check-palette` enforces.
+- **Every sigil uses the Estate palette** in `theme/palette.json`, which `./scripts/check-palette` enforces. That file is generated from Gildframe's `palettes/estate.kdl`, the single Estate palette, by `gildframe paint json`; never edit it by hand, and change a colour in `estate.kdl` first ([ADR-0009](docs/decisions/0009-palette-from-gildframe.md)).
 - **Prefer nixpkgs.** An app nixpkgs lacks gets a small derivation in `pkgs/`, pinned to an upstream release by sha256 and reviewable on its own.
 - **Unfree packages only by name**, through `hallow.unfree` ([ADR-0004](docs/decisions/0004-unfree-packages-by-name.md)).
 - **Keep every host evaluating.** `./scripts/check-flake` (CI's `nix` job) must pass.
@@ -195,10 +195,10 @@ Say what the command will do and wait for a yes; approval for one command never 
 mise trust && mise install   # once: Node, pnpm, and shfmt at the versions mise.toml pins
 pnpm install --frozen-lockfile
 ./scripts/verify
-./scripts/check-flake   # requires Nix on x86_64 Linux; evaluates every host
+./scripts/check-flake   # requires Nix on x86_64 Linux; evaluates every host, checks palette.json
 ```
 
-`./scripts/verify` runs shfmt, ShellCheck, Prettier, and the palette check, then `./scripts/check-flake`, which evaluates every host.
+`./scripts/verify` runs shfmt, ShellCheck, Prettier, and the palette check, then `./scripts/check-flake`, which evaluates every host and checks that `theme/palette.json` is still Gildframe's output for `estate.kdl`.
 The flake evaluation needs Nix on x86_64 Linux; elsewhere `verify` says it skipped it (set `HALLOW_REQUIRE_NIX=1` to make that an error), and CI's `nix` job runs it.
 Run `./scripts/verify` before every pull request; CI runs the same script on every pull request and every push to `main`.
 

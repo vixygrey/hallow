@@ -1,22 +1,32 @@
 {
-  "name": "Estate",
+  "name": "estate",
   "colors": {
     "bg": "#14060b",
+    "wine": "#3d0716",
+    "ink": "#0b0306",
+    "crimson": "#c2185b",
+    "blush": "#f4b6c2",
+    "fg": "#f6ece4",
+    "muted": "#d9c3c8",
     "panel": "#241018",
     "panel_soft": "#1d0a12",
     "current": "#361420",
     "selection": "#4a1a2c",
-    "fg": "#f6ece4",
-    "muted": "#d9c3c8",
     "dim": "#ab8e97",
     "comment": "#8f6b78",
     "cyan": "#7fc4c0",
     "mint": "#8fb573",
     "peach": "#e3b36a",
     "rose": "#e85d8f",
-    "blush": "#f4b6c2",
     "lilac": "#a99bd8",
     "red": "#e0445e",
-    "yellow": "#f2d49b"
+    "yellow": "#f2d49b",
+    "white": "#ffffff",
+    "black": "#000000",
+    "tint_pending": "#2c1420",
+    "tint_success": "#1e2a18",
+    "tint_error": "#3d1424",
+    "tint_page": "#1a0910",
+    "tint_info": "#2c1a33"
   }
 }

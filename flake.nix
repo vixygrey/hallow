@@ -34,10 +34,23 @@
     # The CachyOS kernel. It deliberately does not follow our nixpkgs, so its
     # kernels match what its binary cache has already built.
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel";
+
+    # Gildframe, whose estate.kdl is the single Estate palette. Not a flake:
+    # pkgs/gildframe.nix builds it, and check-flake uses it to check that
+    # theme/palette.json hasn't drifted (ADR-0009).
+    gildframe = {
+      url = "github:vixygrey/gildframe";
+      flake = false;
+    };
   };
 
   outputs =
-    inputs@{ nixpkgs, home-manager, ... }:
+    inputs@{
+      nixpkgs,
+      home-manager,
+      gildframe,
+      ...
+    }:
     let
       # Your login name on every host.
       user = "grey";
@@ -60,7 +73,8 @@
       };
 
       # The apps nixpkgs lacks, pinned by sha256. Build one alone to review
-      # it: `nix build .#iamlive`.
+      # it: `nix build .#iamlive`. Gildframe is a check, not an app: it is
+      # built from its source input, and no host installs it (ADR-0009).
       packages.x86_64-linux =
         let
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
@@ -68,6 +82,7 @@
         {
           croft = pkgs.callPackage ./pkgs/croft.nix { };
           iamlive = pkgs.callPackage ./pkgs/iamlive.nix { };
+          gildframe = pkgs.callPackage ./pkgs/gildframe.nix { src = gildframe; };
         };
     };
 }

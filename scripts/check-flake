@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Evaluate every host and every Home Manager file without building anything.
-# Needs Nix on x86_64 Linux: Ryoku's packaging reads fetched sources while it
-# evaluates, and those builds only run there.
+# Evaluate every host and every Home Manager file without building them, and
+# check that theme/palette.json is still Gildframe's output for estate.kdl,
+# which builds Gildframe (ADR-0009). Needs Nix on x86_64 Linux: Ryoku's
+# packaging reads fetched sources while it evaluates, and those builds only run
+# there.
 # Extra arguments, such as --override-input, go to every nix command.
 set -euo pipefail
 
@@ -29,3 +31,8 @@ while IFS= read -r host; do
   nix_flake eval --raw --show-trace --no-write-lock-file "$@" \
     ".#nixosConfigurations.\"$host\".config.system.build.toplevel.drvPath" >/dev/null
 done <<<"$hosts"
+
+# theme/palette.json is generated (ADR-0009): it must be exactly what
+# Gildframe's paint json prints for estate.kdl.
+echo "Checking theme/palette.json against Gildframe's estate.kdl"
+nix_flake run --no-write-lock-file "$@" .#gildframe -- paint json --check theme/palette.json

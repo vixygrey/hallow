@@ -58,7 +58,7 @@ Accounts, vaults, cloud credentials and keys stay your own work: Hallow installs
 
 ```
 flake.nix                 hosts and inputs; set your login name here (`user`)
-theme/palette.json        Estate's colours: the one source of truth
+theme/palette.json        Estate's colours, generated from Gildframe's estate.kdl
 estate/palette.nix        the palette, read into Nix
 estate/lockscreen/estate/ optional: an Estate lock screen skin (see docs)
 modules/common.nix        nix, boot, locale, audio, your user, Home Manager wiring, `nh`
@@ -301,7 +301,7 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
 
 Install the tools pinned in [mise.toml](mise.toml) with `mise trust && mise install`, run `pnpm install`, then run `./scripts/verify`.
 It checks shell formatting and lint, Markdown and YAML formatting, and that every sigil draws from the Estate palette.
-On x86_64 Linux with Nix, it also evaluates every host with `./scripts/check-flake`; elsewhere CI does that for you.
+On x86_64 Linux with Nix, it also evaluates every host with `./scripts/check-flake`, and checks that `theme/palette.json` is still what Gildframe's `paint json` prints for the Estate palette; elsewhere CI does that for you.
 
 ## What was checked, and what wasn't
 

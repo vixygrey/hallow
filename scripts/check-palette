@@ -1,25 +1,19 @@
 #!/usr/bin/env bash
 # Hold every sigil to the Estate palette: each colour in dotfiles/ and in the
-# Nix modules must be one of theme/palette.json's colours, or one of the few
-# named exceptions below.
+# Nix modules must be one of theme/palette.json's colours. That file is
+# generated from Gildframe's estate.kdl, which holds every colour the estate
+# uses, so there are no exceptions (ADR-0009).
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-
-# Pure white and black (Kitty's bright white, the theme's shadow), and the
-# dark tints OMP needs for its tool and page backgrounds.
-exceptions=(
-  "#ffffff" "#000000"
-  "#2c1420" "#1e2a18" "#3d1424" "#1a0910" "#2c1a33"
-)
 
 palette="$(grep -oE '#[0-9a-fA-F]{6}' theme/palette.json | tr 'A-F' 'a-f')"
 if [[ -z "$palette" ]]; then
   printf 'ERROR: theme/palette.json holds no colours\n' >&2
   exit 1
 fi
-allowed="$(printf '%s\n' "$palette" "${exceptions[@]}" | sort -u)"
+allowed="$(printf '%s\n' "$palette" | sort -u)"
 
 status=0
 while IFS= read -r -d '' file; do
