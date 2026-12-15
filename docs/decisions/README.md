@@ -5,10 +5,11 @@ Documents cite records by their id, for example "ADR-0001".
 An accepted record changes only through a new one that supersedes it.
 To add one, copy [0000-template.md](0000-template.md) to the next number and add a row below.
 
-| ADR                                            | Decision                                                                                       | Status   |
-| :--------------------------------------------- | :--------------------------------------------------------------------------------------------- | :------- |
-| [0001](0001-record-decisions.md)               | Hallow records its design decisions as numbered ADRs                                           | Accepted |
-| [0002](0002-plain-meaning-beside-the-theme.md) | Hallow keeps a small themed vocabulary, and every themed word has its plain meaning beside it  | Accepted |
-| [0003](0003-ryoku-owns-the-desktop.md)         | Ryoku owns the desktop and its files, and Hallow lays its changes over them through user_edits | Accepted |
-| [0004](0004-unfree-packages-by-name.md)        | Unfree packages are allowed only by name, through hallow.unfree                                | Accepted |
-| [0005](0005-rebase-merge-only.md)              | Pull requests merge with rebase-merge only, and every commit is atomic                         | Accepted |
+| ADR                                                  | Decision                                                                                                | Status                                                             |
+| :--------------------------------------------------- | :------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------- |
+| [0001](0001-record-decisions.md)                     | Hallow records its design decisions as numbered ADRs                                                    | Accepted                                                           |
+| [0002](0002-plain-meaning-beside-the-theme.md)       | Hallow keeps a small themed vocabulary, and every themed word has its plain meaning beside it           | Accepted                                                           |
+| [0003](0003-ryoku-owns-the-desktop.md)               | Ryoku owns the desktop and its files, and Hallow lays its changes over them through user_edits          | Superseded by [0006](0006-ryoku-files-by-ryokus-own-mechanisms.md) |
+| [0004](0004-unfree-packages-by-name.md)              | Unfree packages are allowed only by name, through hallow.unfree                                         | Accepted                                                           |
+| [0005](0005-rebase-merge-only.md)                    | Pull requests merge with rebase-merge only, and every commit is atomic                                  | Accepted                                                           |
+| [0006](0006-ryoku-files-by-ryokus-own-mechanisms.md) | Hallow delivers each file Ryoku also manages through the mechanism Ryoku provides for that kind of file | Accepted                                                           |

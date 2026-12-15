@@ -8,9 +8,9 @@ Formats below can change; re-check them against the source before building on th
 
 ## The ground rules
 
-- **Ryoku owns `~/.config/ryoku`.** Its NixOS module refuses Home Manager files there, except under `~/.config/ryoku/user_edits/`, which it lays over its own config.
-- **Colours are a Ryoku theme**, not Stylix. `home/estate-ryoku.nix` writes `~/.local/share/ryoku/themes/estate/scheme.json`, and matugen spreads it to every app Ryoku themes (Kitty, GTK, Qt, btop, yazi, Hyprland borders and about 20 more).
-- **Everything else visual is a rice**: one document that carries the look keys of `shell.json`, `launcher.json`, `hypr.json`, `ryogami.json` and friends. Applying a rice sets only the keys it carries and leaves the rest alone. The `estate-look` user service installs the rice and applies it, then selects the Estate theme, whenever either changes.
+- **Ryoku owns `~/.config/ryoku`.** Its NixOS module refuses Home Manager files there, except under `~/.config/ryoku/user_edits/`, which it lays over its own config. Its materializer skips symlinks there, so Hallow copies regular files in ([ADR-0006](decisions/0006-ryoku-files-by-ryokus-own-mechanisms.md)).
+- **Colours are a Ryoku theme**, not Stylix. `home/estate-ryoku.nix` writes `~/.local/share/ryoku/themes/estate/scheme.json`, and matugen spreads it to every app Ryoku themes (Kitty, GTK, Qt, btop, Hyprland borders and about 20 more). Yazi is the exception: `estate-look` turns it off in matugen's per-app list, so Hallow's own yazi theme stays ([ADR-0006](decisions/0006-ryoku-files-by-ryokus-own-mechanisms.md)).
+- **Everything else visual is a rice**: one document that carries the look keys of `shell.json`, `launcher.json`, `hypr.json`, `ryogami.json` and friends. Applying a rice sets only the keys it carries and leaves the rest alone. The `estate-look` user service turns Yazi off in matugen's per-app list, installs the rice and applies it, selects the Estate Starship layout, then selects the Estate theme, whenever any of them changes.
 
 ## Fonts: done, in the rice
 
