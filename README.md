@@ -184,14 +184,7 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
    ```
 
    It should say `active (exited)`.
-   On the dev machines it can say `failed (Result: timeout)` instead: on the first switch, Home Manager waits for the local models to download and gives up after five minutes ([#260](https://github.com/vixygrey/hallow/issues/260)).
-   Your files are already in place when that happens.
-   Follow the download until `llama-models` finishes (Ctrl+C stops following, not the download), then run Home Manager again:
-
-   ```sh
-   journalctl --user -fu llama-models
-   sudo systemctl restart home-manager-$USER.service
-   ```
+   If it says `failed`, read why with `journalctl -b -u home-manager-$USER.service`.
 
 3. Check that Estate applied on this first login:
 
@@ -212,6 +205,14 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
 
    ```sh
    tr ' ' '\n' < /proc/cmdline | grep ttm
+   ```
+
+   The local models download in the background after the first switch, about 34 GB.
+   Follow it with the command below (Ctrl+C stops following, not the download).
+   `systemctl --user status llama-models` says `active (running)` while it downloads and `active (exited)` once every model is present; until then, a request for a model still downloading fails.
+
+   ```sh
+   journalctl --user -fu llama-models
    ```
 
 5. Run Ryoku's health check:
@@ -258,7 +259,7 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
 - **UI font.** The rice sets JetBrainsMono for both the UI and the terminal. Ryoku's own UI default is Space Grotesk. See `docs/ryoku-authoring.md`.
 - **Fastfetch** is Ryoku's: its own config, themed by matugen and edited in the Hub.
 - **GPU memory on the dev machines.** Each sets `hallow.circles.ai.gttGiB = 48`, so the GPU may map up to 48 GiB of the 64 GB for local models. That's a ceiling, not a reservation. Memory the firmware sets aside as dedicated VRAM (the UMA frame buffer, set in the BIOS) comes out of the RAM Linux sees, before any of this applies. Keep it small and let the GTT limit do the work. Check after boot with `cat /proc/cmdline`.
-- **Local models** live in `~/models`, not the Nix store. At login the `llama-models` service fetches any that are missing (about 34 GB the first time; follow it with `journalctl --user -fu llama-models`). Then `llama-server` serves them on `127.0.0.1:8080`, loading one at a time as requests name them. The models and their pinned revisions are in `modules/circles/ai.nix`, the presets in `dotfiles/.config/llama.cpp/models.ini`. llama.cpp comes from nixos-unstable, because 26.11's is too old for Inkling 2.
+- **Local models** live in `~/models`, not the Nix store. At login the `llama-models` service fetches any that are missing (about 34 GB the first time; follow it with `journalctl --user -fu llama-models`). `llama-server` starts without waiting for that, and serves them on `127.0.0.1:8080` as they arrive, loading one at a time as requests name them. The models and their pinned revisions are in `modules/circles/ai.nix`, the presets in `dotfiles/.config/llama.cpp/models.ini`. llama.cpp comes from nixos-unstable, because 26.11's is too old for Inkling 2.
 - **Docker and Podman** both run on the dev machines. Podman is rootless, with Docker compatibility off, so `docker` always means Docker and `podman` always means Podman.
 - **gh** isn't in any circle, but Ryoku's base set still installs it.
 - **Croft wears Estate** through a theme-only extension in `~/.config/croft/extensions/theme-estate/`. The first switch selects it by writing `~/.config/croft/config.json`, only if that file doesn't exist yet. After that the file is Croft's, and its theme picker is yours. On a machine where Croft already has a config, pick **Estate** once in Croft's theme picker. Disable the extension in Croft's Extensions view rather than uninstalling it: Home Manager owns its file.
