@@ -1,11 +1,31 @@
 #!/usr/bin/env bash
-# Evaluate both hosts and every Home Manager file without building anything.
+# Evaluate every host and every Home Manager file without building anything.
 # Needs Nix on x86_64 Linux: Ryoku's packaging reads fetched sources while it
 # evaluates, and those builds only run there.
+# Extra arguments, such as --override-input, go to every nix command.
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-nix --extra-experimental-features 'nix-command flakes' \
-  flake check --no-build --show-trace --no-write-lock-file "$@"
+nix_flake() {
+  nix --extra-experimental-features 'nix-command flakes' "$@"
+}
+
+nix_flake flake check --no-build --show-trace --no-write-lock-file "$@"
+
+# nix flake check only checks that each host's system is a derivation; it
+# never computes the derivation's path. nixpkgs refuses unfree, broken and
+# insecure packages, and NixOS checks its assertions, only when that path is
+# computed, so evaluate it for every host, as nixos-rebuild does.
+hosts="$(nix_flake eval --raw --no-write-lock-file "$@" .#nixosConfigurations \
+  --apply 'hosts: builtins.concatStringsSep "\n" (builtins.attrNames hosts)')"
+if [ -z "$hosts" ]; then
+  echo "ERROR: the flake defines no nixosConfigurations to evaluate" >&2
+  exit 1
+fi
+while IFS= read -r host; do
+  echo "Evaluating the system derivation of host '$host'"
+  nix_flake eval --raw --show-trace --no-write-lock-file "$@" \
+    ".#nixosConfigurations.\"$host\".config.system.build.toplevel.drvPath" >/dev/null
+done <<<"$hosts"
