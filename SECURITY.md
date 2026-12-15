@@ -1,0 +1,43 @@
+# Security policy
+
+## Status and supported versions
+
+Hallow has no releases: a machine builds whatever `main` holds when it is cloned or pulled.
+Only the latest `main` receives security fixes, so pull and run `nh os switch` to pick one up.
+
+## Reporting a vulnerability
+
+Report vulnerabilities privately, through GitHub's [private vulnerability reporting](https://github.com/vixygrey/hallow/security/advisories/new).
+Do not open a public issue, pull request, or discussion for a suspected vulnerability.
+
+A useful report says what the problem is, which commit it affects, which host and circles it needs, how to reproduce it, and what an attacker gains.
+If an AI tool helped you find or write it up, confirm the problem yourself first and include a working reproduction.
+
+## What to expect
+
+Hallow is maintained by one person, so these are targets, not guarantees:
+
+- an acknowledgement within 7 days;
+- a fix prepared privately, landed on `main`, then published as a GitHub security advisory that credits you unless you prefer otherwise.
+
+If you hear nothing after 7 days, follow up on the advisory.
+
+## Scope
+
+Hallow builds whole NixOS machines, so it runs as root at build time and decides what every host installs, starts, and exposes.
+In scope is anything that breaks the promises it makes about that power:
+
+- a pinned download that can change without its pin changing: the apps in `pkgs/`, pinned by sha256, and the `ai` circle's models, pinned to a Hugging Face revision;
+- a service that listens beyond the machine itself, such as llama.cpp, which promises `127.0.0.1:8080` only;
+- Hallow writing or reading your accounts, vaults, cloud credentials, or keys, which stay your own work;
+- `jj push` sending commits that its gitleaks scan should have stopped;
+- a sigil (configuration file) or circle (group of applications) that weakens a security default of NixOS, Ryoku, or an application without saying so beside it;
+- a workflow in `.github/workflows/` that leaks a secret, or puts a commit on `main` without the checks and approval it promises.
+
+Out of scope: vulnerabilities in NixOS, nixpkgs, Home Manager, Ryoku, Quickening, or the applications Hallow installs, which go to their own projects; and anything that needs root on the machine or control of your GitHub account already.
+
+## Dependencies
+
+Packages come from nixpkgs wherever it has them, and the few it lacks are pinned in `pkgs/` to an upstream release by sha256.
+The flake's inputs aren't locked in this repository yet: each machine locks them on its first build, until `flake.lock` is committed ([#208](https://github.com/vixygrey/hallow/issues/208)).
+Dependabot keeps the GitHub Actions, npm, and pre-commit dependencies current after a 7-day cooldown, and pnpm refuses package versions younger than that.

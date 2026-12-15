@@ -7,7 +7,7 @@ This page is the short version for people; [AGENTS.md](AGENTS.md) has the full r
 
 - Read the [README](README.md), then the decision records in [docs/decisions/](docs/decisions/): they say why Hallow works the way it does.
 - Every change starts with an issue. Use the form that fits: **Grievance** (bug report), **Petition** (feature request), or **Writ** (planned work).
-- Report security problems privately, through [private vulnerability reporting](https://github.com/vixygrey/hallow/security/advisories/new), never in a public issue.
+- Report security problems privately, through [private vulnerability reporting](https://github.com/vixygrey/hallow/security/advisories/new), never in a public issue. [SECURITY.md](SECURITY.md) says what's in scope and what to expect.
 
 ## Making a change
 
