@@ -77,6 +77,14 @@ in
         home.sessionVariables = {
           PNPM_HOME = "${config.xdg.dataHome}/pnpm";
           UV_TOOL_BIN_DIR = "${config.home.homeDirectory}/.local/bin";
+
+          # npm waits 7 days before installing a new package version, and runs
+          # no install scripts, for every project (#286). These are variables,
+          # not ~/.npmrc, because `npm login` keeps your tokens in that file.
+          # They outrank a project's .npmrc; for one deliberate exception, pass
+          # --min-release-age=0 or --ignore-scripts=false on that command.
+          NPM_CONFIG_MIN_RELEASE_AGE = "7";
+          NPM_CONFIG_IGNORE_SCRIPTS = "true";
         };
         home.sessionPath = [
           "${config.home.homeDirectory}/.local/bin"
@@ -95,6 +103,11 @@ in
           # jjui never writes its config.toml, so Home Manager can own it.
           "jjui/config.toml".source = ../../dotfiles/.config/jjui/config.toml;
           "jjui/themes/estate.toml".source = ../../dotfiles/.config/jjui/themes/estate.toml;
+
+          # pnpm and uv wait 7 days before installing a new package version, and
+          # neither runs a package's own code at install time (#286).
+          "pnpm/config.yaml".source = ../../dotfiles/.config/pnpm/config.yaml;
+          "uv/uv.toml".source = ../../dotfiles/.config/uv/uv.toml;
 
           # Croft's Estate theme, as a theme-only extension Croft loads at launch.
           "croft/extensions/theme-estate/extension.toml".source =

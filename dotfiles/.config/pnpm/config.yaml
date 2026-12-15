@@ -1,0 +1,8 @@
+# pnpm's global settings, owned by Hallow (#286). Every project waits 7 days
+# (10080 minutes) before installing a new package version, so a poisoned release
+# is usually caught and pulled first. Setting it here also makes it strict.
+# Dependencies' build scripts stay blocked, as pnpm does by default: allow one by
+# name in the project's pnpm-workspace.yaml with `allowBuilds`.
+# For an urgent fix, list the package under `minimumReleaseAgeExclude` in the
+# project's pnpm-workspace.yaml.
+minimumReleaseAge: 10080

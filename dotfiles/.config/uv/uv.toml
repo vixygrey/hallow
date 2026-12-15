@@ -1,0 +1,12 @@
+# uv's user-wide settings, owned by Hallow (#286). A project's own pyproject.toml
+# or uv.toml outranks this file.
+
+# Install no package version younger than 7 days, so a poisoned release is
+# usually caught and pulled first. For one urgent fix, `--exclude-newer` on that
+# command, or `exclude-newer-package` in the project.
+exclude-newer = "7 days"
+
+# Never build a package from source, which runs the package's own code: only
+# prebuilt wheels install. A project that needs a source build sets
+# `no-build = false` in its own [tool.uv] table.
+no-build = true
