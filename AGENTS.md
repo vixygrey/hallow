@@ -22,6 +22,7 @@ CI's `nix` job evaluates every host on each pull request, and builds Gildframe t
 | Which packages a host installs                                                 | [ADR-0004](docs/decisions/0004-unfree-packages-by-name.md) and [Hallow's own rules](#hallows-own-rules) below                                  |
 | How pull requests land, `land.yml`, or CI's `commits` job                      | [ADR-0007](docs/decisions/0007-land-workflow.md)                                                                                               |
 | `theme/palette.json`, the Estate colours, or the Gildframe flake input         | [ADR-0009](docs/decisions/0009-palette-from-gildframe.md)                                                                                      |
+| The `sandbox` command, the `omp` wrapper, or what sandboxed code can see       | [ADR-0010](docs/decisions/0010-sandbox.md)                                                                                                     |
 
 Add a row whenever a decision record governs a specific area of the code.
 
