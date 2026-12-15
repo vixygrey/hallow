@@ -9,7 +9,10 @@
   ...
 }:
 {
-  imports = [ ./circles ];
+  imports = [
+    ./circles
+    ./clamav.nix
+  ];
 
   options.hallow.unfree = lib.mkOption {
     type = lib.types.listOf lib.types.str;

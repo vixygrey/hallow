@@ -35,6 +35,10 @@
     other.enable = true;
   };
 
+  # A weekly malware scan of ~/Downloads, which on a dev machine holds what
+  # browsers and tools fetched (#286).
+  hallow.clamav.enable = true;
+
   # Framework firmware arrives through fwupd: run `fwupdmgr update`.
   services.fwupd.enable = true;
 
