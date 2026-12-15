@@ -138,11 +138,14 @@ in
       systemd.user.services.llama-models = {
         Unit.Description = "Fetch Hallow's local models into ~/models";
         Service = {
-          Type = "oneshot";
+          # exec, not oneshot: the unit counts as started once the fetch is
+          # running, so Home Manager's activation, which waits for every unit
+          # it starts and has five minutes, never waits for a download.
+          Type = "exec";
+          # Reads active (exited) once every model is present.
           RemainAfterExit = true;
           ExecStart = lib.getExe fetchModels;
           Environment = [ "HF_HUB_DISABLE_TELEMETRY=1" ];
-          TimeoutStartSec = "infinity";
           # Offline at login: try again in a minute.
           Restart = "on-failure";
           RestartSec = 60;
@@ -155,12 +158,11 @@ in
       systemd.user.services.llama-server = {
         Unit = {
           Description = "llama.cpp Vulkan router server";
-          # Serves whatever models are already present, even if a fetch fails.
+          # Starts the fetch, but doesn't wait for it: a model's file is read
+          # only when a request loads it, so the server serves whatever is
+          # present, and a model still downloading fails only its own request.
           Wants = [ "llama-models.service" ];
-          After = [
-            "llama-models.service"
-            "graphical-session.target"
-          ];
+          After = [ "graphical-session.target" ];
           X-Restart-Triggers = [ presets ];
         };
         Service = {
