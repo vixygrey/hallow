@@ -291,11 +291,13 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
 
 Install the tools pinned in [mise.toml](mise.toml) with `mise trust && mise install`, run `pnpm install`, then run `./scripts/verify`.
 It checks shell formatting and lint, Markdown and YAML formatting, and that every sigil draws from the Estate palette.
-On x86_64 Linux with Nix, it also evaluates both hosts with `nix flake check`; elsewhere CI does that for you.
+On x86_64 Linux with Nix, it also evaluates every host with `./scripts/check-flake`; elsewhere CI does that for you.
 
 ## What was checked, and what wasn't
 
-CI evaluates both hosts against nixos-26.11, Home Manager release-26.11, Ryoku's stable lane and the current nix-cachyos-kernel, with no build.
+CI evaluates every host against nixos-26.11, Home Manager release-26.11, Ryoku's stable lane and the current nix-cachyos-kernel, with no build.
+It runs `nix flake check`, then evaluates each host's system derivation the way `nixos-rebuild` does, so an unfree package missing from `hallow.unfree`, a broken or insecure package, and a failed NixOS assertion all fail CI.
+That second step evaluates every package each host installs, so it takes longer than `nix flake check` alone.
 
 Not checked:
 
