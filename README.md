@@ -75,22 +75,72 @@ scripts/                  ./scripts/verify and the checks it runs
 
 ## Installing on a new machine
 
-1. Install NixOS 26.11 from the ISO, as usual. Note the `system.stateVersion` the installer writes in `/etc/nixos/configuration.nix`.
-2. Get this flake onto the machine at `~/nixos-config`, the path `nh` and Ryoku's updater expect:
+Run these on the machine you are installing, in order.
+Where a command differs by host, each host has its own.
+
+1. Install NixOS 26.11 from the ISO, as usual, and log in as the user you created.
+   Note the `system.stateVersion` the installer wrote, which step 5 needs:
 
    ```sh
-   nix-shell -p git --run 'git clone https://github.com/vixygrey/hallow ~/nixos-config'
+   grep -n stateVersion /etc/nixos/configuration.nix
+   ```
+
+2. Open a shell with git in it, and run steps 3 to 6 inside it.
+   A fresh NixOS has no git, and both the clone and the first build need it.
+   Hallow installs git itself, so you need this shell only this once.
+
+   ```sh
+   nix-shell -p git
+   ```
+
+3. Clone Hallow to `~/nixos-config`, the path `nh` and Ryoku's updater expect:
+
+   ```sh
+   git clone https://github.com/vixygrey/hallow ~/nixos-config
    cd ~/nixos-config
    ```
 
-3. Replace the placeholder hardware file with the real one (`gaming`, `dev-desktop` or `dev-laptop`):
+4. Replace the placeholder hardware file with the one the installer wrote, for the host you are installing.
+   `gaming`:
 
    ```sh
    cp /etc/nixos/hardware-configuration.nix hosts/gaming/hardware-configuration.nix
    ```
 
-4. Check `user` in `flake.nix` and `system.stateVersion` in `hosts/<host>/default.nix`. Use the installer's value: it is not the version you run, and it never changes.
-5. Build and switch. On the gaming rig, the extra flags let this first build download the CachyOS kernel instead of compiling it; later builds read the cache from the config.
+   `dev-desktop`:
+
+   ```sh
+   cp /etc/nixos/hardware-configuration.nix hosts/dev-desktop/hardware-configuration.nix
+   ```
+
+   `dev-laptop`:
+
+   ```sh
+   cp /etc/nixos/hardware-configuration.nix hosts/dev-laptop/hardware-configuration.nix
+   ```
+
+5. Set your login name, and check the state version.
+   `user` in `flake.nix` is the account Hallow sets up: your desktop, shell and sigils go to it.
+   It ships as the maintainer's, `grey`, so set it to yours:
+
+   ```sh
+   sed -i "s/user = \"grey\";/user = \"$(whoami)\";/" flake.nix
+   grep -n 'user = ' flake.nix
+   ```
+
+   The `grep` should print your login name.
+   Then compare each host's `system.stateVersion` with the installer's:
+
+   ```sh
+   grep -n stateVersion hosts/*/default.nix /etc/nixos/configuration.nix
+   ```
+
+   Your host's value must match the installer's.
+   It is not the NixOS version you run, and it never changes.
+   If it differs, set your host's to the installer's in `hosts/<host>/default.nix`.
+
+6. Build and switch.
+   `gaming` (the extra flags let this first build download the CachyOS kernel instead of compiling it; later builds read the cache from the config):
 
    ```sh
    sudo nixos-rebuild switch --flake .#gaming \
@@ -98,22 +148,107 @@ scripts/                  ./scripts/verify and the checks it runs
      --option extra-trusted-public-keys lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=
    ```
 
-   The dev machines need no extra flags: `sudo nixos-rebuild switch --flake .#dev-desktop` (or `.#dev-laptop`).
-   After that, `nh os switch` picks the host by its hostname.
+   `dev-desktop`:
 
-6. Reboot. At the login screen, pick **Ryoku (Hyprland)** for the desktop, or **Steam** for a SteamOS-like session on the gaming rig. On the first desktop login, `estate-look` applies Estate. Commit `flake.lock`.
+   ```sh
+   sudo nixos-rebuild switch --flake .#dev-desktop
+   ```
+
+   `dev-laptop`:
+
+   ```sh
+   sudo nixos-rebuild switch --flake .#dev-laptop
+   ```
+
+   `warning: Git tree '…' is dirty` is expected: it is your hardware file and login name, which you commit after the first boot.
+   If the build stops with `executing "git": No such file or directory`, it ran outside the step 2 shell: run `nix-shell -p git` again, then `cd ~/nixos-config`, and repeat this step.
+
+7. Leave the git shell and reboot.
+   The first switch changes the hostname, kernel options and hardware support, and some of that takes effect only at boot.
+
+   ```sh
+   exit
+   sudo reboot
+   ```
 
 If Home Manager finds a file of yours where it wants to place a sigil, it moves yours aside with a `.pre-hm` suffix rather than overwriting it.
 
-After that:
+## After the first boot
 
-```sh
-nh os switch        # scry first: shows what changes, then asks before switching
-nix flake update    # newer packages within 26.11, and Ryoku's latest stable
-ryoku update        # or let Ryoku advance just its own input
-```
+1. At the login screen, pick **Ryoku (Hyprland)** for the desktop, or **Steam** for a SteamOS-like session on the gaming rig.
 
-If an update breaks something, pick the previous generation from the boot menu.
+2. Check that Home Manager finished setting up your account:
+
+   ```sh
+   systemctl status home-manager-$USER.service
+   ```
+
+   It should say `active (exited)`.
+   On the dev machines it can say `failed (Result: timeout)` instead: on the first switch, Home Manager waits for the local models to download and gives up after five minutes ([#260](https://github.com/vixygrey/hallow/issues/260)).
+   Your files are already in place when that happens.
+   Follow the download until `llama-models` finishes (Ctrl+C stops following, not the download), then run Home Manager again:
+
+   ```sh
+   journalctl --user -fu llama-models
+   sudo systemctl restart home-manager-$USER.service
+   ```
+
+3. Check that Estate applied on this first login:
+
+   ```sh
+   systemctl --user status estate-look
+   ```
+
+   It should say `active (exited)`.
+   If it failed or never ran, run it by hand and read its log:
+
+   ```sh
+   systemctl --user start estate-look
+   journalctl --user -u estate-look
+   ```
+
+4. On the dev machines, check that the GPU memory limit took effect.
+   This should print two lines, `ttm.pages_limit=…` and `ttm.page_pool_size=…`:
+
+   ```sh
+   tr ' ' '\n' < /proc/cmdline | grep ttm
+   ```
+
+5. Run Ryoku's health check:
+
+   ```sh
+   ryoku doctor
+   ```
+
+   Most of what it reports is about Ryoku itself.
+   Two lines concern Hallow:
+   - `failed services` naming `home-manager-<you>.service`: see step 2.
+   - `user edits overlay`, reporting that it moved `fastfetch/config.jsonc` and `starship.toml` out of the overlay.
+     The current Ryoku doesn't apply Hallow's versions of the Fastfetch, Starship, yazi and btop configs, so those tools show Ryoku's ([#261](https://github.com/vixygrey/hallow/issues/261)).
+
+6. Commit this machine's files: its hardware file, your login name, and `flake.lock`, which pins every input to the versions you just installed.
+   If git asks who you are, set `git config --global user.name` and `git config --global user.email` first.
+
+   ```sh
+   cd ~/nixos-config
+   git add hosts/$(hostname)/hardware-configuration.nix flake.nix flake.lock
+   git commit -m "chore($(hostname)): add this machine's hardware, user and lock file"
+   ```
+
+   The commit stays on this machine; push it to a fork of your own if you want it kept elsewhere.
+
+7. From now on, use `nh os switch`, never `nixos-rebuild`.
+   It picks the host by its hostname, shows what will change, and asks before switching:
+
+   ```sh
+   nh os switch        # scry first: shows what changes, then asks before switching
+   nix flake update    # newer packages within 26.11, and Ryoku's latest stable
+   ryoku update        # or let Ryoku advance just its own input
+   ```
+
+   If an update breaks something, pick the previous generation from the boot menu.
+
+8. Optional: the sign-ins and choices in [Things to decide](#things-to-decide) below, such as Zen's palette bridge, OMP's cloud fallbacks, and the `docker` group.
 
 ## Things to decide
 
