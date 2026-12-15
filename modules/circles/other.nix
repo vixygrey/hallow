@@ -10,6 +10,17 @@
 let
   ompSeed = ../../dotfiles/.omp/agent/config.yml;
   herdrSeed = ../../dotfiles/.config/herdr/config.toml;
+
+  # OMP runs in the sandbox (ADR-0010): it sees the project and ~/.omp, and
+  # none of your keys, tokens or browser data. `omp-unsandboxed` is the
+  # deliberate way out, for what needs them: signing, pushing, cloud commands.
+  sandbox = pkgs.callPackage ../../pkgs/sandbox.nix { };
+  omp = pkgs.writeShellScriptBin "omp" ''
+    exec ${lib.getExe sandbox} --with .omp -- ${lib.getExe pkgs.omp} "$@"
+  '';
+  ompUnsandboxed = pkgs.writeShellScriptBin "omp-unsandboxed" ''
+    exec ${lib.getExe pkgs.omp} "$@"
+  '';
 in
 {
   options.hallow.circles.other.enable = lib.mkEnableOption "the other circle";
@@ -34,6 +45,7 @@ in
         home.packages = with pkgs; [
           podman-compose
           omp
+          ompUnsandboxed
           herdr
           rsync
           rclone

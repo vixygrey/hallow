@@ -56,6 +56,10 @@
       "kernel.unprivileged_bpf_disabled" = 1;
       "net.core.bpf_jit_harden" = 2;
       "kernel.kexec_load_disabled" = 1;
+      # No process may push keystrokes into a terminal (TIOCSTI), so sandboxed
+      # code can't type into the terminal it was started from, and the
+      # sandbox can leave OMP its terminal (ADR-0010).
+      "dev.tty.legacy_tiocsti" = 0;
     };
 
     # Nothing enters uninvited, the network included (ADR-0008): default-deny

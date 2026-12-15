@@ -70,6 +70,9 @@ in
           ungoogled-chromium
           (callPackage ../../pkgs/croft.nix { })
           (callPackage ../../pkgs/jj-push.nix { })
+          # Runs a command, such as an untrusted build, where it sees only the
+          # project and what it needs (ADR-0010): `sandbox pnpm install`.
+          (callPackage ../../pkgs/sandbox.nix { })
         ];
 
         # Tools you install yourself with `uv tool` or `pnpm add -g` land in
