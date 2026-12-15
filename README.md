@@ -207,8 +207,8 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
    systemctl --user status estate-look
    ```
 
-   It should say `active (exited)`.
-   If it failed or never ran, run it by hand and read its log:
+   It runs once at login and exits, so it should say `inactive (dead)`, with `status=0/SUCCESS` on its `Main PID` line.
+   If it says `failed`, or has no `Main PID` line because it never ran, run it by hand and read its log:
 
    ```sh
    systemctl --user start estate-look
