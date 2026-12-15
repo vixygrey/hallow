@@ -28,7 +28,7 @@ The applications come in circles, one toggle each (`hallow.circles.<name>.enable
 | `desktop`   | LibreOffice, calibre, Bitwarden, Obsidian                                                                                                                                                                                                                                                    |
 | `developer` | uv, xh, mkcert, pnpm, Prettier, ESLint, stylelint, Ruff, ShellCheck, shfmt, pre-commit, gitleaks, ast-grep, delta, Posting, d2, mermaid-cli, gitlogue, yq, lazygit, TypeScript, rustup, Jujutsu with the `jj push` alias (scans for secrets before pushing), jjui, Croft, ungoogled-chromium |
 | `cloud`     | AWS CLI v2, Granted, AWS CDK CLI, Session Manager plugin                                                                                                                                                                                                                                     |
-| `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age                                                                                                                                                                                                                                                     |
+| `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age, libfido2 (`fido2-token`), libsecret (`secret-tool`)                                                                                                                                                                                                |
 | `ai`        | llama.cpp with Vulkan, serving Mistral Small 3.2 and Inkling 2 Mini on `127.0.0.1:8080`; the Hugging Face CLI (`hf`)                                                                                                                                                                         |
 | `other`     | rootless Podman and podman-compose, OMP, herdr (with its OMP integration and skill), rsync, rclone, watchexec, Trippy, doggo, nmap, Lazydocker, dive, hadolint, actionlint, typos, oxipng, jpegoptim, caligula                                                                               |
 
@@ -279,6 +279,46 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
 
 8. Optional: the sign-ins and choices in [Things to decide](#things-to-decide) below, such as Zen's palette bridge, OMP's cloud fallbacks, and the `docker` group.
 
+## Keeping secrets
+
+Code that runs as you, such as a poisoned package or a tricked coding agent, can read every file you can, and send it anywhere.
+Hallow never creates, reads or writes your keys and tokens, but it sets each machine up so they needn't sit in plain files (#286).
+Every host runs Ryoku's GNOME Keyring, which encrypts what it holds at rest and, on NixOS 26.11, includes an SSH agent; the first time in a session, it may ask for its password.
+
+**SSH keys.** Best is a key that lives on a hardware security key (FIDO2), so a copied key file is useless without the device, your PIN and a touch:
+
+```sh
+fido2-token -L                                   # find the security key
+fido2-token -S /dev/hidraw0                      # set its PIN once, if it has none (use the path -L printed)
+ssh-keygen -t ed25519-sk -O resident -O verify-required -C "$(id -un)@$(hostname)"
+```
+
+Without one, use an ed25519 key with a passphrase, and add it to the keyring's agent once a session with `ssh-add`, so you type the passphrase once.
+`echo "$SSH_AUTH_SOCK"` should print a path ending in `gcr/ssh`: the agent's socket sets it in your session when it starts. If it prints nothing, add `export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"` to `~/.zshrc.local`.
+Either kind of key can also sign your commits, as AGENTS.md describes; a security key asks for a touch each time it signs.
+
+**AWS.** Sign in through IAM Identity Center (SSO), so sessions expire on their own, and keep no long-lived access keys in `~/.aws/credentials`:
+
+```sh
+aws configure sso          # once per profile: the start URL, region and role
+assume my-profile          # Granted: signs in when needed, then sets the session in this shell
+```
+
+`aws configure list` shows where the current credentials come from; it shouldn't name a `shared-credentials-file`.
+
+**Tokens and API keys.**
+
+- `gh auth login` keeps GitHub's token in the keyring. For scripts, use a fine-grained token, limited to the repositories it needs, with an expiry.
+- On registries such as npm, use granular tokens, read-only unless the token publishes, with an expiry.
+- For API keys a tool reads from the environment, such as OMP's, store each once in the keyring, and read it in `~/.zshrc.local` instead of writing it there:
+
+  ```sh
+  secret-tool store --label="Anthropic API key" service anthropic       # paste the key at the prompt
+  echo 'export ANTHROPIC_API_KEY="$(secret-tool lookup service anthropic)"' >> ~/.zshrc.local
+  ```
+
+  The file then holds no secret, and the key stays encrypted at rest. Code running as you while the keyring is unlocked can still ask for it, so this narrows the risk rather than ending it.
+
 ## Things to decide
 
 - **Ryoku's optional apps** are set per host: the gaming rig drops Docker, VM tools, openrgb, songrec and upscale; the dev machines keep Docker and VM tools and drops the gaming tools. Docker needs `sudo` unless you join the `docker` group (see the comment in `modules/dev.nix` for why that's off by default).
@@ -295,8 +335,8 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
 - **Croft releases often.** To update it, change `version` and `hash` in `pkgs/croft.nix` together, from the release's `SHA256SUMS`.
 - **OMP runs on the local models**, falling back to GPT, then Claude, then Gemini, when llama-server can't answer. `~/.omp/agent/models.yml` and `APPEND_SYSTEM.md` are Home Manager's. `APPEND_SYSTEM.md` makes Mermaid OMP's diagram tool, rendered with `mmdc`. `config.yml` is written once, only if it doesn't exist yet, with the model roles, the fallbacks and the Estate theme. After that it's OMP's, so `/settings` and `/model` keep working, but later changes to `dotfiles/.omp/agent/config.yml` won't reach a machine that already has one. Sign in once on each machine, and keep the credentials out of the repo:
   - ChatGPT: run `/login openai-codex` in OMP.
-  - Claude: put `export ANTHROPIC_API_KEY=...` in `~/.zshrc.local`, and don't also run `/login anthropic`, because a stored sign-in wins over the key.
-  - Gemini: put `export GEMINI_API_KEY=...` in `~/.zshrc.local`. On a machine that already has `config.yml`, add `google/gemini-4-neon` to `retry.fallbackChains.default` yourself.
+  - Claude: keep the key in the keyring and read it in `~/.zshrc.local`, as [Keeping secrets](#keeping-secrets) shows, with `service anthropic` and `ANTHROPIC_API_KEY`. Don't also run `/login anthropic`, because a stored sign-in wins over the key.
+  - Gemini: the same, with `service gemini` and `GEMINI_API_KEY`. On a machine that already has `config.yml`, add `google/gemini-4-neon` to `retry.fallbackChains.default` yourself.
 
 ## Divining the repository
 

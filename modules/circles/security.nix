@@ -1,4 +1,4 @@
-# Scanners and encryption.
+# Scanners, encryption, and tools for keeping secrets out of plain files.
 {
   config,
   lib,
@@ -15,6 +15,11 @@
       gitleaks
       ssh-audit
       age
+      # fido2-token, to list a hardware security key and set its PIN, for SSH
+      # keys that live on the device (README, Keeping secrets).
+      libfido2
+      # secret-tool, to keep API keys in the keyring instead of a plain file.
+      libsecret
       (callPackage ../../pkgs/iamlive.nix { })
     ];
   };
