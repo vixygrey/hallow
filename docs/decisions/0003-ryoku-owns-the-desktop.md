@@ -1,6 +1,6 @@
 # ADR-0003: Ryoku owns the desktop and its files, and Hallow lays its changes over them through user_edits
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0006](0006-ryoku-files-by-ryokus-own-mechanisms.md)
 **Date:** 2026-12-14, in UTC
 **Refs:** [#61](https://github.com/vixygrey/hallow/pull/61), [#204](https://github.com/vixygrey/hallow/issues/204)
 

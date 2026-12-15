@@ -41,11 +41,15 @@ Accounts, vaults, cloud credentials and keys stay your own work: Hallow installs
 ## Who owns what
 
 - **Ryoku** owns the desktop: compositors, shell, bars, launcher, Hub, lock screen, SDDM theme, and app theming through matugen. It also owns `~/.config/ryoku`; its module refuses Home Manager files there, except under `~/.config/ryoku/user_edits/`.
-- **Ryoku materializes its own configs** into `~/.config` at every login. Where it ships a file Hallow also wants (`starship.toml`, `fastfetch/config.jsonc`, `yazi/yazi.toml`, `btop/btop.conf`), Hallow's version goes into `~/.config/ryoku/user_edits/`, which Ryoku lays on top last. Hallow never writes those paths directly, so the two never fight. A change there reaches `~/.config` at the next login, or right away with `systemctl --user restart ryoku-materialize`.
+- **Ryoku materializes its own configs** into `~/.config` at every login. Where it ships a file Hallow also wants, Hallow uses the way in Ryoku provides for that kind of file, and never writes the file itself ([ADR-0006](docs/decisions/0006-ryoku-files-by-ryokus-own-mechanisms.md)):
+  - **yazi and btop**, which Ryoku lays from its own copy every time: Hallow's versions are copied into `~/.config/ryoku/user_edits/` as regular files on each switch, and Ryoku lays them on top. A change reaches `~/.config` at the next login, or right away with `systemctl --user restart ryoku-materialize`.
+  - **Yazi's theme**, which matugen would otherwise rewrite from the palette: Hallow's theme goes into `user_edits` the same way, and `estate-look` turns Yazi off in the Hub's list of apps matugen themes. The other apps on that list keep your choices.
+  - **Fastfetch and Starship**, which Ryoku writes once and then leaves to you and the Hub: Hallow's Fastfetch config travels in the Estate rice, and its prompt is a Starship layout named `estate`. `estate-look` applies both, with their palettes fixed so they keep Estate's colours. Changes you make in the Hub stay until Hallow's versions change, when the next login reapplies Estate.
 - **This flake** adds Estate on top, without touching Ryoku's files:
   - the Estate colour theme, as a Ryoku user theme (`~/.local/share/ryoku/themes/estate/`);
-  - the Estate rice: fonts, Hyprland window look, and the lock screen choice;
-  - a login service, `estate-look`, that installs and applies the rice, then selects the theme, whenever either changes. Hub tweaks between rebuilds are left alone;
+  - the Estate rice: fonts, Hyprland window look, the lock screen choice, and Hallow's Fastfetch readout;
+  - Hallow's prompt, as a Starship layout named `estate` (`~/.config/starship/layouts/estate.toml`);
+  - a login service, `estate-look`, that installs and applies the rice, selects the prompt, then selects the theme, whenever any of them changes. Hub tweaks between rebuilds are left alone;
   - Hallow's hand-drawn Estate sigils for Kitty, Fastfetch, btop, yazi, bat, Helix, Zellij, vivid (`LS_COLORS`), lazygit, Lazydocker, Trippy, Jujutsu, jjui, Croft, OMP and herdr. Fastfetch uses a compact NixOS logo in Estate colours, icon-and-label system, desktop and hardware rows, and GPU memory usage when reported. Where matugen also themes an app, Hallow's sigil wins.
 - **Your own settings** go in `~/.zshrc.local`, which Home Manager never touches.
 
@@ -222,10 +226,7 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
    ```
 
    Most of what it reports is about Ryoku itself.
-   Two lines concern Hallow:
-   - `failed services` naming `home-manager-<you>.service`: see step 2.
-   - `user edits overlay`, reporting that it moved `fastfetch/config.jsonc` and `starship.toml` out of the overlay.
-     The current Ryoku doesn't apply Hallow's versions of the Fastfetch, Starship, yazi and btop configs, so those tools show Ryoku's ([#261](https://github.com/vixygrey/hallow/issues/261)).
+   One line concerns Hallow: `failed services` naming `home-manager-<you>.service`, covered in step 2.
 
 6. Commit this machine's files: its hardware file, your login name, and `flake.lock`, which pins every input to the versions you just installed.
    If git asks who you are, set `git config --global user.name` and `git config --global user.email` first.
@@ -257,7 +258,7 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
 - **ungoogled-chromium** is on the dev machines for testing what Chrome users see, without Google's background calls. Zen stays the default browser, and a policy stops Chromium asking to replace it. It has no Web Store, so extensions install by hand (see ungoogled-chromium's FAQ).
 - **Zen follows Estate** through Ryoku's palette bridge extension, which `home/zen.nix` force-installs. The bridge's service is off until you enable it once in Ryogami, Settings, Integrations.
 - **UI font.** The rice sets JetBrainsMono for both the UI and the terminal. Ryoku's own UI default is Space Grotesk. See `docs/ryoku-authoring.md`.
-- **Fastfetch** is Ryoku's: its own config, themed by matugen and edited in the Hub.
+- **Fastfetch and Starship** show Hallow's readout and prompt, with Ryoku's palette for each pinned to `fixed`. You can still change either in the Hub; the change stays until Hallow's version changes and the next login reapplies Estate.
 - **GPU memory on the dev machines.** Each sets `hallow.circles.ai.gttGiB = 48`, so the GPU may map up to 48 GiB of the 64 GB for local models. That's a ceiling, not a reservation. Memory the firmware sets aside as dedicated VRAM (the UMA frame buffer, set in the BIOS) comes out of the RAM Linux sees, before any of this applies. Keep it small and let the GTT limit do the work. Check after boot with `cat /proc/cmdline`.
 - **Local models** live in `~/models`, not the Nix store. At login the `llama-models` service fetches any that are missing (about 34 GB the first time; follow it with `journalctl --user -fu llama-models`). `llama-server` starts without waiting for that, and serves them on `127.0.0.1:8080` as they arrive, loading one at a time as requests name them. The models and their pinned revisions are in `modules/circles/ai.nix`, the presets in `dotfiles/.config/llama.cpp/models.ini`. llama.cpp comes from nixos-unstable, because 26.11's is too old for Inkling 2.
 - **Docker and Podman** both run on the dev machines. Podman is rootless, with Docker compatibility off, so `docker` always means Docker and `podman` always means Podman.

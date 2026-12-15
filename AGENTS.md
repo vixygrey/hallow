@@ -18,7 +18,7 @@ CI's `nix` job evaluates every host on each pull request, but nothing builds a h
 | Anything                                                                       | The index in [docs/decisions/](docs/decisions/)                                                                                                |
 | A design choice                                                                | The relevant record in [docs/decisions/](docs/decisions/)                                                                                      |
 | Any user-facing text, script output, or wording a model reads                  | [ADR-0002](docs/decisions/0002-plain-meaning-beside-the-theme.md), the [Theme rules](#theme-rules) below, and [CONVENTIONS.md](CONVENTIONS.md) |
-| A file Home Manager writes into `~/.config`, or anything Ryoku also configures | [ADR-0003](docs/decisions/0003-ryoku-owns-the-desktop.md) and "Who owns what" in the [README](README.md)                                       |
+| A file Home Manager writes into `~/.config`, or anything Ryoku also configures | [ADR-0006](docs/decisions/0006-ryoku-files-by-ryokus-own-mechanisms.md) and "Who owns what" in the [README](README.md)                         |
 | Which packages a host installs                                                 | [ADR-0004](docs/decisions/0004-unfree-packages-by-name.md) and [Hallow's own rules](#hallows-own-rules) below                                  |
 | How pull requests merge, or CI's `commits` job                                 | [ADR-0005](docs/decisions/0005-rebase-merge-only.md)                                                                                           |
 
@@ -53,7 +53,7 @@ Hallow adds one stricter rule of its own, in [ADR-0002](docs/decisions/0002-plai
 ## Hallow's own rules
 
 - **Preview before switching.** Document `nh os switch`, which shows what will change first, never a path that switches unseen.
-- **Ryoku's files stay Ryoku's** ([ADR-0003](docs/decisions/0003-ryoku-owns-the-desktop.md)). Never have Home Manager write a file Ryoku materializes into `~/.config`; lay it over through `~/.config/ryoku/user_edits/` instead. Never write inside `~/.config/ryoku` otherwise.
+- **Ryoku's files stay Ryoku's** ([ADR-0006](docs/decisions/0006-ryoku-files-by-ryokus-own-mechanisms.md)). Never have Home Manager write a file Ryoku ships or seeds. A file Ryoku lays at every login goes into `~/.config/ryoku/user_edits/` as a regular file, copied in by `home/common.nix`, never as a Home Manager link. A file matugen renders, such as yazi's `theme.toml`, goes there too, and `estate-look` turns that app off in Ryoku's per-app list so the render leaves it alone. A file Ryoku seeds once, such as Fastfetch's or Starship's, goes through Ryoku's own mechanism for it: the Estate rice or a Starship layout. Inside `~/.config/ryoku`, write only in `user_edits/` and `rices/estate/`.
 - **Every sigil uses the Estate palette** in `theme/palette.json`, which `./scripts/check-palette` enforces.
 - **Prefer nixpkgs.** An app nixpkgs lacks gets a small derivation in `pkgs/`, pinned to an upstream release by sha256 and reviewable on its own.
 - **Unfree packages only by name**, through `hallow.unfree` ([ADR-0004](docs/decisions/0004-unfree-packages-by-name.md)).
