@@ -236,8 +236,17 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
    ryoku doctor
    ```
 
-   Most of what it reports is about Ryoku itself.
-   One line concerns Hallow: `failed services` naming `home-manager-<you>.service`, covered in step 2.
+   The lines that concern Hallow are `failed services` naming `home-manager-<you>.service` (step 2) or `estate-look.service` (step 3).
+   On Ryoku-on-NixOS as Hallow pins it (`aef63d7`, December 2026), a healthy Hallow machine still shows the lines below.
+   Each comes from a doctor check written for Arch that Ryoku's NixOS port doesn't adapt, traced in [#268](https://github.com/vixygrey/hallow/issues/268):
+
+   - `ryoku-host: no supported package manager found`, printed about ten times before the report: three checks ask Arch's package manager about packages. The checks still pass.
+   - `user service activation`: the check reads a service list that the NixOS port doesn't install. Don't run its suggested `sudo ryoku-host svc reconcile`; on NixOS it fails the same way, and NixOS declares those services itself.
+   - `cursor theme "Bibata-Modern-Ice" is missing on disk`: the check looks only in Arch's icon folders. The theme is installed, under `/run/current-system/sw/share/icons`.
+   - `memory pressure`, naming `.quickshell-wra`, a `/nix/store` name and `sleep`: these are Ryoku's own shell and its launcher under NixOS's process names, not apps of yours.
+   - `✗ Prowl gateway for rashin`, which makes `ryoku doctor` end with `1 check(s) failed`: this one is a real gap. The NixOS port doesn't install the service that runs Prowl, the model gateway and code intelligence for Rashin, Ryoku's local agent daemon and dashboard, so those parts of Rashin don't work.
+
+   Anything else it reports is worth reading.
 
 6. Commit this machine's files: its hardware file, your login name, and `flake.lock`, which pins every input to the versions you just installed.
    If git asks who you are, set `git config --global user.name` and `git config --global user.email` first.
