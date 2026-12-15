@@ -5,6 +5,11 @@
 {
   imports = [ inputs.ryoku.nixosModules.default ];
 
+  # Ryoku installs apple-cursor for the Hub's cursor picker, and nixpkgs marks
+  # it unfree. Ryoku allows it with an allowUnfreePredicate at mkDefault, which
+  # the predicate hallow.unfree builds replaces, so Hallow names it here.
+  hallow.unfree = [ "apple_cursor" ];
+
   programs.ryoku = {
     enable = true;
     defaultCompositor = "hyprland";
