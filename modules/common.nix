@@ -40,7 +40,39 @@
     boot.loader.systemd-boot.configurationLimit = 10;
     boot.loader.efi.canTouchEfiVariables = true;
 
+    # Kernel hardening on every host (ADR-0008). init_on_* and slab_nomerge
+    # cost a little allocation time and memory; vsyscall=none only affects
+    # ancient binaries.
+    boot.kernelParams = [
+      "slab_nomerge"
+      "init_on_alloc=1"
+      "init_on_free=1"
+      "page_alloc.shuffle=1"
+      "vsyscall=none"
+    ];
+    boot.kernel.sysctl = {
+      "kernel.dmesg_restrict" = 1;
+      "kernel.yama.ptrace_scope" = 2;
+      "kernel.unprivileged_bpf_disabled" = 1;
+      "net.core.bpf_jit_harden" = 2;
+      "kernel.kexec_load_disabled" = 1;
+    };
+
+    # Nothing enters uninvited, the network included (ADR-0008): default-deny
+    # inbound on the nftables backend. Loopback, established/related and DHCP
+    # clients are allowed by the firewall module itself; ping is not.
+    networking.nftables.enable = true;
     networking.networkmanager.enable = true;
+    networking.firewall = {
+      enable = true;
+      # Container bridges write their own rules; trust them so Docker and
+      # rootless Podman keep forwarding with the firewall on.
+      trustedInterfaces = [
+        "docker0"
+        "podman0"
+        "cni-podman0"
+      ];
+    };
 
     time.timeZone = "America/Chicago";
     i18n.defaultLocale = "en_US.UTF-8";
@@ -55,6 +87,20 @@
     # No hibernate on any host. NixOS 26.11's upower default for the
     # critical-battery action is HybridSleep, so pin it to a plain power off.
     services.upower.criticalPowerAction = "PowerOff";
+
+    # Bound the journal and core dumps (ADR-0008), so a runaway unit or a
+    # crashing app cannot fill the disk.
+    services.journald.settings.Journal = {
+      SystemMaxUse = "1G";
+      SystemMaxFileSize = "100M";
+      MaxFileSec = "1month";
+      RateLimitIntervalSec = "30s";
+      RateLimitBurst = 1000;
+    };
+    systemd.coredump.settings.Coredump = {
+      Storage = "external";
+      ProcessSizeMax = "2G";
+    };
 
     programs.zsh.enable = true;
 

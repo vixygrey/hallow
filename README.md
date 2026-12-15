@@ -51,6 +51,7 @@ Accounts, vaults, cloud credentials and keys stay your own work: Hallow installs
   - Hallow's prompt, as a Starship layout named `estate` (`~/.config/starship/layouts/estate.toml`);
   - a login service, `estate-look`, that installs and applies the rice, selects the prompt, then selects the theme, whenever any of them changes. Hub tweaks between rebuilds are left alone;
   - Hallow's hand-drawn Estate sigils for Kitty, Fastfetch, btop, yazi, bat, Helix, Zellij, vivid (`LS_COLORS`), lazygit, Lazydocker, Trippy, Jujutsu, jjui, Croft, OMP and herdr. Fastfetch uses a compact NixOS logo in Estate colours, icon-and-label system, desktop and hardware rows, and GPU memory usage when reported. Where matugen also themes an app, Hallow's sigil wins.
+- **Network and system hardening** is in `modules/common.nix`, so every host gets it: a default-deny inbound firewall on nftables with the container bridges trusted, the kernel and sysctl hardening set, and journald and coredump caps ([ADR-0008](docs/decisions/0008-host-hardening.md)).
 - **Your own settings** go in `~/.zshrc.local`, which Home Manager never touches.
 
 ## Layout
