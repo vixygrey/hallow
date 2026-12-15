@@ -34,7 +34,7 @@ The applications come in circles, one toggle each (`hallow.circles.<name>.enable
 
 Ryoku already brings Starship, Fastfetch, yazi, bat, eza, fzf, zoxide and mise, so the circles leave those to Ryoku.
 Everything comes from nixpkgs except iamlive and Croft, which nixpkgs lacks: `pkgs/` pins each to its upstream release by sha256.
-Only Obsidian and Steam are unfree, and each is allowed by name through `hallow.unfree`.
+Only Obsidian, Steam, and Ryoku's Apple cursor theme are unfree, and each is allowed by name through `hallow.unfree`.
 
 Accounts, vaults, cloud credentials and keys stay your own work: Hallow installs the tools and draws their sigils, nothing more.
 
