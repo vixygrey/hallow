@@ -52,6 +52,10 @@
       pulse.enable = true;
     };
 
+    # No hibernate on any host. NixOS 26.11's upower default for the
+    # critical-battery action is HybridSleep, so pin it to a plain power off.
+    services.upower.criticalPowerAction = "PowerOff";
+
     programs.zsh.enable = true;
 
     users.users.${user} = {
