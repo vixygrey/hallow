@@ -90,7 +90,7 @@ Where a command differs by host, each host has its own.
    ```
 
 2. Open a shell with git in it, and run steps 3 to 6 inside it.
-   A fresh NixOS has no git, and both the clone and the first build need it.
+   A fresh NixOS has no git, and the clone, the lock and the first build all need it.
    Hallow installs git itself, so you need this shell only this once.
 
    ```sh
@@ -143,7 +143,18 @@ Where a command differs by host, each host has its own.
    It is not the NixOS version you run, and it never changes.
    If it differs, set your host's to the installer's in `hosts/<host>/default.nix`.
 
-6. Build and switch.
+6. Lock the inputs as yourself, then build and switch.
+   The build runs as root, and if it creates `flake.lock` it leaves a file in the clone's `.git` owned by root, which makes later `nh os switch` runs fail.
+   Locking first, as you, leaves the build nothing to write there:
+
+   ```sh
+   nix --extra-experimental-features 'nix-command flakes' flake lock
+   ```
+
+   A fresh NixOS doesn't turn flakes on, so this one command does; Hallow turns them on for good.
+   It prints each input it pins, and `flake.lock` appears.
+
+   Then build and switch.
    `gaming` (the extra flags let this first build download the CachyOS kernel instead of compiling it; later builds read the cache from the config):
 
    ```sh
@@ -249,6 +260,12 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
    ```
 
    If an update breaks something, pick the previous generation from the boot menu.
+   If `nh os switch` stops with `insufficient permission for adding an object to repository database .git/objects`, an earlier build ran Nix as root in the clone, as installs before the lock step in step 6 did.
+   Give the clone's files back to yourself, then run it again:
+
+   ```sh
+   sudo chown -R "$(id -un):$(id -gn)" ~/nixos-config
+   ```
 
 8. Optional: the sign-ins and choices in [Things to decide](#things-to-decide) below, such as Zen's palette bridge, OMP's cloud fallbacks, and the `docker` group.
 
