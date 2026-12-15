@@ -42,9 +42,9 @@ let
   };
 
   # A rice applies only the keys it carries and leaves the rest alone, so this
-  # one stays small: colour mode, fonts, window look, lock screen, and the
-  # Fastfetch readout. Bar style, widget layout and the dock stay whatever you
-  # pick in the Hub.
+  # one stays small: colour mode, fonts, window look, touchpad input, lock
+  # screen, and the Fastfetch readout. Bar style, widget layout and the dock
+  # stay whatever you pick in the Hub.
   hasLockSkin = builtins.pathExists ../estate/lockscreen/estate/Main.qml;
   # Applying the rice copies this into ~/.config/fastfetch/config.jsonc.
   fastfetchStyle = ../dotfiles/.config/fastfetch/config.jsonc;
@@ -91,6 +91,21 @@ let
         gapsOut = 8;
       };
     };
+    # Input is a behavior layer, not part of look: a rice carries it under
+    # top-level layers, and `ryoku-hub rice apply` applies layers only when
+    # named, so estate-look passes "input" below. The layer merges over the
+    # live hypr.json input section, so keys not named here keep Hub choices.
+    # Touchpad-only keys, rendered as Hyprland's touchpad = { ... } block;
+    # hosts without a touchpad ignore them. Keyboard keys stay yours.
+    layers.input = {
+      naturalScroll = false;
+      tapToClick = false;
+      tapAndDrag = false;
+      clickfinger = true;
+      middleEmulation = false;
+      disableWhileTyping = true;
+      touchScrollFactor = 1;
+    };
   };
 
   toJSON = name: value: pkgs.writeText name (builtins.toJSON value);
@@ -117,7 +132,9 @@ let
     ryoku-hub matugen set ${lib.escapeShellArg (builtins.toJSON matugenSettings)}
     install -D -m 0644 ${riceFile} "$config_home/ryoku/rices/estate/rice.json"
     install -D -m 0644 ${fastfetchStyle} "$config_home/ryoku/rices/estate/fastfetch.jsonc"
-    ryoku-hub rice apply estate
+    # "input" also applies the rice's input layer over the live one; a bare
+    # apply would leave it out.
+    ryoku-hub rice apply estate input
     # Applying a rice ignores a failed copy of its Fastfetch config, so check it.
     if ! ${pkgs.diffutils}/bin/cmp -s ${fastfetchStyle} "$config_home/fastfetch/config.jsonc"; then
       echo "ERROR: the Estate rice did not install Hallow's Fastfetch config at $config_home/fastfetch/config.jsonc" >&2

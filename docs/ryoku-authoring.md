@@ -28,6 +28,20 @@ A rice can also bundle font files (`assets.fonts`), but on NixOS a package is cl
 
 A more ornate gothic display face works better on the lock screen than as the UI font: it bundles its own fonts and is drawn large.
 
+## Touchpad and input: a rice layer, not look
+
+`input` is a behavior layer, so it does not belong under `look.hypr`; Ryoku's own rice test rejects it there.
+A rice carries it under the top-level `layers` map:
+
+```json
+"layers": { "input": { "naturalScroll": true, "tapToClick": true } }
+```
+
+`ryoku-hub rice apply <slug>` applies only the look sections; name the layer to apply it, `ryoku-hub rice apply estate input`, or `all` for every layer.
+The input layer deep-merges over the live `hypr.json` input section, so keys the rice omits keep whatever was set in the Hub.
+The Hyprland provider renders the touchpad keys (`naturalScroll`, `tapToClick`, `tapAndDrag`, `clickfinger`, `middleEmulation`, `touchScrollFactor`, `disableWhileTyping`) as the `touchpad = { ... }` block; hosts without a touchpad ignore them.
+Hallow's Estate rice sets the touchpad block this way (`home/estate-ryoku.nix`) and leaves the keyboard keys to you.
+
 ## Visual tuning without code: capture it from the Hub
 
 Most of the look is plain settings: launcher variant and radius, dock style, frame and corner radius, blur, transparency, animation curves, bar style, and which widgets sit in which bar.
