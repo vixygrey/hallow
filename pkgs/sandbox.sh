@@ -2,12 +2,11 @@
 # for that project, and a read-only allowlist of the settings and tools it needs
 # (ADR-0010, ADR-0013).
 #
-#   sandbox [--with PATH]... COMMAND [ARGS...]
+#   sandbox COMMAND [ARGS...]
 #   sandbox --check
 #
-# --with PATH adds PATH, under your home, read-write; only the omp wrapper uses
-# it, for ~/.omp. --check reports what the sandbox hides, and exits 1 if
-# anything it should hide is visible.
+# --check reports what the sandbox hides, and exits 1 if anything it should
+# hide is visible.
 set -euo pipefail
 
 die() {
@@ -18,18 +17,10 @@ die() {
 home="${HOME:?sandbox needs HOME}"
 homes="${XDG_DATA_HOME:-$home/.local/share}/sandbox/homes"
 
-with=()
+usage="usage: sandbox COMMAND [ARGS...], or sandbox --check"
 check=0
 while (($# > 0)); do
   case "$1" in
-  --with)
-    (($# >= 2)) || die "--with needs a path under your home, such as .omp"
-    case "$2" in
-    /* | *..*) die "--with takes a path under your home, such as .omp, not $2" ;;
-    esac
-    with+=("$2")
-    shift 2
-    ;;
   --check)
     check=1
     shift
@@ -38,12 +29,12 @@ while (($# > 0)); do
     shift
     break
     ;;
-  -*) die "unknown option $1; usage: sandbox [--with PATH]... COMMAND [ARGS...], or sandbox --check" ;;
+  -*) die "unknown option $1; $usage" ;;
   *) break ;;
   esac
 done
 if ((check == 0 && $# == 0)); then
-  die "usage: sandbox [--with PATH]... COMMAND [ARGS...], or sandbox --check"
+  die "$usage"
 fi
 
 # The project: the git repository holding the current directory, or the
@@ -119,13 +110,19 @@ readonly_paths=(
   .local/share/pnpm
   .local/bin
   .rustup
+  # OMP's global settings and instructions, one copy for every project. The rest
+  # of ~/.omp, which holds its sign-ins, prompt history and transcripts, stays
+  # hidden: OMP keeps those in the project's own sandbox home (ADR-0013).
+  .omp/agent/config.yml
+  .omp/agent/models.yml
+  .omp/agent/APPEND_SYSTEM.md
+  .omp/agent/AGENTS.md
+  .omp/agent/themes
+  .omp/agent/skills
+  .omp/agent/extensions
 )
 for path in "${readonly_paths[@]}"; do
   args+=(--ro-bind-try "$home/$path" "$home/$path")
-done
-for path in "${with[@]}"; do
-  [[ -e "$home/$path" ]] || die "--with $path: $home/$path doesn't exist"
-  args+=(--bind "$home/$path" "$home/$path")
 done
 
 if ((check == 0)); then
@@ -144,6 +141,9 @@ secrets=(
   "$home/.config/gh"
   "$home/.npmrc"
   "$home/.cargo/credentials.toml"
+  "$home/.omp/agent/agent.db"
+  "$home/.omp/agent/history.db"
+  "$home/.omp/agent/sessions"
   "$runtime/bus"
   "$runtime/gcr/ssh"
   "$runtime/keyring"
@@ -152,14 +152,18 @@ if [[ -n "${HERDR_SOCKET_PATH:-}" ]]; then
   secrets+=("$HERDR_SOCKET_PATH")
 fi
 
+# The sandbox's own home can hold a file of the same name, such as OMP's
+# sign-ins for this project, so what counts is whether it's the same file.
+bwrap "${args[@]}" -- true || die "the sandbox didn't start, so nothing was checked"
 visible=0
 for path in "${secrets[@]}"; do
-  if [[ -e "$path" ]]; then outside="exists outside"; else outside="doesn't exist outside, so this proves nothing"; fi
-  if bwrap "${args[@]}" -- test -e "$path"; then
-    printf 'VISIBLE  %s (%s)\n' "$path" "$outside"
+  if ! outside="$(stat -Lc %d:%i "$path" 2>/dev/null)"; then
+    printf "hidden   %s (doesn't exist outside, so this proves nothing)\n" "$path"
+  elif [[ "$(bwrap "${args[@]}" -- stat -Lc %d:%i "$path" 2>/dev/null)" == "$outside" ]]; then
+    printf 'VISIBLE  %s (exists outside)\n' "$path"
     visible=1
   else
-    printf 'hidden   %s (%s)\n' "$path" "$outside"
+    printf 'hidden   %s (exists outside)\n' "$path"
   fi
 done
 if ((visible == 1)); then

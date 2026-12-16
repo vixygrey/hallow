@@ -10,12 +10,13 @@
 let
   ompSeed = ../../dotfiles/.omp/agent/config.yml;
 
-  # OMP runs in the sandbox (ADR-0010): it sees the project and ~/.omp, and
-  # none of your keys, tokens or browser data. `omp-unsandboxed` is the
+  # OMP runs in the sandbox (ADR-0010): it sees the project and, read-only,
+  # its global settings in ~/.omp/agent, and none of your keys, tokens or
+  # browser data. Its sign-ins and history are kept per project (ADR-0013). `omp-unsandboxed` is the
   # deliberate way out, for what needs them: signing, pushing, cloud commands.
   sandbox = pkgs.callPackage ../../pkgs/sandbox.nix { };
   omp = pkgs.writeShellScriptBin "omp" ''
-    exec ${lib.getExe sandbox} --with .omp -- ${lib.getExe pkgs.omp} "$@"
+    exec ${lib.getExe sandbox} -- ${lib.getExe pkgs.omp} "$@"
   '';
   ompUnsandboxed = pkgs.writeShellScriptBin "omp-unsandboxed" ''
     exec ${lib.getExe pkgs.omp} "$@"
@@ -73,10 +74,11 @@ in
           ".omp/agent/APPEND_SYSTEM.md".source = ../../dotfiles/.omp/agent/APPEND_SYSTEM.md;
         };
 
-        # /settings, /model and the theme picker write config.yml, so Home
-        # Manager never owns it. It's seeded once, if it doesn't exist yet: model
-        # roles, fallbacks to GPT, Claude and Gemini, and the Estate theme, with
-        # OMP's setup wizard off so it can't replace that theme.
+        # /settings, /model and the theme picker write config.yml when OMP runs
+        # as omp-unsandboxed, so Home Manager never owns it. It's seeded once,
+        # if it doesn't exist yet: model roles, fallbacks to GPT, Claude and
+        # Gemini, and the Estate theme, with OMP's setup wizard off so it can't
+        # replace that theme.
         home.activation.ompConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           omp_config="${config.home.homeDirectory}/.omp/agent/config.yml"
           if [ ! -e "$omp_config" ] && [ ! -L "$omp_config" ]; then
