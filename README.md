@@ -259,6 +259,17 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
 
    Newer packages, Ryoku and every other input arrive through Hallow's `flake.lock`, updated by a reviewed pull request and taken with `git pull --rebase` below ([ADR-0012](docs/decisions/0012-committed-flake-lock.md)).
    Don't run `nix flake update` or `ryoku update` on a machine: they rewrite the lock, and the next pull would conflict.
+   The same goes for **Update** in Ryoku's Hub: it runs `ryoku update`, which updates the `ryoku` input as root, then builds and switches, so the machine leaves what CI checked (#312).
+   Ryoku's update glyph in the bar and its Hub Updates page only mean a newer Ryoku exists; it arrives with the next lock update (#311).
+   Ryoku has no setting yet to turn the button off.
+   If it was clicked, put the clone back and switch to `main`'s inputs:
+
+   ```sh
+   cd ~/nixos-config
+   sudo chown -R "$(id -un):$(id -gn)" .   # the update ran as root
+   git restore flake.lock flake.nix
+   nh os switch --ask
+   ```
 
    If an update breaks something, pick the previous generation from the boot menu.
 
