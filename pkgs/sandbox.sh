@@ -2,9 +2,10 @@
 # for that project, and a read-only allowlist of the settings and tools it needs
 # (ADR-0010, ADR-0013).
 #
-#   sandbox COMMAND [ARGS...]
+#   sandbox [--socket PATH]... COMMAND [ARGS...]
 #   sandbox --check
 #
+# --socket PATH shows one Unix socket of yours to this command.
 # --check reports what the sandbox hides, and exits 1 if anything it should
 # hide is visible.
 set -euo pipefail
@@ -17,10 +18,16 @@ die() {
 home="${HOME:?sandbox needs HOME}"
 homes="${XDG_DATA_HOME:-$home/.local/share}/sandbox/homes"
 
-usage="usage: sandbox COMMAND [ARGS...], or sandbox --check"
+usage="usage: sandbox [--socket PATH]... COMMAND [ARGS...], or sandbox --check"
+sockets=()
 check=0
 while (($# > 0)); do
   case "$1" in
+  --socket)
+    (($# >= 2)) || die "--socket needs the path of a Unix socket"
+    sockets+=("$2")
+    shift 2
+    ;;
   --check)
     check=1
     shift
@@ -125,12 +132,8 @@ for path in "${readonly_paths[@]}"; do
   args+=(--ro-bind-try "$home/$path" "$home/$path")
 done
 
-if ((check == 0)); then
-  exec bwrap "${args[@]}" -- "$@"
-fi
-
-# --check: everything the sandbox must hide, whether it exists outside, and
-# whether it's visible inside.
+# Everything the sandbox must hide: --check looks for each inside, and --socket
+# refuses them.
 runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 secrets=(
   "$home/.ssh"
@@ -147,12 +150,34 @@ secrets=(
   "$runtime/bus"
   "$runtime/gcr/ssh"
   "$runtime/keyring"
+  "$runtime/briarcrypt"
 )
-if [[ -n "${HERDR_SOCKET_PATH:-}" ]]; then
-  secrets+=("$HERDR_SOCKET_PATH")
+for path in "${HERDR_SOCKET_PATH:-}" "${SSH_AUTH_SOCK:-}"; do
+  if [[ -n "$path" ]]; then secrets+=("$path"); fi
+done
+
+# --socket: one Unix socket, checked by what it resolves to, so a link can't
+# pass off a hidden one. Connecting gives the command all its server offers.
+for socket in "${sockets[@]}"; do
+  [[ -S "$socket" ]] || die "--socket $socket: not a socket"
+  [[ -O "$socket" ]] || die "--socket $socket: not yours"
+  real="$(realpath "$socket")"
+  for path in "${secrets[@]}"; do
+    [[ -e "$path" ]] || continue
+    hidden="$(realpath "$path")"
+    if [[ "$real" -ef "$hidden" || "$real" == "$hidden"/* ]]; then
+      die "--socket $socket: the sandbox always hides $path"
+    fi
+  done
+  args+=(--bind "$real" "$(realpath -s "$socket")")
+done
+
+if ((check == 0)); then
+  exec bwrap "${args[@]}" -- "$@"
 fi
 
-# The sandbox's own home can hold a file of the same name, such as OMP's
+# --check: whether each exists outside, and whether it's visible inside. The
+# sandbox's own home can hold a file of the same name, such as OMP's
 # sign-ins for this project, so what counts is whether it's the same file.
 bwrap "${args[@]}" -- true || die "the sandbox didn't start, so nothing was checked"
 visible=0
