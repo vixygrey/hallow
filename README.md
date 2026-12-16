@@ -270,6 +270,19 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
    ```
 
    If an update breaks something, pick the previous generation from the boot menu.
+
+   To take Hallow's own changes, rebase your machine's commit from step 6 onto them, so your `user` line comes along:
+
+   ```sh
+   git status          # commit or put away anything else first
+   git pull --rebase
+   grep -n 'user = ' flake.nix   # still your login name
+   ```
+
+   If the rebase stops on a conflict in `flake.nix`, keep your `user` line and Hallow's other changes, then `git add flake.nix && git rebase --continue`.
+   Never discard your `flake.nix` to get a pull through: a `user` that isn't your account would make the switch create that account without a password, and NixOS would remove yours, with its password, in every generation.
+   Hallow checks for this before each switch (#293): if `user` has no password and another account does, the switch stops with `ERROR: flake.nix sets user = ...` and changes nothing.
+   The check sees only whether a password is set, not whether you know it.
    If `nh os switch` stops with `insufficient permission for adding an object to repository database .git/objects`, an earlier build ran Nix as root in the clone, as installs before the lock step in step 6 did.
    Give the clone's files back to yourself, then run it again:
 

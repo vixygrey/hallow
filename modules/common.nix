@@ -12,6 +12,7 @@
   imports = [
     ./circles
     ./clamav.nix
+    ./user-guard.nix
   ];
 
   options.hallow.unfree = lib.mkOption {
