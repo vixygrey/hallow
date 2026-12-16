@@ -1,5 +1,6 @@
-# sandbox: run a command in bubblewrap, seeing only the project, a home of its
-# own, and a read-only allowlist of the settings and tools it needs (ADR-0010).
+# sandbox: run a command in bubblewrap, seeing only the project, a home kept
+# for that project, and a read-only allowlist of the settings and tools it needs
+# (ADR-0010, ADR-0013).
 #
 #   sandbox [--with PATH]... COMMAND [ARGS...]
 #   sandbox --check
@@ -15,8 +16,7 @@ die() {
 }
 
 home="${HOME:?sandbox needs HOME}"
-data="${XDG_DATA_HOME:-$home/.local/share}"
-own_home="$data/sandbox/home"
+homes="${XDG_DATA_HOME:-$home/.local/share}/sandbox/homes"
 
 with=()
 check=0
@@ -47,12 +47,32 @@ if ((check == 0 && $# == 0)); then
 fi
 
 # The project: the git repository holding the current directory, or the
-# current directory outside one. Never your whole home, nor a folder holding it.
-project="$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)"
+# current directory outside one. Never your whole home, nor a folder holding it,
+# nor one that overlaps the sandbox's homes, which would show one project's
+# home to another.
+here="$(pwd -P)"
+project="$(git rev-parse --show-toplevel 2>/dev/null || printf '%s\n' "$here")"
+# A repository's own configuration can name any folder as its work tree.
+case "$here/" in
+"$project"/*) ;;
+*) die "won't sandbox $project: this repository names it as its work tree, but it doesn't hold $here" ;;
+esac
 case "$home/" in
 "$project"/*) die "won't sandbox $project: it holds your home; cd into a project first" ;;
 esac
+overlaps() {
+  [[ "$1/" == "$project"/* || "$project/" == "$1"/* ]]
+}
+if overlaps "$homes"; then
+  die "won't sandbox $project: it overlaps $homes, where every project's sandbox home is"
+fi
 
+# Each project has its own home, named for its folder and a hash of its path
+# (ADR-0013), so one project's caches never reach another's.
+hash="$(printf '%s' "$project" | sha256sum)"
+name="${project##*/}"
+key="${name:0:64}-${hash:0:16}"
+own_home="$homes/$key"
 mkdir -p "$own_home"
 
 args=(
@@ -79,7 +99,7 @@ args=(
   --ro-bind-try /run/systemd/resolve /run/systemd/resolve
   --bind "$own_home" "$home"
   --bind "$project" "$project"
-  --chdir "$PWD"
+  --chdir "$here"
   --setenv HOME "$home"
   --unsetenv SSH_AUTH_SOCK
   --unsetenv DBUS_SESSION_BUS_ADDRESS
