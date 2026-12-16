@@ -4,6 +4,7 @@
 {
   config,
   lib,
+  pkgs,
   user,
   ...
 }:
@@ -48,18 +49,54 @@ in
       daemon.enable = true;
       # freshclam, which fetches new signatures.
       updater.enable = true;
-      scanner = {
-        enable = true;
-        interval = "Sun *-*-* 12:00:00";
-        scanDirectories = homeDirectories ++ sharedDirectories;
+      # The weekly scan is Hallow's own, below: the module's hands clamdscan
+      # whole folders, and clamdscan counts every socket in them as an error,
+      # so a clean week in /tmp, which always holds SDDM's and X11's sockets,
+      # would fail (#298).
+      scanner.enable = false;
+    };
+
+    # The weekly scan: only regular files go to clamd, so sockets and pipes
+    # are never counted as errors, whatever their names. A finding fails the
+    # unit, and so does a real error from find or clamdscan; the journal says
+    # which. A file that vanishes between find and clamdscan, as temporary
+    # files can, still counts as an error.
+    systemd.services.clamdscan = {
+      description = "ClamAV scan of where malware lands";
+      documentation = [ "man:clamdscan(1)" ];
+      after = [
+        "clamav-daemon.socket"
+        "clamav-freshclam.service"
+      ];
+      requires = [ "clamav-daemon.socket" ];
+      wants = [ "clamav-freshclam.service" ];
+      path = [
+        pkgs.findutils
+        config.services.clamav.package
+      ];
+      script = ''
+        set -o pipefail
+        find ${lib.escapeShellArgs (homeDirectories ++ sharedDirectories)} -type f -print0 |
+          xargs -0 --no-run-if-empty clamdscan --multiscan --fdpass --infected --allmatch
+      '';
+      serviceConfig = {
+        Type = "oneshot";
+        Slice = "system-clamav.slice";
       };
     };
 
-    # A machine that was off at noon on Sunday scans when it next starts.
-    systemd.timers.clamdscan.timerConfig.Persistent = true;
+    # Noon on Sundays; a machine that was off then scans when it next starts.
+    systemd.timers.clamdscan = {
+      description = "Weekly ClamAV scan";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "Sun *-*-* 12:00:00";
+        Persistent = true;
+      };
+    };
 
-    # clamdscan fails on a folder that doesn't exist, so make sure each one in
-    # your home does. Empty folders change nothing for the programs that use
+    # find fails on a folder that doesn't exist, so make sure each one in your
+    # home does. Empty folders change nothing for the programs that use
     # them.
     home-manager.users.${user} =
       { lib, ... }:
