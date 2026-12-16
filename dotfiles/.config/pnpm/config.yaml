@@ -15,6 +15,7 @@ minimumReleaseAge: 10080
 pmOnFail: warn
 
 # No "Update available! … run: pnpm self-update" notice (#305). pnpm comes from
-# nixpkgs and updates with `nix flake update`; `pnpm self-update` would install
-# a downloaded pnpm NixOS can't run, ahead of Hallow's on PATH.
+# nixpkgs and updates when Hallow's flake.lock does (ADR-0012); `pnpm
+# self-update` would install a downloaded pnpm NixOS can't run, ahead of
+# Hallow's on PATH.
 updateNotifier: false

@@ -39,5 +39,6 @@ Out of scope: vulnerabilities in NixOS, nixpkgs, Home Manager, Ryoku, Quickening
 ## Dependencies
 
 Packages come from nixpkgs wherever it has them, and the few it lacks are pinned in `pkgs/` to an upstream release by sha256.
-The flake's inputs aren't locked in this repository yet: each machine locks them on its first build, until `flake.lock` is committed ([#208](https://github.com/vixygrey/hallow/issues/208)).
+`flake.lock` pins every flake input to an exact revision, and it changes only through a reviewed pull request ([ADR-0012](docs/decisions/0012-committed-flake-lock.md)).
+The cost is that a security fix in an input, nixpkgs included, reaches machines only after someone lands a lock update.
 Dependabot keeps the GitHub Actions, npm, and pre-commit dependencies current after a 7-day cooldown, and pnpm refuses package versions younger than that.

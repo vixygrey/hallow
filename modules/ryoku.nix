@@ -16,7 +16,9 @@
     # Ryoku's zsh integration: its Starship prompt and terminal helpers, added
     # system-wide. It leaves ~/.zshrc to Home Manager.
     shell = "zsh";
-    # The Hub's update page advances the `ryoku` input of this flake.
+    # The flake that `ryoku update` and the Hub's Update button would change.
+    # Don't use either: Ryoku's updates arrive through Hallow's committed
+    # flake.lock (ADR-0012), and Ryoku has no setting to turn them off (#312).
     updateFlake = "/home/${user}/nixos-config";
     # Ryoku's browser option offers only Chromium or Firefox, so it stays unset
     # and Zen comes from home/zen.nix, set as the default browser there.
