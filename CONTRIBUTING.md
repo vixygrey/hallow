@@ -19,5 +19,18 @@ This page is the short version for people; [AGENTS.md](AGENTS.md) has the full r
    GitHub's merge button isn't used, because it can't keep them signed.
 
 Preview a change to a host with `nh os switch`, which shows what will change before it switches.
+
+To try a branch on an installed machine, put its commits on top of your own `main`, never check the branch out.
+Your machine's `hardware-configuration.nix` lives only in your local commit from README step 6; a branch has the placeholder, and switching to it would point the machine at disks it doesn't have (#301):
+
+```sh
+cd ~/nixos-config
+git fetch origin
+git switch -c try-branch main
+git cherry-pick main..origin/<branch>   # the branch's commits, onto yours
+nh os switch --ask
+git switch main && git branch -D try-branch   # afterwards; switch again to go back
+```
+
 User-facing text follows the voice and vocabulary in [CONVENTIONS.md](CONVENTIONS.md).
 A change to a design decision starts with a new decision record, never an edit to an accepted one.

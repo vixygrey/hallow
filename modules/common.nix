@@ -13,6 +13,7 @@
     ./circles
     ./clamav.nix
     ./user-guard.nix
+    ./device-guard.nix
   ];
 
   options.hallow.unfree = lib.mkOption {
