@@ -15,9 +15,11 @@
   ...
 }:
 let
-  getent = "${lib.getBin pkgs.glibc}/bin/getent";
-  passwd = "${pkgs.shadow}/bin/passwd";
-  awk = "${pkgs.gawk}/bin/awk";
+  # glibc keeps getent in an output of its own, not in bin (#295).
+  getent = lib.getExe' pkgs.glibc.getent "getent";
+  # Where NixOS's own passwd wrapper points.
+  passwd = lib.getExe' pkgs.shadow.out "passwd";
+  awk = lib.getExe pkgs.gawk;
 in
 {
   system.preSwitchChecks.hallowUser = ''
