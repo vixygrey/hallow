@@ -1,6 +1,6 @@
 # ADR-0010: OMP and untrusted builds run in a bubblewrap sandbox that sees only the project and what the tool needs
 
-**Status:** Accepted
+**Status:** Accepted, superseded in part by [ADR-0013](0013-sandbox-metadata-homes-sockets.md)
 **Date:** 2026-12-15, in UTC
 **Refs:** [#286](https://github.com/vixygrey/hallow/issues/286) (item 3); [ADR-0008](0008-host-hardening.md)
 

@@ -23,7 +23,7 @@ CI's `nix` job evaluates every host on each pull request, and builds Gildframe t
 | How pull requests land, `land.yml`, or CI's `commits` job                      | [ADR-0007](docs/decisions/0007-land-workflow.md)                                                                                               |
 | The firewall, kernel hardening, or journal and coredump limits                 | [ADR-0008](docs/decisions/0008-host-hardening.md)                                                                                              |
 | `theme/palette.json`, the Estate colours, or the Gildframe flake input         | [ADR-0009](docs/decisions/0009-palette-from-gildframe.md)                                                                                      |
-| The `sandbox` command, the `omp` wrapper, or what sandboxed code can see       | [ADR-0010](docs/decisions/0010-sandbox.md)                                                                                                     |
+| The `sandbox` command, the `omp` wrapper, or what sandboxed code can see       | [ADR-0010](docs/decisions/0010-sandbox.md) and [ADR-0013](docs/decisions/0013-sandbox-metadata-homes-sockets.md)                               |
 | `flake.lock`, a flake input, or how updates reach machines                     | [ADR-0012](docs/decisions/0012-committed-flake-lock.md)                                                                                        |
 
 Add a row whenever a decision record governs a specific area of the code.
