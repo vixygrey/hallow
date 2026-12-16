@@ -14,13 +14,13 @@ nix_flake() {
   nix --extra-experimental-features 'nix-command flakes' "$@"
 }
 
-nix_flake flake check --no-build --show-trace --no-write-lock-file "$@"
+nix_flake flake check --no-build --show-trace --no-update-lock-file "$@"
 
 # nix flake check only checks that each host's system is a derivation; it
 # never computes the derivation's path. nixpkgs refuses unfree, broken and
 # insecure packages, and NixOS checks its assertions, only when that path is
 # computed, so evaluate it for every host, as nixos-rebuild does.
-hosts="$(nix_flake eval --raw --no-write-lock-file "$@" .#nixosConfigurations \
+hosts="$(nix_flake eval --raw --no-update-lock-file "$@" .#nixosConfigurations \
   --apply 'hosts: builtins.concatStringsSep "\n" (builtins.attrNames hosts)')"
 if [ -z "$hosts" ]; then
   echo "ERROR: the flake defines no nixosConfigurations to evaluate" >&2
@@ -28,11 +28,11 @@ if [ -z "$hosts" ]; then
 fi
 while IFS= read -r host; do
   echo "Evaluating the system derivation of host '$host'"
-  nix_flake eval --raw --show-trace --no-write-lock-file "$@" \
+  nix_flake eval --raw --show-trace --no-update-lock-file "$@" \
     ".#nixosConfigurations.\"$host\".config.system.build.toplevel.drvPath" >/dev/null
 done <<<"$hosts"
 
 # theme/palette.json is generated (ADR-0009): it must be exactly what
 # Gildframe's paint json prints for estate.kdl.
 echo "Checking theme/palette.json against Gildframe's estate.kdl"
-nix_flake run --no-write-lock-file "$@" .#gildframe -- paint json --check theme/palette.json
+nix_flake run --no-update-lock-file "$@" .#gildframe -- paint json --check theme/palette.json

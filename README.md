@@ -91,7 +91,7 @@ Where a command differs by host, each host has its own.
    ```
 
 2. Open a shell with git in it, and run steps 3 to 6 inside it.
-   A fresh NixOS has no git, and the clone, the lock and the first build all need it.
+   A fresh NixOS has no git, and the clone and the first build both need it.
    Hallow installs git itself, so you need this shell only this once.
 
    ```sh
@@ -144,18 +144,8 @@ Where a command differs by host, each host has its own.
    It is not the NixOS version you run, and it never changes.
    If it differs, set your host's to the installer's in `hosts/<host>/default.nix`.
 
-6. Lock the inputs as yourself, then build and switch.
-   The build runs as root, and if it creates `flake.lock` it leaves a file in the clone's `.git` owned by root, which makes later `nh os switch` runs fail.
-   Locking first, as you, leaves the build nothing to write there:
-
-   ```sh
-   nix --extra-experimental-features 'nix-command flakes' flake lock
-   ```
-
-   A fresh NixOS doesn't turn flakes on, so this one command does; Hallow turns them on for good.
-   It prints each input it pins, and `flake.lock` appears.
-
-   Then build and switch.
+6. Build and switch.
+   The clone brings `flake.lock`, which pins every input to the versions CI checked ([ADR-0012](docs/decisions/0012-committed-flake-lock.md)), so the build has nothing to lock.
    `gaming` (the extra flags let this first build download the CachyOS kernel instead of compiling it; later builds read the cache from the config):
 
    ```sh
@@ -249,13 +239,13 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
 
    Anything else it reports is worth reading.
 
-6. Commit this machine's files: its hardware file, your login name, and `flake.lock`, which pins every input to the versions you just installed.
+6. Commit this machine's files: its hardware file, and your login name if you changed it.
    If git asks who you are, set `git config --global user.name` and `git config --global user.email` first.
 
    ```sh
    cd ~/nixos-config
-   git add hosts/$(hostname)/hardware-configuration.nix flake.nix flake.lock
-   git commit -m "chore($(hostname)): add this machine's hardware, user and lock file"
+   git add hosts/$(hostname)/hardware-configuration.nix flake.nix
+   git commit -m "chore($(hostname)): add this machine's hardware and user"
    ```
 
    The commit stays on this machine; push it to a fork of your own if you want it kept elsewhere.
@@ -265,9 +255,10 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
 
    ```sh
    nh os switch        # scry first: shows what changes, then asks before switching
-   nix flake update    # newer packages within 26.11, and Ryoku's latest stable
-   ryoku update        # or let Ryoku advance just its own input
    ```
+
+   Newer packages, Ryoku and every other input arrive through Hallow's `flake.lock`, updated by a reviewed pull request and taken with `git pull --rebase` below ([ADR-0012](docs/decisions/0012-committed-flake-lock.md)).
+   Don't run `nix flake update` or `ryoku update` on a machine: they rewrite the lock, and the next pull would conflict.
 
    If an update breaks something, pick the previous generation from the boot menu.
 
@@ -284,7 +275,7 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
    Hallow checks for this before each switch (#293): if `user` has no password and another account does, the switch stops with `ERROR: flake.nix sets user = ...` and changes nothing.
    The check sees only whether a password is set, not whether you know it.
    A second check stops a switch whose disks this machine doesn't have, such as one built with the placeholder `hardware-configuration.nix` (#301).
-   If `nh os switch` stops with `insufficient permission for adding an object to repository database .git/objects`, an earlier build ran Nix as root in the clone, as installs before the lock step in step 6 did.
+   If `nh os switch` stops with `insufficient permission for adding an object to repository database .git/objects`, an earlier build ran Nix as root in the clone and wrote `flake.lock`, as installs from before the lock was committed could.
    Give the clone's files back to yourself, then run it again:
 
    ```sh
