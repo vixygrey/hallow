@@ -7,6 +7,9 @@
   bubblewrap,
   git,
   coreutils,
+  findutils,
+  gnugrep,
+  util-linux,
 }:
 writeShellApplication {
   name = "sandbox";
@@ -14,6 +17,9 @@ writeShellApplication {
     bubblewrap
     git
     coreutils
+    findutils
+    gnugrep
+    util-linux # flock
   ];
   text = builtins.readFile ./sandbox.sh;
 }
