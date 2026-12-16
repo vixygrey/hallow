@@ -307,7 +307,7 @@ ssh-keygen -t ed25519-sk -O resident -O verify-required -C "$(id -un)@$(hostname
 ```
 
 Without one, use an ed25519 key with a passphrase, and add it to the keyring's agent once a session with `ssh-add`, so you type the passphrase once.
-`echo "$SSH_AUTH_SOCK"` should print a path ending in `gcr/ssh`: the agent's socket sets it in your session when it starts. If it prints nothing, add `export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"` to `~/.zshrc.local`.
+`echo "$SSH_AUTH_SOCK"` should print a path ending in `gcr/ssh`: Hallow points every login shell at the agent (#297).
 Either kind of key can also sign your commits, as AGENTS.md describes; a security key asks for a touch each time it signs.
 
 **AWS.** Sign in through IAM Identity Center (SSO), so sessions expire on their own, and keep no long-lived access keys in `~/.aws/credentials`:
