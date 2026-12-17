@@ -21,6 +21,7 @@ CI's `nix` job evaluates every host on each pull request, and builds Gildframe t
 | A file Home Manager writes into `~/.config`, or anything Ryoku also configures | [ADR-0006](docs/decisions/0006-ryoku-files-by-ryokus-own-mechanisms.md) and "Who owns what" in the [README](README.md)                         |
 | Which packages a host installs                                                 | [ADR-0004](docs/decisions/0004-unfree-packages-by-name.md) and [Hallow's own rules](#hallows-own-rules) below                                  |
 | How pull requests land, or CI's `commits` job                                  | [ADR-0014](docs/decisions/0014-merge-commits.md)                                                                                               |
+| The version control tool, or the hooks that scan for secrets                   | [ADR-0015](docs/decisions/0015-git-alone.md)                                                                                                   |
 | The firewall, kernel hardening, or journal and coredump limits                 | [ADR-0008](docs/decisions/0008-host-hardening.md)                                                                                              |
 | `theme/palette.json`, the Estate colours, or the Gildframe flake input         | [ADR-0009](docs/decisions/0009-palette-from-gildframe.md)                                                                                      |
 | The `sandbox` command, the `omp` wrapper, or what sandboxed code can see       | [ADR-0010](docs/decisions/0010-sandbox.md) and [ADR-0013](docs/decisions/0013-sandbox-metadata-homes-sockets.md)                               |
@@ -79,52 +80,53 @@ The correct solution is the only acceptable solution, however much work it takes
 
 ## Version control
 
-Use [Jujutsu](https://jj-vcs.github.io/jj/) (`jj`) by default, and fall back to `git` only for what jj can't do.
-A clone is colocated (`jj git init --colocate` once, in an existing git clone): `.jj/` and `.git/` sit side by side, so GitHub and every git tool see an ordinary git repository, and jj picks up anything done with `git` on its next command.
-The rules below hold whichever tool makes the commit.
+Use `git`, and no other version control tool ([ADR-0015](docs/decisions/0015-git-alone.md)).
 
 ### Commands
 
-| Step                                 | jj (default)                                            | git (fallback)                                                            |
-| :----------------------------------- | :------------------------------------------------------ | :------------------------------------------------------------------------ |
-| Start work from the latest `main`    | `jj git fetch`, then `jj new main@origin`               | `git fetch`, then `git switch -c <branch> origin/main`                    |
-| Write the commit message             | `jj describe -m "<message>"`                            | `git commit -m "<message>"`                                               |
-| Start the next commit                | `jj new`                                                | Stage and commit again                                                    |
-| Name the branch                      | `jj bookmark create <branch> -r <commit>`               | Named when created, above                                                 |
-| Stay current with `main`             | `jj git fetch`, then `jj rebase -o main@origin`         | `git fetch`, then `git rebase origin/main`                                |
-| Fold a fix into an earlier commit    | `jj absorb`, or `jj squash --into <commit>`             | `git commit --fixup <commit>`, then `git rebase --autosquash origin/main` |
-| Check every commit before pushing    | No jj equivalent: use git                               | `git rebase --exec ./scripts/verify origin/main`                          |
-| Push the branch                      | `jj push --bookmark <branch>`                           | `git push -u origin <branch>`                                             |
-| Find the commit that broke something | `jj bisect run --range <good>..<bad> -- <test command>` | `git bisect run <test command>`                                           |
+| Step                                 | Command                                                                   |
+| :----------------------------------- | :------------------------------------------------------------------------ |
+| Start work from the latest `main`    | `git fetch`, then `git switch -c <branch> --no-track origin/main`         |
+| Commit                               | Stage the change, then `git commit`                                       |
+| Stay current with `main`             | `git fetch`, then `git rebase origin/main`                                |
+| Fold a fix into an earlier commit    | `git commit --fixup <commit>`, then `git rebase --autosquash origin/main` |
+| Check every commit before pushing    | `git rebase --exec ./scripts/verify origin/main`                          |
+| Push the branch                      | `git push -u origin <branch>`                                             |
+| Push it again after a rebase         | `git push --force-with-lease`                                             |
+| Find the commit that broke something | `git bisect start <bad> <good>`, then `git bisect run <test command>`     |
 
-Hallow's own jj configuration, `dotfiles/.config/jj/conf.d/estate.toml`, signs your commits as `jj git push` sends them, stores text with LF line endings, and provides `jj push`.
-jj doesn't read git's configuration, so give it your identity and signing key once in your own (`jj config edit --user`):
+Every commit must be signed, so set up signing once on each machine (`git config --global --edit`):
 
-```toml
+```gitconfig
 [user]
-name = "Your Name"
-email = "you@example.com" # the email GitHub verifies your signatures against
+    name = Your Name
+    email = you@example.com  # the email GitHub verifies your signatures against
+    signingkey = /path/to/your-signing-key.pub
 
-[signing]
-backend = "ssh" # or "gpg"
-key = "/path/to/your-signing-key.pub"
+[gpg]
+    format = ssh  # or "openpgp"
+
+[commit]
+    gpgsign = true
+
+[tag]
+    gpgsign = true
 ```
 
-Commits made with git are signed by git's own settings, as before.
-To check signatures locally, set `signing.backends.ssh.allowed-signers` to the same allowed-signers file as git's `gpg.ssh.allowedSignersFile`.
-Push with `jj push`, never plain `jj git push`.
-`jj push` scans the commits being pushed for secrets with gitleaks, runs this repository's pre-push hooks from `.pre-commit-config.yaml`, and then runs `jj git push` with the same arguments.
-With git, install the hooks once, so they scan staged changes before each commit and the commits being pushed before each push: `pre-commit install --hook-type pre-commit --hook-type pre-push`.
+Install the hooks once in each clone, before the first commit: `pre-commit install --hook-type pre-commit --hook-type pre-push`.
+They scan staged changes before each commit, and the commits being pushed before each push, for secrets with gitleaks.
+Cloning doesn't install them, and without them nothing scans on your machine.
+Never skip them with `--no-verify`.
 
 ### Trunk-based development
 
 - `main` is the trunk. It is always releasable: every host evaluates, every check passes, and the docs are consistent.
-- All work happens on short-lived branches (bookmarks, in jj) cut from the latest `main`, landed within a day or two.
+- All work happens on short-lived branches cut from the latest `main`, landed within a day or two.
 - Name branches `<type>/<issue-number>-<short-slug>`, for example `feat/12-config-loader` or `docs/15-install-guide`.
 - Rebase on `main` to stay current; never merge `main` into a branch.
 - Every change lands through a pull request, without squashing, so each atomic commit reaches `main` intact ([ADR-0014](docs/decisions/0014-merge-commits.md)).
   It lands as a merge commit of a branch that is up to date with `main`, as [Pull requests](#pull-requests) describes.
-- Every commit is signed with a key on its author's GitHub account, whichever tool makes it.
+- Every commit is signed with a key on its author's GitHub account.
 - Unfinished capabilities stay unwired from user-facing surfaces (not enabled on any host or offered as an option) until they are done.
 
 ### Issue before code

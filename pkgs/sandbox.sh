@@ -92,7 +92,6 @@ args=(
 readonly_paths=(
   .gitconfig
   .config/git
-  .config/jj
   .config/mise
   .config/pnpm
   .config/uv
