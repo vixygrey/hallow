@@ -1,6 +1,6 @@
 # ADR-0013: The sandbox protects repository metadata, reports what it can't protect, and keeps a home per project
 
-**Status:** Accepted
+**Status:** Accepted, amended by [ADR-0015](0015-git-alone.md)
 **Date:** 2026-12-16, in UTC
 **Refs:** [#309](https://github.com/vixygrey/hallow/issues/309); supersedes the parts of [ADR-0010](0010-sandbox.md) named below; [vixygrey/wyrdleaf#29](https://github.com/vixygrey/wyrdleaf/issues/29)
 

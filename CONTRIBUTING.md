@@ -13,7 +13,7 @@ This page is the short version for people; [AGENTS.md](AGENTS.md) has the full r
 
 1. Agree on the approach in the issue when the change involves a design choice.
 2. Branch from the latest `main` as `<type>/<issue-number>-<short-slug>`, for example `feat/229-herdr`.
-3. Make atomic [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), each signed and with a `Refs: #N` footer. AGENTS.md gives each step with jj, the default, and with git.
+3. Make atomic [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), each signed and with a `Refs: #N` footer. AGENTS.md gives the command for each step, and the hooks to install first.
 4. Run `./scripts/verify` on every commit, and open a pull request that closes the issue.
 5. Once every required check passes on a branch that is up to date with `main`, the maintainer lands it with a merge commit.
    Your commits land unchanged, with your signatures, and GitHub signs the merge commit.

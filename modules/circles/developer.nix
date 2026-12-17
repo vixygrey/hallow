@@ -65,11 +65,8 @@ in
           delta
           typescript
           rustup
-          jujutsu
-          jjui
           ungoogled-chromium
           (callPackage ../../pkgs/croft.nix { })
-          (callPackage ../../pkgs/jj-push.nix { })
           # Runs a command, such as an untrusted build, where it sees only the
           # project and what it needs (ADR-0010): `sandbox pnpm install`.
           (callPackage ../../pkgs/sandbox.nix { })
@@ -97,15 +94,6 @@ in
         xdg.configFile = {
           # Ryoku doesn't theme lazygit, so it wears Hallow's Estate sigil.
           "lazygit/config.yml".source = ../../dotfiles/.config/lazygit/config.yml;
-
-          # Jujutsu is the default, with git as the fallback. Its Estate colours,
-          # signing on push, line endings, delta, and the `jj push` alias go in
-          # conf.d, so ~/.config/jj/config.toml stays yours to write.
-          "jj/conf.d/estate.toml".source = ../../dotfiles/.config/jj/conf.d/estate.toml;
-
-          # jjui never writes its config.toml, so Home Manager can own it.
-          "jjui/config.toml".source = ../../dotfiles/.config/jjui/config.toml;
-          "jjui/themes/estate.toml".source = ../../dotfiles/.config/jjui/themes/estate.toml;
 
           # pnpm and uv wait 7 days before installing a new package version, and
           # neither runs a package's own code at install time (#286).

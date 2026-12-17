@@ -30,7 +30,7 @@ In scope is anything that breaks the promises it makes about that power:
 - a pinned download that can change without its pin changing: the apps in `pkgs/`, pinned by sha256, and the `ai` circle's models, pinned to a Hugging Face revision;
 - a service that listens beyond the machine itself, such as llama.cpp, which promises `127.0.0.1:8080` only;
 - Hallow writing or reading your accounts, vaults, cloud credentials, or keys, which stay your own work;
-- `jj push` sending commits that its gitleaks scan should have stopped;
+- the gitleaks hooks in `.pre-commit-config.yaml` passing a secret they should have stopped, in a clone where they are installed;
 - a sigil (configuration file) or circle (group of applications) that weakens a security default of NixOS, Ryoku, or an application without saying so beside it;
 - a workflow in `.github/workflows/` that leaks a secret, or puts a commit on `main` without the checks and approval it promises.
 
