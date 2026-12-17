@@ -174,7 +174,8 @@ in
             "--host 127.0.0.1"
             "--port 8080"
           ];
-          # --no-mmap keeps 20 GB+ models in AMD GTT memory.
+          # load-mode = none, in the presets, turns memory mapping off, which
+          # keeps 20 GB+ models in AMD GTT memory.
           LimitMEMLOCK = "infinity";
           # A clean restart if the Vulkan driver ever resets.
           Restart = "on-failure";
