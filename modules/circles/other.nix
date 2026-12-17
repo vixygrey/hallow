@@ -75,7 +75,8 @@ in
 
         # /settings, /model and the theme picker write config.yml, so Home
         # Manager never owns it. It's seeded once, if it doesn't exist yet: model
-        # roles, fallbacks to GPT, Claude and Gemini, and the Estate theme.
+        # roles, fallbacks to GPT, Claude and Gemini, and the Estate theme, with
+        # OMP's setup wizard off so it can't replace that theme.
         home.activation.ompConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           omp_config="${config.home.homeDirectory}/.omp/agent/config.yml"
           if [ ! -e "$omp_config" ] && [ ! -L "$omp_config" ]; then
