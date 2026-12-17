@@ -9,8 +9,15 @@ modelRoles:
   slow: llamacpp/inkling-2-mini
   web: web/duckduckgo # Primary search engine
 
+# OMP's first-run wizard would replace the Estate theme: Enter on its theme page
+# saves OMP's own (#322). `omp setup` still opens it.
+startup:
+  setupWizard: false
+
+# Both slots, so a terminal OMP takes for a light one keeps Estate too.
 theme:
   dark: estate
+  light: estate
 
 memory:
   backend: local # Or 'mnemopi' for searchable local SQLite semantic memory
