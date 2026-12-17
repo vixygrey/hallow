@@ -15,7 +15,7 @@ One flake, three hosts, shared modules:
 | `dev-laptop`  | The Framework Laptop 13 (Ryzen AI 300): the same as `dev-desktop`, plus Framework's laptop fixes (suspend, fingerprint reader, brightness sensor, power profiles)                                      |
 
 nixpkgs and Home Manager follow NixOS 26.11.
-Ryoku follows its own stable lane, with its own pinned package set.
+Ryoku is pinned to a commit from its own stable lane, with its own pinned package set.
 
 ## The circles
 
@@ -257,10 +257,12 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
    nh os switch        # scry first: shows what changes, then asks before switching
    ```
 
-   Newer packages, Ryoku and every other input arrive through Hallow's `flake.lock`, updated by a reviewed pull request and taken with `git pull --rebase` below ([ADR-0012](docs/decisions/0012-committed-flake-lock.md)).
-   Don't run `nix flake update` or `ryoku update` on a machine: they rewrite the lock, and the next pull would conflict.
-   The same goes for **Update** in Ryoku's Hub: it runs `ryoku update`, which updates the `ryoku` input as root, then builds and switches, so the machine leaves what CI checked (#312).
-   Ryoku's update glyph in the bar and its Hub Updates page only mean a newer Ryoku exists; it arrives with the next lock update (#311).
+   Newer packages, Ryoku and every other input arrive through Hallow's `flake.nix` and `flake.lock`, updated by a reviewed pull request and taken with `git pull --rebase` below ([ADR-0012](docs/decisions/0012-committed-flake-lock.md)).
+   Don't run `nix flake update` on a machine: it rewrites the lock, and the next pull would conflict.
+   Don't use `ryoku update` either, or **Update** in Ryoku's Hub, which runs it.
+   `flake.nix` pins Ryoku to a commit, so it finds no newer Ryoku to lock, but it still rebuilds as root and switches to whatever your clone holds, without a preview (#312, [ADR-0016](docs/decisions/0016-pin-ryoku-to-a-commit.md)).
+   Don't run `ryoku track` either: it rewrites `flake.nix` and removes the pin.
+   Ryoku's update glyph in the bar and its Hub Updates page only mean a newer Ryoku exists; it arrives when a pull request moves the pin (#311).
    Ryoku has no setting yet to turn the button off.
    If it was clicked, put the clone back and switch to `main`'s inputs:
 
@@ -369,7 +371,7 @@ CI can't run it, because its runners restrict the user namespaces bubblewrap nee
 
 ## What was checked, and what wasn't
 
-CI evaluates every host against nixos-26.11, Home Manager release-26.11, Ryoku's stable lane and the current nix-cachyos-kernel, with no build.
+CI evaluates every host against nixos-26.11, Home Manager release-26.11, the pinned Ryoku and the locked nix-cachyos-kernel, with no build.
 It runs `nix flake check`, then evaluates each host's system derivation the way `nixos-rebuild` does, so an unfree package missing from `hallow.unfree`, a broken or insecure package, and a failed NixOS assertion all fail CI.
 That second step evaluates every package each host installs, so it takes longer than `nix flake check` alone.
 
