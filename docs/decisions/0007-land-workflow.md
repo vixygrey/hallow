@@ -1,6 +1,6 @@
 # ADR-0007: Pull requests land through the estate's Land workflow, and every commit is atomic
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0014](0014-merge-commits.md)
 **Date:** 2026-12-14, in UTC
 **Refs:** [#256](https://github.com/vixygrey/hallow/issues/256), supersedes [ADR-0005](0005-rebase-merge-only.md), [Quickening ADR-0020](https://github.com/vixygrey/quickening/blob/main/docs/decisions/0020-land-workflow.md)
 

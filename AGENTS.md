@@ -20,7 +20,7 @@ CI's `nix` job evaluates every host on each pull request, and builds Gildframe t
 | Any user-facing text, script output, or wording a model reads                  | [ADR-0002](docs/decisions/0002-plain-meaning-beside-the-theme.md), the [Theme rules](#theme-rules) below, and [CONVENTIONS.md](CONVENTIONS.md) |
 | A file Home Manager writes into `~/.config`, or anything Ryoku also configures | [ADR-0006](docs/decisions/0006-ryoku-files-by-ryokus-own-mechanisms.md) and "Who owns what" in the [README](README.md)                         |
 | Which packages a host installs                                                 | [ADR-0004](docs/decisions/0004-unfree-packages-by-name.md) and [Hallow's own rules](#hallows-own-rules) below                                  |
-| How pull requests land, `land.yml`, or CI's `commits` job                      | [ADR-0007](docs/decisions/0007-land-workflow.md)                                                                                               |
+| How pull requests land, or CI's `commits` job                                  | [ADR-0014](docs/decisions/0014-merge-commits.md)                                                                                               |
 | The firewall, kernel hardening, or journal and coredump limits                 | [ADR-0008](docs/decisions/0008-host-hardening.md)                                                                                              |
 | `theme/palette.json`, the Estate colours, or the Gildframe flake input         | [ADR-0009](docs/decisions/0009-palette-from-gildframe.md)                                                                                      |
 | The `sandbox` command, the `omp` wrapper, or what sandboxed code can see       | [ADR-0010](docs/decisions/0010-sandbox.md) and [ADR-0013](docs/decisions/0013-sandbox-metadata-homes-sockets.md)                               |
@@ -122,8 +122,8 @@ With git, install the hooks once, so they scan staged changes before each commit
 - All work happens on short-lived branches (bookmarks, in jj) cut from the latest `main`, landed within a day or two.
 - Name branches `<type>/<issue-number>-<short-slug>`, for example `feat/12-config-loader` or `docs/15-install-guide`.
 - Rebase on `main` to stay current; never merge `main` into a branch.
-- Every change lands through a pull request, without squashing, so each atomic commit reaches `main` intact ([ADR-0007](docs/decisions/0007-land-workflow.md)).
-  The `Land` workflow lands it, never GitHub's merge button, as [Pull requests](#pull-requests) describes.
+- Every change lands through a pull request, without squashing, so each atomic commit reaches `main` intact ([ADR-0014](docs/decisions/0014-merge-commits.md)).
+  It lands as a merge commit of a branch that is up to date with `main`, as [Pull requests](#pull-requests) describes.
 - Every commit is signed with a key on its author's GitHub account, whichever tool makes it.
 - Unfinished capabilities stay unwired from user-facing surfaces (not enabled on any host or offered as an option) until they are done.
 
@@ -162,6 +162,7 @@ Refs: #<issue>
 - **Types:** `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `revert`, and `sec` for a change made for security, such as a fix for a vulnerability or a hardening.
 - **Scopes:** a module, circle, or host, or a document area such as `adr` or `docs`.
 - **Breaking changes:** add `!` after the type or scope, and a `BREAKING CHANGE:` footer describing the migration.
+- **Merge commits** keep GitHub's default message, "Merge pull request #N from <branch>", and are the one exception: changelog tools skip them, so each change is counted once, from its own commits.
 
 Earlier commits put the issue number in the summary, such as `(#148)`; new commits use the `Refs:` footer instead.
 
@@ -170,16 +171,17 @@ Earlier commits put the issue number in the summary, such as `(#148)`; new commi
 - **Title:** a Conventional Commit summary.
 - **Body:** `Closes #N`; what changed and why; the decision records affected; how it was verified (checks, `nh os switch` on a host, manual checks); any follow-up issues opened. The pull request template has a heading for each.
 - **Size:** small enough to review in one sitting.
-- **Land** with the `Land` workflow, which pushes the pull request's head commit to `main` as a fast-forward, so the commits keep their hashes and their authors' signatures:
-  1. Rebase the branch on the current `main`, and wait for every required check to pass on its head commit.
-  2. Start `Land` from `main`, in the Actions tab or with `gh workflow run land.yml --ref main -f pull-request=<number>`.
-  3. Its `check` job runs `quickening land-check <number>`, which refuses the pull request, saying what to do next, unless every rule on `main` holds for it.
-  4. The maintainer approves the `push` job, which pushes the checked commit with the `land` environment's deploy key.
-     GitHub marks the pull request merged and closes its issue.
-- **Why a workflow.** GitHub's "Rebase and merge" rewrites each commit and can't sign the result, and "Squash and merge" signs with GitHub's key and lands one commit in place of the atomic ones.
-  A fast-forward push needs a bypass, and only the deploy key holds one, because a bypass held by an account goes with every credential that acts as it.
-- **The cost.** `land-check` stands in for every rule the deploy key bypasses, so it refuses any rule or setting it can't verify, and a new rule on `main` blocks landing until `land-check` verifies it.
-  Anyone who can approve the `push` job, or add a deploy key, can still put a commit on `main`; both stay with the maintainer.
+- **Land** with GitHub's **Create a merge commit** button, the only merge method the repository allows:
+  1. Rebase the branch on the current `main`, so the merge commit holds the same files CI tested.
+     Never use the **Update branch** button to merge `main` into the branch.
+  2. Wait for every required check to pass on the head commit.
+  3. The maintainer merges it, with GitHub's default message.
+     The branch's commits land unchanged, with their hashes and their authors' signatures, and GitHub signs the merge commit.
+- **Why merge commits.** GitHub's "Rebase and merge" rewrites each commit and can't sign the result, and "Squash and merge" signs with GitHub's key and lands one commit in place of the atomic ones.
+  A merge commit keeps both, with no bypass of the rules on `main`, so GitHub enforces every one of them.
+- **The cost.** History on `main` isn't linear.
+  Use `git log --first-parent` to see one line for each pull request, and `git bisect --first-parent` to find the pull request that broke something before the commit.
+  The rules on `main` can't refuse merge commits, so CI's `commits` job refuses a pull request that contains one.
 
 ### GitHub CLI
 
