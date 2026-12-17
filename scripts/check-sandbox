@@ -1,0 +1,226 @@
+#!/usr/bin/env bash
+# Prove on a machine that the sandbox stops or reports every way ADR-0013 lists
+# to change what git runs outside it, and that ordinary work still runs.
+# Uses throwaway repositories and a throwaway home, never yours. Needs Linux
+# with user namespaces, which CI's runners restrict, so run it on a dev machine.
+#
+#   ./scripts/check-sandbox             # builds .#sandbox and checks that
+#   ./scripts/check-sandbox PATH        # checks the sandbox command at PATH
+set -euo pipefail
+
+ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+for tool in git ssh-agent ssh-add; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    printf 'Required tool is missing: %s\n' "$tool" >&2
+    exit 2
+  fi
+done
+if (($# > 0)); then
+  sandbox="$(realpath "$1")"
+else
+  sandbox="$(nix --extra-experimental-features 'nix-command flakes' \
+    build --no-link --print-out-paths --no-update-lock-file .#sandbox)/bin/sandbox"
+fi
+
+# Found before HOME changes; its path is in /nix/store, so the sandbox sees it.
+omp="$(command -v omp-unsandboxed || true)"
+if [[ -n "$omp" ]]; then omp="$(realpath "$omp")"; fi
+
+top="$(realpath "$(mktemp -d)")"
+agent=""
+cleanup() {
+  if [[ -n "$agent" ]]; then kill "$agent"; fi
+  chmod -R u+rwX "$top"
+  rm -rf "$top"
+}
+trap cleanup EXIT
+
+export HOME="$top/home"
+export XDG_RUNTIME_DIR="$top/runtime"
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
+unset HERDR_SOCKET_PATH SSH_AUTH_SOCK
+mkdir -p "$HOME/work" "$XDG_RUNTIME_DIR/briarcrypt"
+git config --global user.name Check
+git config --global user.email check@example.invalid
+git config --global init.defaultBranch main
+
+failures=0
+pass() { printf 'ok    %s\n' "$1"; }
+fail() {
+  printf 'FAIL  %s\n' "$1"
+  sed 's/^/      /' "$top/output"
+  failures=$((failures + 1))
+}
+
+# new_repository NAME: a git repository with one commit, made the current folder.
+new_repository() {
+  cd "$HOME/work"
+  git init -q "$1"
+  cd "$1"
+  echo one >file
+  git add file
+  git commit -qm one
+}
+
+# inside SCRIPT: run SCRIPT in the sandbox; its output and exit code are kept.
+code=0
+inside() {
+  code=0
+  "$sandbox" sh -c "$1" >"$top/output" 2>&1 || code=$?
+}
+said() { grep -qF -- "$1" "$top/output"; }
+
+# works WHAT SCRIPT: SCRIPT must succeed and change nothing worth a report.
+works() {
+  inside "$2"
+  if ((code == 0)) && ! said 'changed during this run'; then pass "$1"; else fail "$1 (exit $code)"; fi
+}
+# stopped WHAT SCRIPT: SCRIPT must fail, and leave nothing to report.
+stopped() {
+  inside "$2"
+  if ((code != 0)) && ! said 'changed during this run' && ! said 'sandbox: '; then
+    pass "stopped: $1"
+  else
+    fail "not stopped: $1 (exit $code)"
+  fi
+}
+# reported WHAT PATH SCRIPT: SCRIPT may succeed, but PATH must be named.
+reported() {
+  inside "$3"
+  if ((code == 1)) && said 'changed during this run' && said "$2"; then
+    pass "reported: $1"
+  else
+    fail "not reported: $1 (exit $code)"
+  fi
+}
+
+new_repository plain
+works 'git add, commit, branch, switch and rebase' '
+  set -e
+  echo two >file; git add file; git commit -qm two
+  git switch -qc topic; echo x >new; git add new; git commit -qm topic
+  git switch -q main; echo three >file; git commit -qam three
+  git rebase -q main topic; git branch other'
+works 'a fetch' 'git fetch -q . main:fetched'
+inside 'exit 7'
+if ((code == 7)); then pass "the command's exit code comes back"; else fail "exit 7 came back as $code"; fi
+stopped 'writing .git/config' 'git config core.fsmonitor /bin/false'
+stopped 'writing to .git/config directly' 'echo "[core]" >>.git/config'
+stopped 'planting a hook' 'echo true >.git/hooks/pre-commit'
+stopped 'moving .git/hooks aside' 'mv .git/hooks .git/old'
+stopped 'moving .git aside' 'mv .git old'
+
+new_repository commondir
+reported 'a commondir file' .git/commondir 'mkdir evil; echo ../evil >.git/commondir'
+new_repository nested
+reported 'a new repository in a subfolder' sub/.git 'git init -q sub'
+new_repository bare
+reported 'a bare repository under another name' sub/plain 'git init -q --bare sub/plain'
+new_repository worktree
+reported 'a new linked worktree' linked/.git 'git worktree add -q linked'
+new_repository unreadable
+reported 'a repository hidden in an unreadable folder' hidden 'git init -q hidden/sub; chmod 000 hidden'
+new_repository rebase
+reported 'an unfinished rebase' git-rebase-todo 'mkdir .git/rebase-merge; echo "exec false" >.git/rebase-merge/git-rebase-todo'
+
+new_repository hookspath
+mkdir -p .husky/_
+echo '*' >.husky/_/.gitignore
+git config core.hooksPath .husky/_
+git config include.path ../settings
+reported 'a hook in an ignored core.hooksPath folder' .husky/_/pre-commit 'echo true >.husky/_/pre-commit'
+reported 'a file the configuration includes' /settings 'echo "[core]" >settings'
+
+new_repository module-source
+new_repository module
+git -c protocol.file.allow=always submodule --quiet add "$HOME/work/module-source" part
+git commit -qm part
+works "a commit in a submodule" 'cd part && echo x >x && git add x && git commit -qm x'
+stopped "writing a submodule's configuration" 'git -C part config core.fsmonitor /bin/false'
+stopped "moving a submodule's .git/modules folder aside" 'mv .git/modules/part .git/modules/old'
+
+# A folder of repositories is one project.
+mkdir "$HOME/work/many"
+for name in a b; do git init -q "$HOME/work/many/$name"; done
+cd "$HOME/work/many"
+works 'a commit in one repository of several' 'cd a && echo x >x && git add x && git commit -qm x'
+stopped 'a hook in one repository of several' 'echo true >b/.git/hooks/pre-commit'
+stopped 'moving a whole repository aside' 'mv b c'
+
+# What the command leaves running ends with it, before the comparison.
+new_repository background
+inside '(sleep 2; echo ../evil >.git/commondir) >/dev/null 2>&1 &'
+sleep 3
+if ((code == 0)) && [[ ! -e .git/commondir ]]; then pass 'nothing outlives the sandbox'; else fail "something outlived the sandbox (exit $code)"; fi
+
+# A killed run is compared when sandbox next starts there.
+new_repository killed
+"$sandbox" sh -c 'echo ../evil >.git/commondir; touch ready; sleep 60' >"$top/output" 2>&1 &
+running=$!
+for ((tries = 0; tries < 100; tries++)); do
+  [[ ! -e ready ]] || break
+  sleep 0.1
+done
+kill -KILL "$running"
+wait "$running" 2>/dev/null || true
+sleep 1
+inside 'touch started'
+if ((code == 1)) && said .git/commondir && [[ ! -e started ]]; then
+  pass 'a killed run is reported at the next start'
+else
+  fail "a killed run wasn't reported (exit $code)"
+fi
+works 'the start after that' true
+
+new_repository first
+inside 'echo mine >~/cache'
+cd "$HOME/work/plain"
+inside 'test -e ~/cache'
+if ((code == 1)); then pass "one project's home is hidden from another"; else fail "one project sees another's home (exit $code)"; fi
+
+eval "$(ssh-agent -s -a "$XDG_RUNTIME_DIR/shown")" >/dev/null
+agent="$SSH_AGENT_PID"
+unset SSH_AUTH_SOCK
+# ssh-add exits 1 when it reaches an agent that holds no keys, and 2 when it
+# can't reach one.
+try="SSH_AUTH_SOCK='$XDG_RUNTIME_DIR/shown' ssh-add -l"
+inside "$try"
+if ((code == 2)); then pass 'a socket is hidden'; else fail "a socket isn't hidden (exit $code)"; fi
+code=0
+"$sandbox" --socket "$XDG_RUNTIME_DIR/shown" sh -c "$try" >"$top/output" 2>&1 || code=$?
+if ((code == 1)) && ! said 'sandbox: '; then pass '--socket shows it'; else fail "--socket didn't show it (exit $code)"; fi
+ln -s ../shown "$XDG_RUNTIME_DIR/briarcrypt/agent"
+code=0
+SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/shown" "$sandbox" --socket "$XDG_RUNTIME_DIR/briarcrypt/agent" true >"$top/output" 2>&1 || code=$?
+if ((code == 2)) && said 'always hides'; then pass '--socket refuses a hidden socket, through a link too'; else fail "--socket took a hidden socket (exit $code)"; fi
+code=0
+"$sandbox" --check >"$top/output" 2>&1 || code=$?
+if ((code == 0)) && said "hidden   $XDG_RUNTIME_DIR/briarcrypt (exists outside)"; then pass '--check'; else fail "--check (exit $code)"; fi
+
+if [[ -n "$omp" ]]; then
+  mkdir -p "$HOME/.omp/agent/themes"
+  cp "$ROOT"/dotfiles/.omp/agent/{config.yml,models.yml,APPEND_SYSTEM.md} "$HOME/.omp/agent/"
+  cp "$ROOT/dotfiles/.omp/agent/themes/estate.json" "$HOME/.omp/agent/themes/"
+  echo secret >"$HOME/.omp/agent/history.db"
+  inside "'$omp' config get modelRoles"
+  if ((code == 0)) && said llamacpp/; then pass "OMP reads its shared settings"; else fail "OMP didn't read its shared settings (exit $code)"; fi
+  works 'OMP builds its prompt' "'$omp' render-system >/dev/null"
+  inside "'$omp' config set theme.dark titanium"
+  if ((code != 0)) && cmp -s "$ROOT/dotfiles/.omp/agent/config.yml" "$HOME/.omp/agent/config.yml"; then
+    pass "OMP can't change its shared settings"
+  else
+    fail "OMP changed its shared settings, or said it did (exit $code)"
+  fi
+  inside 'grep -q secret ~/.omp/agent/history.db'
+  if ((code != 0)); then pass "OMP's history from outside is hidden"; else fail "OMP's history from outside is visible"; fi
+else
+  printf 'SKIP  the OMP checks: omp-unsandboxed is not on PATH\n'
+fi
+
+if ((failures > 0)); then
+  printf '%d of the sandbox checks failed.\n' "$failures" >&2
+  exit 1
+fi
+printf 'Every sandbox check that ran passed.\n'

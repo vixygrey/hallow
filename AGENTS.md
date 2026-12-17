@@ -207,6 +207,7 @@ pnpm install --frozen-lockfile
 
 `./scripts/verify` runs shfmt, ShellCheck, Prettier, and the palette check, then `./scripts/check-flake`, which evaluates every host and checks that `theme/palette.json` is still Gildframe's output for `estate.kdl`.
 The flake evaluation needs Nix on x86_64 Linux; elsewhere `verify` says it skipped it (set `HALLOW_REQUIRE_NIX=1` to make that an error), and CI's `nix` job runs it.
+A change to the sandbox must also pass `./scripts/check-sandbox` on a dev machine before it lands ([ADR-0013](docs/decisions/0013-sandbox-metadata-homes-sockets.md)); CI can't run it.
 Run `./scripts/verify` before every pull request; CI runs the same script on every pull request and every push to `main`.
 
 ## When you're unsure

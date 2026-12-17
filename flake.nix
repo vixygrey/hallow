@@ -75,6 +75,7 @@
       # The apps nixpkgs lacks, pinned by sha256. Build one alone to review
       # it: `nix build .#iamlive`. Gildframe is a check, not an app: it is
       # built from its source input, and no host installs it (ADR-0009).
+      # sandbox is Hallow's own, here so scripts/check-sandbox can build it.
       packages.x86_64-linux =
         let
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
@@ -82,6 +83,7 @@
         {
           croft = pkgs.callPackage ./pkgs/croft.nix { };
           iamlive = pkgs.callPackage ./pkgs/iamlive.nix { };
+          sandbox = pkgs.callPackage ./pkgs/sandbox.nix { };
           gildframe = pkgs.callPackage ./pkgs/gildframe.nix { src = gildframe; };
         };
     };
