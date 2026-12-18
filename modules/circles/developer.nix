@@ -52,6 +52,9 @@
           pre-commit
           gitleaks
           ast-grep
+          serpl
+          biome
+          bacon
           posting
           d2
           mermaid-cli
