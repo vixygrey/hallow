@@ -15,6 +15,9 @@
         awscli2
         aws-cdk-cli
         ssm-session-manager-plugin
+        # TUIs for S3 (stu) and ECS (e1s), using the same AWS profiles.
+        stu
+        e1s
       ];
 
       # Granted's assume must be sourced to change credentials in your shell;

@@ -28,20 +28,49 @@
         lnav
         nerdlog
         jless
+        procs
+        nix-tree
+        nix-du
+        systemctl-tui
+        termscp
       ];
 
       # Accounts and sync stay yours: `atuin register` or `atuin login`.
       programs.atuin.enable = true;
 
+      # Atuin puts its own search first in zsh's inline suggestions, which then
+      # offer the newest matching command from all your history, however long.
+      # After Atuin starts, suggest what Tab would complete here (files in this
+      # folder, for one), then this shell's history, skipping commands of 50
+      # characters or more. Atuin's search stays on Ctrl+R and the Up arrow.
+      programs.zsh.autosuggestion.strategy = [
+        "completion"
+        "history"
+      ];
+
+      # tldr pages, kept fresh: tealdeer downloads them on first use, then
+      # again when they're more than a month old.
+      programs.tealdeer = {
+        enable = true;
+        settings.updates.auto_update = true;
+      };
+
       xdg.configFile = {
         # LS_COLORS, for ls, eza, fd and the rest, from vivid's Estate theme.
         "vivid/themes/estate.yml".source = ../../dotfiles/.config/vivid/themes/estate.yml;
       };
-      programs.zsh.initContent = ''
-        if (( $+commands[vivid] )) && [[ -z "$LS_COLORS" ]]; then
-          export LS_COLORS="$(vivid generate estate)"
-        fi
-      '';
+      programs.zsh.initContent = lib.mkMerge [
+        # After Atuin's setup, which runs at the default order.
+        (lib.mkOrder 1500 ''
+          ZSH_AUTOSUGGEST_STRATEGY=(''${ZSH_AUTOSUGGEST_STRATEGY:#atuin})
+          ZSH_AUTOSUGGEST_HISTORY_IGNORE='?(#c50,)'
+        '')
+        ''
+          if (( $+commands[vivid] )) && [[ -z "$LS_COLORS" ]]; then
+            export LS_COLORS="$(vivid generate estate)"
+          fi
+        ''
+      ];
     };
   };
 }

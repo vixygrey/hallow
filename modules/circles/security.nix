@@ -20,7 +20,6 @@
       libfido2
       # secret-tool, to keep API keys in the keyring instead of a plain file.
       libsecret
-      (callPackage ../../pkgs/iamlive.nix { })
     ];
   };
 }

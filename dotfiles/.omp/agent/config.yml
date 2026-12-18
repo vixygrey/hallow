@@ -45,8 +45,17 @@ compaction:
   enabled: true
   reserveTokens: 16384
 
-bash:
-  confirm: true # Prompts before executing shell commands
+# Edits to the project go ahead; every command asks first. OMP's own default,
+# yolo, approves everything.
+tools:
+  approvalMode: write
 
-notifications:
-  onComplete: true
+# Tools Hallow doesn't use: Python and JavaScript eval, scripted browser
+# automation, and the DAP debugger. The shell and file tools cover the work.
+eval:
+  py: false
+  js: false
+browser:
+  enabled: false
+debug:
+  enabled: false

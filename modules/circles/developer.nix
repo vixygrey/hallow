@@ -11,14 +11,36 @@
   options.hallow.circles.developer.enable = lib.mkEnableOption "the developer circle";
 
   config = lib.mkIf config.hallow.circles.developer.enable {
-    # Delta does nothing until git uses it: make it git's pager and its diff
-    # filter for interactive staging. These go in the system gitconfig, so your
-    # own ~/.gitconfig stays yours and `git config --global` still writes.
+    # These go in the system gitconfig, so your own ~/.gitconfig stays yours,
+    # `git config --global` still writes, and any setting there wins. Your
+    # name, email and signing key belong there, never here.
     programs.git = {
       enable = true;
       config = {
+        # Delta does nothing until git uses it: make it git's pager and its
+        # diff filter for interactive staging.
         core.pager = "delta";
         interactive.diffFilter = "delta --color-only";
+
+        init.defaultBranch = "main";
+        # Rebase, never merge, when pulling, and fold fixup! commits in
+        # automatically, with any uncommitted work set aside and put back.
+        pull.rebase = true;
+        rebase = {
+          autoSquash = true;
+          autoStash = true;
+          updateRefs = true;
+        };
+        # The first push of a new branch sets its upstream.
+        push.autoSetupRemote = true;
+        # Branches deleted on the remote go from here on the next fetch.
+        fetch.prune = true;
+        # Remember how a conflict was resolved, and reuse it when it returns.
+        rerere.enabled = true;
+        # Conflicts show the common ancestor too, and diffs line up moved
+        # code better.
+        merge.conflictStyle = "zdiff3";
+        diff.algorithm = "histogram";
       };
     };
 
@@ -52,6 +74,9 @@
           pre-commit
           gitleaks
           ast-grep
+          serpl
+          biome
+          bacon
           posting
           d2
           mermaid-cli
