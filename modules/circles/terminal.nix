@@ -25,7 +25,6 @@
         duf
         harlequin
         aerc
-        calcurse
         ncdu
         lnav
         nerdlog
