@@ -49,3 +49,13 @@ compaction:
 # yolo, approves everything.
 tools:
   approvalMode: write
+
+# Tools Hallow doesn't use: Python and JavaScript eval, scripted browser
+# automation, and the DAP debugger. The shell and file tools cover the work.
+eval:
+  py: false
+  js: false
+browser:
+  enabled: false
+debug:
+  enabled: false
