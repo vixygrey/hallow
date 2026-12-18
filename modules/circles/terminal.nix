@@ -20,12 +20,10 @@
         ouch
         glow
         eilmeldung
-        zellij
         aria2
         duf
         harlequin
         aerc
-        calcurse
         ncdu
         lnav
         nerdlog
@@ -38,9 +36,6 @@
       xdg.configFile = {
         # LS_COLORS, for ls, eza, fd and the rest, from vivid's Estate theme.
         "vivid/themes/estate.yml".source = ../../dotfiles/.config/vivid/themes/estate.yml;
-        # Zellij wears Estate, and otherwise keeps its own defaults.
-        "zellij/config.kdl".source = ../../dotfiles/.config/zellij/config.kdl;
-        "zellij/themes/estate.kdl".source = ../../dotfiles/.config/zellij/themes/estate.kdl;
       };
       programs.zsh.initContent = ''
         if (( $+commands[vivid] )) && [[ -z "$LS_COLORS" ]]; then
