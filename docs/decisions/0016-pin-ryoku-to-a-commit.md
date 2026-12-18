@@ -1,6 +1,6 @@
 # ADR-0016: flake.nix pins Ryoku to a commit
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0017](0017-follow-ryokus-rolling-main.md)
 **Date:** 2026-12-17, in UTC
 **Refs:** [#312](https://github.com/vixygrey/hallow/issues/312), amends [ADR-0012](0012-committed-flake-lock.md)
 

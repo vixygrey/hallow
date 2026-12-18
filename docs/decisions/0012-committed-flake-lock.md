@@ -1,6 +1,6 @@
 # ADR-0012: flake.lock is committed, and input updates land as reviewed changes
 
-**Status:** Accepted, amended by [ADR-0016](0016-pin-ryoku-to-a-commit.md)
+**Status:** Accepted, amended by [ADR-0017](0017-follow-ryokus-rolling-main.md), which supersedes [ADR-0016](0016-pin-ryoku-to-a-commit.md)
 **Date:** 2026-12-15, in UTC
 **Refs:** [#208](https://github.com/vixygrey/hallow/issues/208); [ADR-0007](0007-land-workflow.md), [ADR-0009](0009-palette-from-gildframe.md)
 

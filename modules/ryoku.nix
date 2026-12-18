@@ -18,7 +18,7 @@
     shell = "zsh";
     # The flake that `ryoku update` and the Hub's Update button would change.
     # Don't use either: Ryoku's updates arrive through Hallow's flake.nix and
-    # flake.lock (ADR-0012, ADR-0016). flake.nix pins Ryoku to a commit, so they
+    # flake.lock (ADR-0012, ADR-0017). flake.nix pins Ryoku to a commit, so they
     # find nothing newer to lock, but this Ryoku still rebuilds and switches
     # without a preview (#312).
     updateFlake = "/home/${user}/nixos-config";
