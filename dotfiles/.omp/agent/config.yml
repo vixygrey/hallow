@@ -45,8 +45,7 @@ compaction:
   enabled: true
   reserveTokens: 16384
 
-bash:
-  confirm: true # Prompts before executing shell commands
-
-notifications:
-  onComplete: true
+# Edits to the project go ahead; every command asks first. OMP's own default,
+# yolo, approves everything.
+tools:
+  approvalMode: write
