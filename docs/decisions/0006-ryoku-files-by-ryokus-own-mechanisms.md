@@ -1,6 +1,6 @@
 # ADR-0006: Hallow delivers each file Ryoku also manages through the mechanism Ryoku provides for that kind of file
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0018](0018-noctalia-on-hyprland.md)
 **Date:** 2026-12-15, in UTC
 **Refs:** Supersedes [ADR-0003](0003-ryoku-owns-the-desktop.md); [#261](https://github.com/vixygrey/hallow/issues/261), with the approach agreed in [this comment](https://github.com/vixygrey/hallow/issues/261#issuecomment-7722547628)
 
