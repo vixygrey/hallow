@@ -43,7 +43,7 @@ Accounts, vaults, cloud credentials and keys stay your own work: Hallow installs
 - **Home Manager writes every desktop file**: `~/.config/hypr/hyprland.lua`, Noctalia's `config.toml` and its Estate palette, the GTK settings, and every sigil. Nothing else writes those files, so a change reaches the machine at the next switch.
   - **Hyprland's config** starts from Hyprland's own example, with Noctalia's recommended settings, Estate's window look and touchpad, and a comment beside each change from the example. Super+Space opens Noctalia's launcher, Super+S its control center, and Super+Shift+S the scratchpad.
   - **Noctalia's settings panel** still works, but a change made there lasts only until the next switch replaces `config.toml`; make lasting changes in `home/desktop.nix`. Noctalia checks the settings at build time, so a setting a Noctalia update renamed stops the switch, not the desktop.
-- **Every colour comes from `theme/palette.json`.** Noctalia, the greeter, Hyprland's borders and GTK's colours are generated from it in Nix. Hallow's hand-drawn Estate sigils for kitty, Fastfetch, Starship, btop, yazi, bat, Helix, vivid (`LS_COLORS`), Lazydocker, Trippy and OMP draw from it too. Fastfetch uses a compact NixOS logo in Estate colours, icon-and-label system, desktop and hardware rows, and GPU memory usage when reported. Qt apps follow the GTK theme. Noctalia's own app theming is off, so it never writes into these files.
+- **Every colour comes from `theme/palette.json`.** Noctalia, the greeter, Hyprland's borders, GTK's colours and Zen's stylesheets are generated from it in Nix. Hallow's hand-drawn Estate sigils for kitty, Fastfetch, Starship, btop, yazi, bat, Helix, vivid (`LS_COLORS`), Lazydocker, Trippy and OMP draw from it too. Fastfetch uses a compact NixOS logo in Estate colours, icon-and-label system, desktop and hardware rows, and GPU memory usage when reported. Qt apps follow the GTK theme. Noctalia's own app theming is off, so it never writes into these files.
 - **Network and system hardening** is in `modules/common.nix`, so every host gets it: a default-deny inbound firewall on nftables with the container bridges trusted, the kernel and sysctl hardening set, and journald and coredump caps ([ADR-0008](docs/decisions/0008-host-hardening.md)).
 - **Your own settings** go in `~/.zshrc.local`, which Home Manager never touches.
 
@@ -62,7 +62,7 @@ modules/circles/          one module per circle, each with its own toggle
 pkgs/                     the apps nixpkgs lacks, pinned by sha256
 home/common.nix           zsh, kitty, Starship, Fastfetch, yazi, btop, bat, fzf, zoxide and mise
 home/desktop.nix          Hyprland's config, Noctalia and its Estate palette, GTK, Qt and the cursor
-home/zen.nix              Zen, as the default browser
+home/zen.nix              Zen, as the default browser, and its Estate stylesheets
 dotfiles/                 the sigils, as the files each tool reads
 docs/helix-guide.md       a Helix reference, also placed on your Desktop
 hosts/<host>/             each host's imports and hardware
@@ -322,7 +322,9 @@ assume my-profile          # Granted: signs in when needed, then sets the sessio
 
 - **Docker** runs on the dev machines, started when something first uses it. It needs `sudo` unless you join the `docker` group (see the comment in `modules/dev.nix` for why that's off by default).
 - **ungoogled-chromium** is on the dev machines for testing what Chrome users see, without Google's background calls. Zen stays the default browser, and a policy stops Chromium asking to replace it. It has no Web Store, so extensions install by hand (see ungoogled-chromium's FAQ).
-- **Zen doesn't wear Estate yet.** It followed Estate through Ryoku's palette extension, which went with Ryoku; it shows its own theme until Hallow gives it one (#334).
+- **Zen wears Estate through stylesheets** (`userChrome.css` and `userContent.css`) that Hallow generates into the profile it declares, `~/.config/zen/default`.
+  They set Zen's internal CSS variables, which Zen can rename in an update without failing the build, so a Zen update that moves them shows as Zen's own colours coming back, not as an error.
+  Hallow writes Zen's `profiles.ini`, so a machine where Zen ran before this change opens a new, empty profile; the old one stays in `~/.config/zen` until you remove it.
 - **Fonts.** Noctalia, the greeter and GTK apps use Linux Libertine, the Estate serif; kitty uses JetBrainsMono Nerd Font.
 - **The idle lock.** Noctalia locks the screen after 10 minutes without input, and turns the monitors off a minute later. Noctalia ships both off; Hallow turns them on in `home/desktop.nix`.
 - **GPU memory on the dev machines.** Each sets `hallow.circles.ai.gttGiB = 48`, so the GPU may map up to 48 GiB of the 64 GB for local models. That's a ceiling, not a reservation. Memory the firmware sets aside as dedicated VRAM (the UMA frame buffer, set in the BIOS) comes out of the RAM Linux sees, before any of this applies. Keep it small and let the GTT limit do the work. Check after boot with `cat /proc/cmdline`.
