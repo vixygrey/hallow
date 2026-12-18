@@ -83,7 +83,6 @@
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
         in
         {
-          croft = pkgs.callPackage ./pkgs/croft.nix { };
           iamlive = pkgs.callPackage ./pkgs/iamlive.nix { };
           sandbox = pkgs.callPackage ./pkgs/sandbox.nix { };
           gildframe = pkgs.callPackage ./pkgs/gildframe.nix { src = gildframe; };

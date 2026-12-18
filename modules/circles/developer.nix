@@ -7,10 +7,6 @@
   user,
   ...
 }:
-let
-  # Selects Croft's Estate theme on a machine where Croft has no config yet.
-  croftSeed = pkgs.writeText "croft-config.json" (builtins.toJSON { theme = "estate"; });
-in
 {
   options.hallow.circles.developer.enable = lib.mkEnableOption "the developer circle";
 
@@ -33,9 +29,9 @@ in
       extraOpts.DefaultBrowserSettingEnabled = false;
     };
 
-    # Inside, config and lib are Home Manager's: lib.hm lives only there.
+    # Inside, config is Home Manager's.
     home-manager.users.${user} =
-      { config, lib, ... }:
+      { config, ... }:
       {
         # The tools projects scaffolded by Quickening use, for editors and ad hoc
         # runs. Each project's own checks run the exact versions its package.json
@@ -65,7 +61,6 @@ in
           typescript
           rustup
           ungoogled-chromium
-          (callPackage ../../pkgs/croft.nix { })
           # Runs a command, such as an untrusted build, where it sees only the
           # project and what it needs (ADR-0010): `sandbox pnpm install`.
           (callPackage ../../pkgs/sandbox.nix { })
@@ -95,22 +90,7 @@ in
           # neither runs a package's own code at install time (#286).
           "pnpm/config.yaml".source = ../../dotfiles/.config/pnpm/config.yaml;
           "uv/uv.toml".source = ../../dotfiles/.config/uv/uv.toml;
-
-          # Croft's Estate theme, as a theme-only extension Croft loads at launch.
-          "croft/extensions/theme-estate/extension.toml".source =
-            ../../dotfiles/.config/croft/extensions/theme-estate/extension.toml;
         };
-
-        # Croft's theme picker writes config.json, so Home Manager never owns
-        # it. Estate is selected once, by seeding the file only if it doesn't
-        # exist yet. After that the file, and the picker, are yours.
-        home.activation.croftEstate = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          croft_config="${config.xdg.configHome}/croft/config.json"
-          if [ ! -e "$croft_config" ] && [ ! -L "$croft_config" ]; then
-            run mkdir -p "$(dirname "$croft_config")"
-            run install -m 0600 ${croftSeed} "$croft_config"
-          fi
-        '';
       };
   };
 }
