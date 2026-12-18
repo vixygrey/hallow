@@ -25,7 +25,7 @@ The applications come in circles, one toggle each (`hallow.circles.<name>.enable
 | Circle      | What it summons                                                                                                                                                                                                                                                             |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `terminal`  | Helix (your editor), vivid, ouch, Atuin, glow, eilmeldung, Zellij, aria2, duf, Harlequin, aerc, calcurse, ncdu, lnav, Nerdlog, jless, bandwhich                                                                                                                             |
-| `desktop`   | LibreOffice, calibre, Bitwarden, Obsidian                                                                                                                                                                                                                                   |
+| `desktop`   | LibreOffice, calibre, Bitwarden                                                                                                                                                                                                                                             |
 | `developer` | uv, xh, mkcert, pnpm, Prettier, ESLint, stylelint, Ruff, ShellCheck, shfmt, pre-commit, gitleaks, ast-grep, delta, Posting, d2, mermaid-cli, gitlogue, yq, TypeScript, rustup, Croft, ungoogled-chromium, `sandbox` (runs untrusted builds where they see only the project) |
 | `cloud`     | AWS CLI v2, Granted, AWS CDK CLI, Session Manager plugin                                                                                                                                                                                                                    |
 | `security`  | Trivy, Gitleaks, iamlive, ssh-audit, age, libfido2 (`fido2-token`), libsecret (`secret-tool`)                                                                                                                                                                               |
@@ -34,7 +34,7 @@ The applications come in circles, one toggle each (`hallow.circles.<name>.enable
 
 Ryoku already brings Starship, Fastfetch, yazi, bat, eza, fzf, zoxide and mise, so the circles leave those to Ryoku.
 Everything comes from nixpkgs except iamlive and Croft, which nixpkgs lacks: `pkgs/` pins each to its upstream release by sha256.
-Only Obsidian, Steam, and Ryoku's Apple cursor theme are unfree, and each is allowed by name through `hallow.unfree`.
+Only Steam and Ryoku's Apple cursor theme are unfree, and each is allowed by name through `hallow.unfree`.
 
 Accounts, vaults, cloud credentials and keys stay your own work: Hallow installs the tools and draws their sigils, nothing more.
 
