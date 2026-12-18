@@ -228,7 +228,7 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
    ```
 
    The lines that concern Hallow are `failed services` naming `home-manager-<you>.service` (step 2) or `estate-look.service` (step 3).
-   On Ryoku-on-NixOS as Hallow pins it (`aef63d7`, December 2026), a healthy Hallow machine still shows the lines below.
+   On Ryoku 1.0.7 (`aef63d7`, December 2026), a healthy Hallow machine showed the lines below; they haven't been checked on 2.0.0 yet.
    Each comes from a doctor check written for Arch that Ryoku's NixOS port doesn't adapt, traced in [#268](https://github.com/vixygrey/hallow/issues/268):
 
    - `ryoku-host: no supported package manager found`, printed about ten times before the report: three checks ask Arch's package manager about packages. The checks still pass.
@@ -260,11 +260,10 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
    Newer packages, Ryoku and every other input arrive through Hallow's `flake.nix` and `flake.lock`, updated by a reviewed pull request and taken with `git pull --rebase` below ([ADR-0012](docs/decisions/0012-committed-flake-lock.md)).
    Don't run `nix flake update` on a machine: it rewrites the lock, and the next pull would conflict.
    Don't use `ryoku update` either, or **Update** in Ryoku's Hub, which runs it.
-   `flake.nix` pins Ryoku to a commit, so it finds no newer Ryoku to lock, but it still rebuilds as root and switches to whatever your clone holds, without a preview (#312, [ADR-0017](docs/decisions/0017-follow-ryokus-rolling-main.md)).
+   `flake.nix` pins Ryoku to a commit, and Ryoku's updater refuses to move a pinned input: it stops with `Ryoku is pinned to a commit` before it changes anything (#312, [ADR-0017](docs/decisions/0017-follow-ryokus-rolling-main.md)).
    Don't run `ryoku track` either: it rewrites `flake.nix` and removes the pin.
-   Ryoku's update glyph in the bar and its Hub Updates page only mean a newer Ryoku exists; it arrives when a pull request moves the pin (#311).
-   Ryoku has no setting yet to turn the button off.
-   If it was clicked, put the clone back and switch to `main`'s inputs:
+   Ryoku doesn't look for newer versions of a pinned input, so its update glyph and Hub Updates page won't show one; a newer Ryoku arrives when a pull request moves the pin (#311).
+   If `flake.nix` or `flake.lock` changed anyway, put the clone back and switch to `main`'s inputs:
 
    ```sh
    cd ~/nixos-config

@@ -1,5 +1,5 @@
-# The Ryoku desktop, owned by Ryoku: Hyprland (and niri, MangoWM), the shell,
-# bars, launcher, Hub, lock screen, SDDM theme and matugen app theming.
+# The Ryoku desktop, Hyperion, owned by Ryoku: Hyprland (and niri, Umbriel),
+# the shell, bars, launcher, Hub, lock screen, SDDM theme and matugen app theming.
 # This flake adds Estate on top as a Ryoku theme and rice (home/estate-ryoku.nix).
 { inputs, pkgs, user, ... }:
 {
@@ -18,9 +18,8 @@
     shell = "zsh";
     # The flake that `ryoku update` and the Hub's Update button would change.
     # Don't use either: Ryoku's updates arrive through Hallow's flake.nix and
-    # flake.lock (ADR-0012, ADR-0017). flake.nix pins Ryoku to a commit, so they
-    # find nothing newer to lock, but this Ryoku still rebuilds and switches
-    # without a preview (#312).
+    # flake.lock (ADR-0012, ADR-0017). flake.nix pins Ryoku to a commit, and
+    # Ryoku's updater refuses to move a pinned input (#312).
     updateFlake = "/home/${user}/nixos-config";
     # Ryoku's browser option offers only Chromium or Firefox, so it stays unset
     # and Zen comes from home/zen.nix, set as the default browser there.

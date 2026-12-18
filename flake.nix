@@ -20,7 +20,7 @@
     # updater can't move it (ADR-0017). To update Ryoku, change the commit here
     # and run `nix flake update ryoku`, in a pull request tested on dev-laptop. Ryoku pins its own package
     # set; its docs say not to make it follow our nixpkgs, so it doesn't.
-    ryoku.url = "github:Ryoku-dev/Ryoku-on-NixOS/0a4387ba03640374d357909b6e34010b7435f931";
+    ryoku.url = "github:Ryoku-dev/Ryoku-on-NixOS/463d2da17cbec30b385c08546343af05f91f07ba";
 
     # Zen, which isn't in nixpkgs. Its Home Manager module follows ours.
     zen-browser = {
