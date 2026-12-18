@@ -28,10 +28,22 @@
         lnav
         nerdlog
         jless
+        procs
+        nix-tree
+        nix-du
+        systemctl-tui
+        termscp
       ];
 
       # Accounts and sync stay yours: `atuin register` or `atuin login`.
       programs.atuin.enable = true;
+
+      # tldr pages, kept fresh: tealdeer downloads them on first use, then
+      # again when they're more than a month old.
+      programs.tealdeer = {
+        enable = true;
+        settings.updates.auto_update = true;
+      };
 
       xdg.configFile = {
         # LS_COLORS, for ls, eza, fd and the rest, from vivid's Estate theme.
