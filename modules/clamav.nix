@@ -52,7 +52,7 @@ in
       updater.enable = true;
       # The weekly scan is Hallow's own, below: the module's hands clamdscan
       # whole folders, and clamdscan counts every socket in them as an error,
-      # so a clean week in /tmp, which always holds SDDM's and X11's sockets,
+      # so a clean week in /tmp, which always holds sockets such as X11's,
       # would fail (#298).
       scanner.enable = false;
     };

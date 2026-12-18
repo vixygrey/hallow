@@ -8,7 +8,7 @@
     inputs.nixos-hardware.nixosModules.framework-desktop-amd-ai-max-300-series
     ../../modules/common.nix
     ../../modules/estate.nix
-    ../../modules/ryoku.nix
+    ../../modules/desktop.nix
     ../../modules/dev.nix
   ];
 

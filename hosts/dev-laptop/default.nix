@@ -8,7 +8,7 @@
     inputs.nixos-hardware.nixosModules.framework-amd-ai-300-series
     ../../modules/common.nix
     ../../modules/estate.nix
-    ../../modules/ryoku.nix
+    ../../modules/desktop.nix
     ../../modules/dev.nix
   ];
 

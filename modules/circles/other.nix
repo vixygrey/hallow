@@ -26,7 +26,7 @@ in
   options.hallow.circles.other.enable = lib.mkEnableOption "the other circle";
 
   config = lib.mkIf config.hallow.circles.other.enable {
-    # Rootless Podman, beside Ryoku's Docker. Docker compatibility stays off,
+    # Rootless Podman, beside Docker (modules/dev.nix). Docker compatibility stays off,
     # so `docker` is always Docker and `podman` is always Podman.
     virtualisation.podman = {
       enable = true;

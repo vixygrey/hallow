@@ -59,7 +59,7 @@
         # runs. Each project's own checks run the exact versions its package.json
         # or rust-toolchain.toml pins, so these never stand in for them. rustup
         # installs whichever Rust a project's rust-toolchain.toml names, and mise
-        # (from Ryoku) whichever Node and pnpm its mise.toml names.
+        # (home/common.nix) whichever Node and pnpm its mise.toml names.
         home.packages = with pkgs; [
           uv
           xh
@@ -83,6 +83,7 @@
           gitlogue
           yq-go
           delta
+          gh
           typescript
           rustup
           ungoogled-chromium

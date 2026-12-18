@@ -31,10 +31,10 @@ In scope is anything that breaks the promises it makes about that power:
 - a service that listens beyond the machine itself, such as llama.cpp, which promises `127.0.0.1:8080` only;
 - Hallow writing or reading your accounts, vaults, cloud credentials, or keys, which stay your own work;
 - the gitleaks hooks in `.pre-commit-config.yaml` passing a secret they should have stopped, in a clone where they are installed;
-- a sigil (configuration file) or circle (group of applications) that weakens a security default of NixOS, Ryoku, or an application without saying so beside it;
+- a sigil (configuration file) or circle (group of applications) that weakens a security default of NixOS, Noctalia, Hyprland, or an application without saying so beside it;
 - a workflow in `.github/workflows/` that leaks a secret, or puts a commit on `main` without the checks and approval it promises.
 
-Out of scope: vulnerabilities in NixOS, nixpkgs, Home Manager, Ryoku, Quickening, or the applications Hallow installs, which go to their own projects; and anything that needs root on the machine or control of your GitHub account already.
+Out of scope: vulnerabilities in NixOS, nixpkgs, Home Manager, Noctalia, Hyprland, Quickening, or the applications Hallow installs, which go to their own projects; and anything that needs root on the machine or control of your GitHub account already.
 
 ## Dependencies
 

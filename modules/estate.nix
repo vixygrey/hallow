@@ -1,7 +1,6 @@
-# Estate outside the desktop: the text console before login.
-# Everything graphical is themed by Ryoku, from the Estate theme in
-# home/estate-ryoku.nix.
-{ lib, user, ... }:
+# Estate outside the desktop: the text console before login. The desktop's
+# colours are in modules/desktop.nix and home/desktop.nix.
+{ lib, ... }:
 let
   p = import ../estate/palette.nix;
   hex = c: lib.removePrefix "#" c;
@@ -13,6 +12,4 @@ in
     p.panel_soft p.red p.mint p.yellow p.lilac p.rose p.cyan p.fg
     p.comment p.red p.mint p.yellow p.lilac p.blush p.cyan "#ffffff"
   ];
-
-  home-manager.users.${user} = import ../home/estate-ryoku.nix;
 }
