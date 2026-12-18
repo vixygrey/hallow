@@ -3,27 +3,19 @@
 # you cd in.
 { pkgs, user, ... }:
 {
-  # Ryoku's defaults, keeping Docker and the VM tools, minus the gaming tools,
-  # openrgb, songrec and upscale.
-  programs.ryoku.optionalApps = [
-    "prompt"
-    "fastfetch"
-    "yazi"
-    "cli-tools"
-    "pavucontrol"
-    "mise"
-    "vm"
-    "docker"
-  ];
-
-  # Ryoku's "vm" app installs quickemu and QEMU; the kvm group gives them
-  # hardware acceleration without root.
-  users.users.${user}.extraGroups = [ "kvm" ];
-
-  # Ryoku enables Docker but doesn't start it at boot or add you to the
-  # docker group, so `docker` needs sudo. Joining the group drops sudo, but
-  # makes every process running as you, coding agents included, root-equivalent.
+  # Docker, started when something first uses its socket rather than at boot.
+  # You aren't in the docker group, so `docker` needs sudo. Joining the group
+  # drops sudo, but makes every process running as you, coding agents
+  # included, root-equivalent.
   # users.users.${user}.extraGroups = [ "docker" ];
+  virtualisation.docker = {
+    enable = true;
+    enableOnBoot = false;
+  };
+
+  # The kvm group gives quickemu and QEMU (below) hardware acceleration
+  # without root.
+  users.users.${user}.extraGroups = [ "kvm" ];
 
   hallow.circles = {
     terminal.enable = true;
@@ -42,9 +34,9 @@
   # Framework firmware arrives through fwupd: run `fwupdmgr update`.
   services.fwupd.enable = true;
 
-  # No gh: #186 drops it. Ryoku's own base set still installs it, and
-  # removing it from there would mean patching Ryoku.
   environment.systemPackages = with pkgs; [
+    quickemu
+    qemu
     just
     hyperfine
     tokei

@@ -37,6 +37,8 @@
 
       # Accounts and sync stay yours: `atuin register` or `atuin login`.
       programs.atuin.enable = true;
+      # Ctrl-R searches Atuin's history, not fzf's (home/common.nix).
+      programs.fzf.historyWidget.command = "";
 
       # Atuin puts its own search first in zsh's inline suggestions, which then
       # offer the newest matching command from all your history, however long.

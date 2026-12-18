@@ -5,7 +5,7 @@ People should start with the [README](README.md), [CONTRIBUTING.md](CONTRIBUTING
 
 ## What this project is
 
-Hallow is a Nix flake that sets up a Ryoku on NixOS machine: the Ryoku desktop, dressed in the Estate theme, with the shell, configuration files, and applications its hosts choose.
+Hallow is a Nix flake that sets up a NixOS machine: the Noctalia desktop shell on Hyprland, dressed in the Estate theme, with the shell, configuration files, and applications its hosts choose.
 It defines three hosts (`gaming`, `dev-desktop`, and `dev-laptop`) from shared modules, with applications grouped into circles that each host turns on or off.
 
 **Current status: working.**
@@ -13,19 +13,19 @@ CI's `nix` job evaluates every host on each pull request, and builds Gildframe t
 
 ## Read before you change anything
 
-| If you are changing...                                                         | Read first                                                                                                                                     |
-| :----------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
-| Anything                                                                       | The index in [docs/decisions/](docs/decisions/)                                                                                                |
-| A design choice                                                                | The relevant record in [docs/decisions/](docs/decisions/)                                                                                      |
-| Any user-facing text, script output, or wording a model reads                  | [ADR-0002](docs/decisions/0002-plain-meaning-beside-the-theme.md), the [Theme rules](#theme-rules) below, and [CONVENTIONS.md](CONVENTIONS.md) |
-| A file Home Manager writes into `~/.config`, or anything Ryoku also configures | [ADR-0006](docs/decisions/0006-ryoku-files-by-ryokus-own-mechanisms.md) and "Who owns what" in the [README](README.md)                         |
-| Which packages a host installs                                                 | [ADR-0004](docs/decisions/0004-unfree-packages-by-name.md) and [Hallow's own rules](#hallows-own-rules) below                                  |
-| How pull requests land, or CI's `commits` job                                  | [ADR-0014](docs/decisions/0014-merge-commits.md)                                                                                               |
-| The version control tool, or the hooks that scan for secrets                   | [ADR-0015](docs/decisions/0015-git-alone.md)                                                                                                   |
-| The firewall, kernel hardening, or journal and coredump limits                 | [ADR-0008](docs/decisions/0008-host-hardening.md)                                                                                              |
-| `theme/palette.json`, the Estate colours, or the Gildframe flake input         | [ADR-0009](docs/decisions/0009-palette-from-gildframe.md)                                                                                      |
-| The `sandbox` command, the `omp` wrapper, or what sandboxed code can see       | [ADR-0010](docs/decisions/0010-sandbox.md) and [ADR-0013](docs/decisions/0013-sandbox-metadata-homes-sockets.md)                               |
-| `flake.lock`, a flake input, or how updates reach machines                     | [ADR-0012](docs/decisions/0012-committed-flake-lock.md) and [ADR-0016](docs/decisions/0016-pin-ryoku-to-a-commit.md)                           |
+| If you are changing...                                                                             | Read first                                                                                                                                     |
+| :------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anything                                                                                           | The index in [docs/decisions/](docs/decisions/)                                                                                                |
+| A design choice                                                                                    | The relevant record in [docs/decisions/](docs/decisions/)                                                                                      |
+| Any user-facing text, script output, or wording a model reads                                      | [ADR-0002](docs/decisions/0002-plain-meaning-beside-the-theme.md), the [Theme rules](#theme-rules) below, and [CONVENTIONS.md](CONVENTIONS.md) |
+| A file Home Manager writes into `~/.config`, or the desktop (Hyprland, Noctalia, the greeter, GTK) | [ADR-0018](docs/decisions/0018-noctalia-on-hyprland.md) and "Who owns what" in the [README](README.md)                                         |
+| Which packages a host installs                                                                     | [ADR-0004](docs/decisions/0004-unfree-packages-by-name.md) and [Hallow's own rules](#hallows-own-rules) below                                  |
+| How pull requests land, or CI's `commits` job                                                      | [ADR-0014](docs/decisions/0014-merge-commits.md)                                                                                               |
+| The version control tool, or the hooks that scan for secrets                                       | [ADR-0015](docs/decisions/0015-git-alone.md)                                                                                                   |
+| The firewall, kernel hardening, or journal and coredump limits                                     | [ADR-0008](docs/decisions/0008-host-hardening.md)                                                                                              |
+| `theme/palette.json`, the Estate colours, or the Gildframe flake input                             | [ADR-0009](docs/decisions/0009-palette-from-gildframe.md)                                                                                      |
+| The `sandbox` command, the `omp` wrapper, or what sandboxed code can see                           | [ADR-0010](docs/decisions/0010-sandbox.md) and [ADR-0013](docs/decisions/0013-sandbox-metadata-homes-sockets.md)                               |
+| `flake.lock`, a flake input, or how updates reach machines                                         | [ADR-0012](docs/decisions/0012-committed-flake-lock.md)                                                                                        |
 
 Add a row whenever a decision record governs a specific area of the code.
 
@@ -58,7 +58,7 @@ Hallow adds one stricter rule of its own, in [ADR-0002](docs/decisions/0002-plai
 ## Hallow's own rules
 
 - **Preview before switching.** Document `nh os switch`, which shows what will change first, never a path that switches unseen.
-- **Ryoku's files stay Ryoku's** ([ADR-0006](docs/decisions/0006-ryoku-files-by-ryokus-own-mechanisms.md)). Never have Home Manager write a file Ryoku ships or seeds. A file Ryoku lays at every login goes into `~/.config/ryoku/user_edits/` as a regular file, copied in by `home/common.nix`, never as a Home Manager link. A file matugen renders, such as yazi's `theme.toml`, goes there too, and `estate-look` turns that app off in Ryoku's per-app list so the render leaves it alone. A file Ryoku seeds once, such as Fastfetch's or Starship's, goes through Ryoku's own mechanism for it: the Estate rice or a Starship layout. Inside `~/.config/ryoku`, write only in `user_edits/` and `rices/estate/`.
+- **Home Manager writes every desktop file** ([ADR-0018](docs/decisions/0018-noctalia-on-hyprland.md)). Hyprland's config, Noctalia's settings and palette, the GTK settings, and every sigil are Home Manager files. Never let another tool write into them: Noctalia's app templates stay off, and a setting changed in Noctalia's settings panel lasts only until the next switch.
 - **Every sigil uses the Estate palette** in `theme/palette.json`, which `./scripts/check-palette` enforces. That file is generated from Gildframe's `palettes/estate.kdl`, the single Estate palette, by `gildframe paint json`; never edit it by hand, and change a colour in `estate.kdl` first ([ADR-0009](docs/decisions/0009-palette-from-gildframe.md)).
 - **Prefer nixpkgs.** An app nixpkgs lacks gets a small derivation in `pkgs/`, pinned to an upstream release by sha256 and reviewable on its own.
 - **Unfree packages only by name**, through `hallow.unfree` ([ADR-0004](docs/decisions/0004-unfree-packages-by-name.md)).

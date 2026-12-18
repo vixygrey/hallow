@@ -114,7 +114,7 @@
     programs.zsh.enable = true;
 
     # The keyring's SSH agent (gcr-ssh-agent, on wherever GNOME Keyring is, as
-    # Ryoku has it) listens on $XDG_RUNTIME_DIR/gcr/ssh, but NixOS never
+    # modules/desktop.nix has it) listens on $XDG_RUNTIME_DIR/gcr/ssh, but NixOS never
     # exports SSH_AUTH_SOCK for it, and gcr's own systemctl set-environment
     # comes after the desktop has started, so terminals never saw it (#297).
     # Export it the way NixOS does for programs.ssh.startAgent: in every login
