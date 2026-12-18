@@ -569,8 +569,8 @@
       },
       "original": {
         "owner": "Ryoku-dev",
-        "ref": "main",
         "repo": "Ryoku-on-NixOS",
+        "rev": "0a4387ba03640374d357909b6e34010b7435f931",
         "type": "github"
       }
     },

@@ -16,9 +16,11 @@
     };
 
     # The Ryoku desktop: shell, bars, launcher, Hub, lock screen, compositors.
-    # `main` is Ryoku's stable lane. Ryoku pins its own package set; its docs
-    # say not to make it follow our nixpkgs, so it doesn't.
-    ryoku.url = "github:Ryoku-dev/Ryoku-on-NixOS/main";
+    # Pinned to a commit of `main`, Ryoku's stable lane, so Ryoku's own updater
+    # can't move it (ADR-0016). To update Ryoku, change the commit here and run
+    # `nix flake update ryoku`, in a pull request. Ryoku pins its own package
+    # set; its docs say not to make it follow our nixpkgs, so it doesn't.
+    ryoku.url = "github:Ryoku-dev/Ryoku-on-NixOS/0a4387ba03640374d357909b6e34010b7435f931";
 
     # Zen, which isn't in nixpkgs. Its Home Manager module follows ours.
     zen-browser = {
