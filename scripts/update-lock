@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Update every flake input and write the body of the lock update's pull
+# request to the file named by the first argument (ADR-0012, ADR-0019).
+# .github/workflows/flake-update.yml runs it; it changes only flake.lock.
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+  printf 'ERROR: usage: %s BODY_FILE\n' "$0" >&2
+  exit 2
+fi
+body="$1"
+
+ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+nix_flake() {
+  nix --extra-experimental-features 'nix-command flakes' "$@"
+}
+
+# The desktop's versions, from dev-laptop, where a lock update that moves
+# Noctalia is switched first (ADR-0018).
+version() {
+  nix_flake eval --raw ".#nixosConfigurations.dev-laptop.pkgs.$1.version"
+}
+
+old_noctalia="$(version noctalia)"
+old_hyprland="$(version hyprland)"
+
+changes="$(nix_flake flake update 2>&1)"
+printf '%s\n' "$changes"
+
+if git diff --quiet -- flake.lock; then
+  printf 'Every input is already current.\n'
+  : >"$body"
+  exit 0
+fi
+
+# Only nix's list of changed inputs, without its download progress.
+inputs="$(grep -E "^(• |    '|  → )" <<<"$changes")"
+
+new_noctalia="$(version noctalia)"
+new_hyprland="$(version hyprland)"
+
+if [[ "$old_noctalia" == "$new_noctalia" ]]; then
+  noctalia="Noctalia stays at $new_noctalia."
+else
+  noctalia="**Noctalia moves from $old_noctalia to $new_noctalia.** Switch on \`dev-laptop\` before merging ([ADR-0018](docs/decisions/0018-noctalia-on-hyprland.md))."
+fi
+if [[ "$old_hyprland" == "$new_hyprland" ]]; then
+  hyprland="Hyprland stays at $new_hyprland."
+else
+  hyprland="Hyprland moves from $old_hyprland to $new_hyprland."
+fi
+
+cat >"$body" <<EOF
+Updates every flake input ([ADR-0012](docs/decisions/0012-committed-flake-lock.md)), opened by \`.github/workflows/flake-update.yml\`.
+
+**To run CI, close and reopen this pull request.** GitHub doesn't start workflows on a pull request the workflow's own token opens, and this commit is unsigned ([ADR-0019](docs/decisions/0019-unsigned-lock-updates.md)).
+
+- $noctalia
+- $hyprland
+
+## Inputs
+
+\`\`\`text
+$inputs
+\`\`\`
+EOF

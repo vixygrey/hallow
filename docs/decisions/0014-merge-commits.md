@@ -1,6 +1,6 @@
 # ADR-0014: Pull requests land as merge commits, and every commit is atomic
 
-**Status:** Accepted
+**Status:** Accepted, superseded in part by [ADR-0019](0019-unsigned-lock-updates.md) (signed commits on `main`)
 **Date:** 2026-12-17, in UTC
 **Refs:** [#320](https://github.com/vixygrey/hallow/issues/320), supersedes [ADR-0007](0007-land-workflow.md), [Quickening ADR-0022](https://github.com/vixygrey/quickening/blob/main/docs/decisions/0022-merge-commits.md)
 

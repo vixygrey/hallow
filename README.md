@@ -226,6 +226,7 @@ If Home Manager finds a file of yours where it wants to place a sigil, it moves 
    ```
 
    Newer packages and every input arrive through Hallow's `flake.nix` and `flake.lock`, updated by a reviewed pull request and taken with `git pull --rebase` below ([ADR-0012](docs/decisions/0012-committed-flake-lock.md)).
+   A workflow opens that pull request at 05:00 Central on Sundays and Wednesdays; it lands once CI passes and, when it moves Noctalia, after a switch on `dev-laptop` ([ADR-0019](docs/decisions/0019-unsigned-lock-updates.md)).
    Don't run `nix flake update` on a machine: it rewrites the lock, and the next pull would conflict.
 
    If an update breaks something, pick the previous generation from the boot menu.

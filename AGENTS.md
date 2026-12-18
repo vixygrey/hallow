@@ -20,12 +20,12 @@ CI's `nix` job evaluates every host on each pull request, and builds Gildframe t
 | Any user-facing text, script output, or wording a model reads                                      | [ADR-0002](docs/decisions/0002-plain-meaning-beside-the-theme.md), the [Theme rules](#theme-rules) below, and [CONVENTIONS.md](CONVENTIONS.md) |
 | A file Home Manager writes into `~/.config`, or the desktop (Hyprland, Noctalia, the greeter, GTK) | [ADR-0018](docs/decisions/0018-noctalia-on-hyprland.md) and "Who owns what" in the [README](README.md)                                         |
 | Which packages a host installs                                                                     | [ADR-0004](docs/decisions/0004-unfree-packages-by-name.md) and [Hallow's own rules](#hallows-own-rules) below                                  |
-| How pull requests land, or CI's `commits` job                                                      | [ADR-0014](docs/decisions/0014-merge-commits.md)                                                                                               |
+| How pull requests land, or CI's `commits` job                                                      | [ADR-0014](docs/decisions/0014-merge-commits.md) and [ADR-0019](docs/decisions/0019-unsigned-lock-updates.md)                                  |
 | The version control tool, or the hooks that scan for secrets                                       | [ADR-0015](docs/decisions/0015-git-alone.md)                                                                                                   |
 | The firewall, kernel hardening, or journal and coredump limits                                     | [ADR-0008](docs/decisions/0008-host-hardening.md)                                                                                              |
 | `theme/palette.json`, the Estate colours, or the Gildframe flake input                             | [ADR-0009](docs/decisions/0009-palette-from-gildframe.md)                                                                                      |
 | The `sandbox` command, the `omp` wrapper, or what sandboxed code can see                           | [ADR-0010](docs/decisions/0010-sandbox.md) and [ADR-0013](docs/decisions/0013-sandbox-metadata-homes-sockets.md)                               |
-| `flake.lock`, a flake input, or how updates reach machines                                         | [ADR-0012](docs/decisions/0012-committed-flake-lock.md)                                                                                        |
+| `flake.lock`, a flake input, or how updates reach machines                                         | [ADR-0012](docs/decisions/0012-committed-flake-lock.md) and [ADR-0019](docs/decisions/0019-unsigned-lock-updates.md)                           |
 
 Add a row whenever a decision record governs a specific area of the code.
 
@@ -95,7 +95,7 @@ Use `git`, and no other version control tool ([ADR-0015](docs/decisions/0015-git
 | Push it again after a rebase         | `git push --force-with-lease`                                             |
 | Find the commit that broke something | `git bisect start <bad> <good>`, then `git bisect run <test command>`     |
 
-Every commit must be signed, so set up signing once on each machine (`git config --global --edit`):
+Every commit you make must be signed, so set up signing once on each machine (`git config --global --edit`):
 
 ```gitconfig
 [user]
@@ -126,7 +126,8 @@ Never skip them with `--no-verify`.
 - Rebase on `main` to stay current; never merge `main` into a branch.
 - Every change lands through a pull request, without squashing, so each atomic commit reaches `main` intact ([ADR-0014](docs/decisions/0014-merge-commits.md)).
   It lands as a merge commit of a branch that is up to date with `main`, as [Pull requests](#pull-requests) describes.
-- Every commit is signed with a key on its author's GitHub account.
+- Every commit a person makes is signed with a key on their GitHub account.
+  The one exception is the lock update workflow's commit, which can't be signed, so `main`'s ruleset doesn't require signatures and review checks them instead ([ADR-0019](docs/decisions/0019-unsigned-lock-updates.md)).
 - Unfinished capabilities stay unwired from user-facing surfaces (not enabled on any host or offered as an option) until they are done.
 
 ### Issue before code
@@ -139,7 +140,7 @@ Every change, including documentation, starts with a GitHub issue.
 4. **Link everything back:** commits reference the issue in a `Refs: #N` footer, and the pull request closes it with `Closes #N`.
 
 If you cannot create or find an issue, stop and ask a human to create one. Do not start the work without it.
-The one exception is Dependabot's update pull requests, which describe themselves.
+The exceptions are Dependabot's update pull requests and the lock update workflow's (`build/flake-lock`), which describe themselves.
 
 ### Atomic commits
 
