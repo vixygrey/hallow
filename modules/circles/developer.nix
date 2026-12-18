@@ -61,7 +61,6 @@ in
           mermaid-cli
           gitlogue
           yq-go
-          lazygit
           delta
           typescript
           rustup
@@ -92,9 +91,6 @@ in
         ];
 
         xdg.configFile = {
-          # Ryoku doesn't theme lazygit, so it wears Hallow's Estate sigil.
-          "lazygit/config.yml".source = ../../dotfiles/.config/lazygit/config.yml;
-
           # pnpm and uv wait 7 days before installing a new package version, and
           # neither runs a package's own code at install time (#286).
           "pnpm/config.yaml".source = ../../dotfiles/.config/pnpm/config.yaml;
