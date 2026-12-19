@@ -10,9 +10,9 @@
 let
   ompSeed = ../../dotfiles/.omp/agent/config.yml;
 
-  # OMP runs in the sandbox (ADR-0010): it sees the project and, read-only,
+  # OMP runs in the sandbox (the sandbox decision): it sees the project and, read-only,
   # its global settings in ~/.omp/agent, and none of your keys, tokens or
-  # browser data. Its sign-ins and history are kept per project (ADR-0013). `omp-unsandboxed` is the
+  # browser data. Its sign-ins and history are kept per project (the sandbox decision). `omp-unsandboxed` is the
   # deliberate way out, for what needs them: signing, pushing, cloud commands.
   sandbox = pkgs.callPackage ../../pkgs/sandbox.nix { };
   omp = pkgs.writeShellScriptBin "omp" ''

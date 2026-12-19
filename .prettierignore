@@ -12,3 +12,5 @@ pnpm-lock.yaml
 *.png
 *.svg
 flake.lock
+# hedgewitch tend --index writes the decisions index and checks it.
+docs/decisions/README.md

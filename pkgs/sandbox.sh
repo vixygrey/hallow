@@ -1,6 +1,6 @@
 # sandbox: run a command in bubblewrap, seeing only the project, a home kept
 # for that project, and a read-only allowlist of the settings and tools it needs
-# (ADR-0010, ADR-0013).
+# (the sandbox decision).
 #
 #   sandbox [--socket PATH]... COMMAND [ARGS...]
 #   sandbox --check
@@ -11,7 +11,7 @@
 #
 # Files that decide which commands git runs are read-only inside, where a
 # mount can make them so. The rest are recorded before the command starts and
-# compared when it ends; sandbox names every difference and exits 1 (ADR-0013).
+# compared when it ends; sandbox names every difference and exits 1 (the sandbox decision).
 set -euo pipefail
 shopt -s nullglob
 
@@ -75,7 +75,7 @@ if overlaps "$all_records"; then
 fi
 
 # Each project has its own home, named for its folder and a hash of its path
-# (ADR-0013), so one project's caches never reach another's.
+# (the sandbox decision), so one project's caches never reach another's.
 hash="$(printf '%s' "$project" | sha256sum)"
 name="${project##*/}"
 key="${name:0:64}-${hash:0:16}"
@@ -138,7 +138,7 @@ readonly_paths=(
   .rustup
   # OMP's global settings and instructions, one copy for every project. The rest
   # of ~/.omp, which holds its sign-ins, prompt history and transcripts, stays
-  # hidden: OMP keeps those in the project's own sandbox home (ADR-0013).
+  # hidden: OMP keeps those in the project's own sandbox home (the sandbox decision).
   .omp/agent/config.yml
   .omp/agent/models.yml
   .omp/agent/APPEND_SYSTEM.md

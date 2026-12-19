@@ -2,7 +2,7 @@
 # Hold every sigil to the Estate palette: each colour in dotfiles/ and in the
 # Nix modules must be one of theme/palette.json's colours. That file is
 # generated from Gildframe's estate.kdl, which holds every colour the estate
-# uses, so there are no exceptions (ADR-0009).
+# uses, so there are no exceptions (the palette decision).
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"

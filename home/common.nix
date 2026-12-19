@@ -1,5 +1,5 @@
 # Your shell, your terminal, and the Estate sigils for the tools every host has.
-# Home Manager writes each sigil where its tool reads it (ADR-0018).
+# Home Manager writes each sigil where its tool reads it (the desktop decision).
 { pkgs, ... }:
 {
   imports = [ ./zen.nix ];
