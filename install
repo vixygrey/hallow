@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Hallow's installer. It turns a CachyOS machine running Ryoku into one of
+# Hallow's hosts: it checks the machine, works out what would change, shows
+# that plan, and asks before changing anything. --dry-run shows the plan and
+# stops. Running it again on a machine it already set up changes nothing.
+set -euo pipefail
+
+HALLOW_ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
+# shellcheck source=lib/common.sh
+. "$HALLOW_ROOT/lib/common.sh"
+# shellcheck source=lib/preflight.sh
+. "$HALLOW_ROOT/lib/preflight.sh"
+# shellcheck source=lib/host.sh
+. "$HALLOW_ROOT/lib/host.sh"
+# shellcheck source=lib/packages.sh
+. "$HALLOW_ROOT/lib/packages.sh"
+
+usage() {
+  cat <<'EOF'
+Usage: ./install [--dry-run] [--yes] [--host NAME]
+
+  --dry-run    show what would change, then stop without changing anything
+  --yes        apply the plan without asking first
+  --host NAME  set this machine up as host NAME (default: this machine's hostname)
+EOF
+}
+
+main() {
+  local dry_run=0 assume_yes=0 host=""
+  while (($#)); do
+    case "$1" in
+    --dry-run) dry_run=1 ;;
+    --yes) assume_yes=1 ;;
+    --host)
+      (($# >= 2)) || die "--host needs a host name"
+      host="$2"
+      shift
+      ;;
+    -h | --help)
+      usage
+      return 0
+      ;;
+    *)
+      usage >&2
+      die "unknown argument: $1"
+      ;;
+    esac
+    shift
+  done
+
+  preflight
+  resolve_host "$host"
+  load_host
+  plan_packages
+
+  show_plan
+  if ((${#PLAN_PACKAGES[@]} == 0)); then
+    say "Nothing to change: this machine already matches host $HALLOW_HOST."
+    return 0
+  fi
+  if ((dry_run)); then
+    say "Dry run: nothing was changed."
+    return 0
+  fi
+  if ((! assume_yes)) && ! confirm "Apply this plan?"; then
+    say "Nothing was changed."
+    return 0
+  fi
+
+  apply_packages
+  say "Host $HALLOW_HOST is set up."
+}
+
+show_plan() {
+  say "Host: $HALLOW_HOST"
+  say "Circles: ${HALLOW_CIRCLES[*]}"
+  if ((${#PLAN_PACKAGES[@]} > 0)); then
+    say "Packages to install (${#PLAN_PACKAGES[@]}):"
+    printf '  %s\n' "${PLAN_PACKAGES[@]}"
+  fi
+}
+
+main "$@"

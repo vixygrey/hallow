@@ -344,6 +344,7 @@ assume my-profile          # Granted: signs in when needed, then sets the sessio
 
 Install the tools pinned in [mise.toml](mise.toml) with `mise trust && mise install`, run `pnpm install`, then run `./scripts/verify`.
 It checks shell formatting and lint, Markdown and YAML formatting, and that every sigil draws from the Estate palette.
+It also runs `./scripts/check-install`, which tests the CachyOS installer being built in #347 against stand-in commands; nothing uses that installer yet.
 On x86_64 Linux with Nix, it also evaluates every host with `./scripts/check-flake`, and checks that `theme/palette.json` is still what Gildframe's `paint json` prints for the Estate palette; elsewhere CI does that for you.
 
 After a change to the sandbox, run `./scripts/check-sandbox` on a dev machine.

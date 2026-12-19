@@ -207,7 +207,7 @@ pnpm install --frozen-lockfile
 ./scripts/check-flake   # requires Nix on x86_64 Linux; evaluates every host, checks palette.json
 ```
 
-`./scripts/verify` runs shfmt, ShellCheck, Prettier, and the palette check, then `./scripts/check-flake`, which evaluates every host and checks that `theme/palette.json` is still Gildframe's output for `estate.kdl`.
+`./scripts/verify` runs shfmt, ShellCheck, Prettier, `./scripts/check-install` (which runs the CachyOS installer #347 is building against stand-in commands), and the palette check, then `./scripts/check-flake`, which evaluates every host and checks that `theme/palette.json` is still Gildframe's output for `estate.kdl`.
 The flake evaluation needs Nix on x86_64 Linux; elsewhere `verify` says it skipped it (set `HALLOW_REQUIRE_NIX=1` to make that an error), and CI's `nix` job runs it.
 A change to the sandbox must also pass `./scripts/check-sandbox` on a dev machine before it lands ([sandbox](docs/decisions/sandbox.md)); CI can't run it.
 Run `./scripts/verify` before every pull request; CI runs the same script on every pull request and every push to `main`.

@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# Exercise ./install without a CachyOS machine: each case runs it against
+# stand-ins for pacman, checkupdates, sudo, id and uname on PATH, and checks
+# what it printed, its exit code, and what it asked pacman to install.
+set -euo pipefail
+
+ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+STUBS="$WORK/bin"
+mkdir -p "$STUBS"
+
+cat >"$STUBS/pacman" <<'EOF'
+#!/usr/bin/env bash
+# pacman: -Q answers from STUB_RYOKU, -T from STUB_INSTALLED, and -S records
+# what it was asked to install.
+case "$1" in
+-Q) [[ "${STUB_RYOKU:-1}" == 1 ]] ;;
+-T)
+  shift
+  [[ "$1" == -- ]] && shift
+  missing=0
+  for name in "$@"; do
+    if [[ " ${STUB_INSTALLED:-} " != *" $name "* ]]; then
+      printf '%s\n' "$name"
+      missing=1
+    fi
+  done
+  ((missing)) && exit 127
+  exit 0
+  ;;
+-S)
+  printf '%s\n' "$*" >>"$STUB_LOG"
+  ;;
+*) exit 64 ;;
+esac
+EOF
+cat >"$STUBS/checkupdates" <<'EOF'
+#!/usr/bin/env bash
+[[ -n "${STUB_UPDATES:-}" ]] && printf '%s\n' "$STUB_UPDATES"
+exit "${STUB_UPDATES_STATUS:-2}"
+EOF
+cat >"$STUBS/sudo" <<'EOF'
+#!/usr/bin/env bash
+exec "$@"
+EOF
+cat >"$STUBS/id" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "${STUB_UID:-1000}"
+EOF
+cat >"$STUBS/uname" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "${STUB_HOSTNAME:-dev-laptop}"
+EOF
+chmod +x "$STUBS"/*
+
+printf 'ID=cachyos\n' >"$WORK/os-release-cachyos"
+printf 'ID=arch\n' >"$WORK/os-release-arch"
+
+failures=0
+case_number=0
+
+# run_install EXPECTED_STATUS NAME=VALUE... -- ARGS...: run ./install with the
+# stand-ins and the given environment, keeping its output in $OUTPUT.
+run_install() {
+  local expected="$1"
+  shift
+  local env_args=()
+  while [[ "$1" != -- ]]; do
+    env_args+=("$1")
+    shift
+  done
+  shift
+  : >"$WORK/pacman.log"
+  local status=0
+  OUTPUT="$(env PATH="$STUBS:$PATH" STUB_LOG="$WORK/pacman.log" \
+    HALLOW_OS_RELEASE="$WORK/os-release-cachyos" "${env_args[@]}" \
+    "$ROOT/install" "$@" 2>&1 </dev/null)" || status=$?
+  if [[ "$status" != "$expected" ]]; then
+    fail "exited $status, expected $expected"
+  fi
+}
+
+begin() {
+  case_number=$((case_number + 1))
+  CASE="$1"
+}
+
+fail() {
+  printf 'FAIL: %s: %s\n' "$CASE" "$1" >&2
+  printf '%s\n' "$OUTPUT" | sed 's/^/    /' >&2
+  failures=$((failures + 1))
+}
+
+expect_output() {
+  grep -qF -- "$1" <<<"$OUTPUT" || fail "output lacks: $1"
+}
+
+expect_installed() {
+  local logged
+  logged="$(cat "$WORK/pacman.log")"
+  [[ "$logged" == "$1" ]] || fail "pacman was asked for '$logged', expected '$1'"
+}
+
+all_packages() {
+  local list
+  for list in base terminal desktop; do
+    grep -vE '^[[:space:]]*(#|$)' "$ROOT/packages/$list.txt"
+  done | tr '\n' ' '
+}
+
+begin "a dry run shows the plan and installs nothing"
+run_install 0 STUB_INSTALLED="helix" -- --dry-run
+expect_output "Host: dev-laptop"
+expect_output "Circles: terminal desktop"
+expect_output "  ttf-linux-libertine"
+expect_output "Dry run: nothing was changed."
+expect_installed ""
+
+begin "--yes installs exactly the missing packages"
+run_install 0 STUB_INSTALLED="$(all_packages | sed 's/ttf-linux-libertine //; s/vivid //')" -- --yes
+expect_installed "-S --needed --noconfirm -- ttf-linux-libertine vivid"
+expect_output "Host dev-laptop is set up."
+
+begin "a machine that matches its host changes nothing"
+run_install 0 STUB_INSTALLED="$(all_packages)" -- --yes
+expect_output "Nothing to change"
+expect_installed ""
+
+begin "--host picks the host over the hostname"
+run_install 0 STUB_HOSTNAME=localhost STUB_INSTALLED="$(all_packages)" -- --host gaming --dry-run
+expect_output "Host: gaming"
+
+begin "without a terminal or --yes, it refuses to ask"
+run_install 1 --
+expect_output "ERROR: cannot ask whether to apply the plan"
+expect_installed ""
+
+begin "pending updates stop it before it plans anything"
+run_install 1 STUB_UPDATES_STATUS=0 STUB_UPDATES="linux-cachyos 7.1.1-1 -> 7.1.2-1" -- --dry-run
+expect_output "ERROR: system updates are pending"
+expect_output "linux-cachyos 7.1.1-1 -> 7.1.2-1"
+
+begin "a checkupdates failure stops it"
+run_install 1 STUB_UPDATES_STATUS=1 -- --dry-run
+expect_output "ERROR: checkupdates failed (exit 1)"
+
+begin "it refuses an unknown host and lists the known ones"
+run_install 1 STUB_HOSTNAME=elsewhere -- --dry-run
+expect_output "ERROR: Hallow has no host named 'elsewhere'."
+expect_output "Its hosts are: dev-desktop dev-laptop gaming"
+
+begin "it refuses a system that isn't CachyOS"
+run_install 1 HALLOW_OS_RELEASE="$WORK/os-release-arch" -- --dry-run
+expect_output "ERROR: Hallow installs onto CachyOS, and this system is 'arch'."
+
+begin "it refuses a machine without Ryoku"
+run_install 1 STUB_RYOKU=0 -- --dry-run
+expect_output "ERROR: Ryoku is not installed"
+
+begin "it refuses to run as root"
+run_install 1 STUB_UID=0 -- --dry-run
+expect_output "ERROR: run ./install as your own user, not as root."
+
+begin "it refuses an unknown argument"
+run_install 1 -- --force
+expect_output "ERROR: unknown argument: --force"
+
+if ((failures)); then
+  printf '%d of %d install checks failed.\n' "$failures" "$case_number" >&2
+  exit 1
+fi
+printf 'All %d install checks passed.\n' "$case_number"
