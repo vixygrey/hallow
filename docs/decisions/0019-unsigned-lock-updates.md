@@ -20,6 +20,8 @@ Signing would need a GitHub App or a signing key kept in a secret, which is more
 
 - GitHub no longer refuses an unsigned commit on `main` from anyone; the maintainer, who alone merges, checks for one in review.
 - Each lock update takes one extra click to start CI.
+- The built-in token can open the pull request only while **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests** is on; with it off, the workflow pushes `build/flake-lock` and then fails.
+  The same setting lets any workflow approve a pull request. The ruleset on `main` that [ADR-0014](0014-merge-commits.md) describes requires no approving review, so that approval counts for nothing today, but a review rule added later must account for it.
 - This is Hallow's alone; other rooms in the estate keep their own rules.
 
 ## Alternatives considered
