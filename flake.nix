@@ -32,7 +32,7 @@
 
     # Gildframe, whose estate.kdl is the single Estate palette. Not a flake:
     # pkgs/gildframe.nix builds it, and check-flake uses it to check that
-    # theme/palette.json hasn't drifted (ADR-0009).
+    # theme/palette.json hasn't drifted (the palette decision).
     gildframe = {
       url = "github:vixygrey/gildframe";
       flake = false;
@@ -68,7 +68,7 @@
       };
 
       # Gildframe is a check, not an app: it is built from its source input,
-      # and no host installs it (ADR-0009). sandbox is Hallow's own, here so
+      # and no host installs it (the palette decision). sandbox is Hallow's own, here so
       # scripts/check-sandbox can build it. An app nixpkgs lacks would go here
       # too, pinned by sha256, so it can be built alone to review it.
       packages.x86_64-linux =

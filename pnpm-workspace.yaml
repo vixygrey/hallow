@@ -1,5 +1,5 @@
 # pnpm refuses any package version published less than 7 days ago (10080 minutes),
-# the same cooldown Dependabot waits before proposing an update (Quickening
-# ADR-0019). Without this setting, pnpm 12 would quietly add a too-new version to
-# an exception list instead of refusing it.
+# the same cooldown Dependabot waits before proposing an update (Muniment's dependency-cooldown.md). Without
+# this setting, pnpm 12 would quietly add a too-new version to an exception list
+# instead of refusing it.
 minimumReleaseAge: 10080

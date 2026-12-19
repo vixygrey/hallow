@@ -1,0 +1,33 @@
+---
+status: accepted
+date: 2026-12-15
+area: sandbox
+scope: repo
+---
+
+# The sandbox
+
+OMP and untrusted builds run in a bubblewrap sandbox that sees only the project and what it needs, guards git's metadata, and keeps a home per project, over a separate clone.
+A tricked agent or poisoned build finds none of your keys, and can't plant git hooks unnoticed.
+The cost is unsigned commits inside, and a sign-in per project.
+
+## Decision
+
+[design.md](../design.md#sandbox) holds the allowlist, the protected metadata, the report, the homes, OMP's shared settings, and `--socket`.
+
+## Options considered
+
+- **An allowlist sandbox with protected metadata (chosen):** the same files as the agent, and git's own files guarded.
+- **A separate clone for the agent:** the strongest, but you no longer edit the same files, and each repository needs its own clone.
+- **A denylist of known secrets:** any secret not on the list stays exposed.
+
+## Consequences
+
+Git run outside while the sandbox is running can still run something planted; the report comes at the end.
+
+## History
+
+- 2026-12-15: decided as ADR-0010; [its last text](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0010-sandbox.md).
+- 2026-12-16: decided as ADR-0013; [its last text](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0013-sandbox-metadata-homes-sockets.md).
+- 2026-12-17: decided as ADR-0015 (git alone, which removed jj from the sandbox); [its last text](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0015-git-alone.md).
+- 2026-12-19: moved from ADR-0010, ADR-0013 and ADR-0015 to this topic file, with its detail in [design.md](../design.md).

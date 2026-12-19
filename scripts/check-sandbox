@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prove on a machine that the sandbox stops or reports every way ADR-0013 lists
+# Prove on a machine that the sandbox stops or reports every way docs/design.md's sandbox section lists
 # to change what git runs outside it, and that ordinary work still runs.
 # Uses throwaway repositories and a throwaway home, never yours. Needs Linux
 # with user namespaces, which CI's runners restrict, so run it on a dev machine.

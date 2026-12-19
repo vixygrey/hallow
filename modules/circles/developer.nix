@@ -88,7 +88,7 @@
           rustup
           ungoogled-chromium
           # Runs a command, such as an untrusted build, where it sees only the
-          # project and what it needs (ADR-0010): `sandbox pnpm install`.
+          # project and what it needs (the sandbox decision): `sandbox pnpm install`.
           (callPackage ../../pkgs/sandbox.nix { })
         ];
 

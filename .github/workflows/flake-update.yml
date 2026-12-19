@@ -1,9 +1,9 @@
 name: Update flake.lock
 
 # Inputs change only through a pull request that changes flake.lock
-# (ADR-0012), so this opens one twice a week, or updates the one already open.
+# (the flake-lock decision), so this opens one twice a week, or updates the one already open.
 # GitHub doesn't start workflows on a pull request this workflow's token opens,
-# so close and reopen it to run CI. Its commit is unsigned (ADR-0019).
+# so close and reopen it to run CI. Its commit is unsigned (the flake-lock decision).
 # Opening the pull request needs the repository setting "Allow GitHub Actions
 # to create and approve pull requests" (Settings → Actions → General).
 on:

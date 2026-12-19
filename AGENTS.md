@@ -13,19 +13,19 @@ CI's `nix` job evaluates every host on each pull request, and builds Gildframe t
 
 ## Read before you change anything
 
-| If you are changing...                                                                             | Read first                                                                                                                                     |
-| :------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
-| Anything                                                                                           | The index in [docs/decisions/](docs/decisions/)                                                                                                |
-| A design choice                                                                                    | The relevant record in [docs/decisions/](docs/decisions/)                                                                                      |
-| Any user-facing text, script output, or wording a model reads                                      | [ADR-0002](docs/decisions/0002-plain-meaning-beside-the-theme.md), the [Theme rules](#theme-rules) below, and [CONVENTIONS.md](CONVENTIONS.md) |
-| A file Home Manager writes into `~/.config`, or the desktop (Hyprland, Noctalia, the greeter, GTK) | [ADR-0018](docs/decisions/0018-noctalia-on-hyprland.md) and "Who owns what" in the [README](README.md)                                         |
-| Which packages a host installs                                                                     | [ADR-0004](docs/decisions/0004-unfree-packages-by-name.md) and [Hallow's own rules](#hallows-own-rules) below                                  |
-| How pull requests land, or CI's `commits` job                                                      | [ADR-0014](docs/decisions/0014-merge-commits.md) and [ADR-0019](docs/decisions/0019-unsigned-lock-updates.md)                                  |
-| The version control tool, or the hooks that scan for secrets                                       | [ADR-0015](docs/decisions/0015-git-alone.md)                                                                                                   |
-| The firewall, kernel hardening, or journal and coredump limits                                     | [ADR-0008](docs/decisions/0008-host-hardening.md)                                                                                              |
-| `theme/palette.json`, the Estate colours, or the Gildframe flake input                             | [ADR-0009](docs/decisions/0009-palette-from-gildframe.md)                                                                                      |
-| The `sandbox` command, the `omp` wrapper, or what sandboxed code can see                           | [ADR-0010](docs/decisions/0010-sandbox.md) and [ADR-0013](docs/decisions/0013-sandbox-metadata-homes-sockets.md)                               |
-| `flake.lock`, a flake input, or how updates reach machines                                         | [ADR-0012](docs/decisions/0012-committed-flake-lock.md) and [ADR-0019](docs/decisions/0019-unsigned-lock-updates.md)                           |
+| If you are changing...                                                                             | Read first                                                                                                                                    |
+| :------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anything                                                                                           | The index in [docs/decisions/](docs/decisions/)                                                                                               |
+| A design choice                                                                                    | The relevant record in [docs/decisions/](docs/decisions/)                                                                                     |
+| Any user-facing text, script output, or wording a model reads                                      | [themed-vocabulary](docs/decisions/themed-vocabulary.md), the [Theme rules](#theme-rules) below, and [CONVENTIONS.md](CONVENTIONS.md)         |
+| A file Home Manager writes into `~/.config`, or the desktop (Hyprland, Noctalia, the greeter, GTK) | [desktop](docs/decisions/desktop.md) and "Who owns what" in the [README](README.md)                                                           |
+| Which packages a host installs                                                                     | [unfree-packages](docs/decisions/unfree-packages.md) and [Hallow's own rules](#hallows-own-rules) below                                       |
+| How pull requests land, or CI's `commits` job                                                      | Muniment's [landing](https://github.com/vixygrey/muniment/blob/main/docs/decisions/landing.md) and [flake-lock](docs/decisions/flake-lock.md) |
+| The version control tool, or the hooks that scan for secrets                                       | Muniment's [version-control](https://github.com/vixygrey/muniment/blob/main/docs/decisions/version-control.md)                                |
+| The firewall, kernel hardening, or journal and coredump limits                                     | [host-hardening](docs/decisions/host-hardening.md)                                                                                            |
+| `theme/palette.json`, the Estate colours, or the Gildframe flake input                             | [palette](docs/decisions/palette.md)                                                                                                          |
+| The `sandbox` command, the `omp` wrapper, or what sandboxed code can see                           | [sandbox](docs/decisions/sandbox.md) and [design.md](docs/design.md#sandbox)                                                                  |
+| `flake.lock`, a flake input, or how updates reach machines                                         | [flake-lock](docs/decisions/flake-lock.md)                                                                                                    |
 
 Add a row whenever a decision record governs a specific area of the code.
 
@@ -33,7 +33,8 @@ Add a row whenever a decision record governs a specific area of the code.
 
 Documents are layered; derived documents must never contradict their sources.
 
-1. `docs/decisions/NNNN-*.md`: design decisions. **Never edit an accepted decision's substance.** Write a new record that supersedes it, and mark the old one `Superseded by ADR-NNNN`.
+1. `docs/decisions/<topic>.md`, and the estate-wide records in Muniment: design decisions, recorded only above the threshold in Muniment's [decision-records](https://github.com/vixygrey/muniment/blob/main/docs/decisions/decision-records.md).
+   **A changed decision is rewritten in place**, after the maintainer approves its decision paragraph in the issue, with a dated History line that links the last commit holding the old text.
 2. Everything else: the other documents and the code.
 
 Behavior changes start in the documents. Code follows.
@@ -45,23 +46,23 @@ When you change a source document, update every derived document **in the same c
 - State targets as targets and measurements as measurements. Never present an unmeasured figure as a result.
 - Put costs and limitations next to the feature they belong to. Be candid about weak spots.
 - Plain, direct language. Avoid "magic", "seamless", "simply", "just", and "AI-powered".
-- Every themed word has a plain meaning nearby ([ADR-0002](docs/decisions/0002-plain-meaning-beside-the-theme.md)), and the [Theme rules](#theme-rules) below decide where the theme may appear.
+- Every themed word has a plain meaning nearby ([themed-vocabulary](docs/decisions/themed-vocabulary.md)), and the [Theme rules](#theme-rules) below decide where the theme may appear.
 - Hallow's voice and its own words (circles, sigils, vestments) are in [CONVENTIONS.md](CONVENTIONS.md).
 
 ## Theme rules
 
 Hallow is a room in the estate, the shared theme across [vixygrey](https://github.com/vixygrey)'s repositories; each repository is a room in it.
-Where the theme may and may not appear is set once for every room, in the [Theme rules](https://github.com/vixygrey/vixygrey/blob/main/.assets/BRAND.md#theme-rules) of the estate's master guide.
+Where the theme may and may not appear is set once for every room, in the [Theme rules](https://github.com/vixygrey/muniment/blob/main/.assets/BRAND.md#theme-rules) of the estate's master guide.
 Follow them, and change them in the master guide, never with a copy here.
-Hallow adds one stricter rule of its own, in [ADR-0002](docs/decisions/0002-plain-meaning-beside-the-theme.md): machine-facing text (Nix option names, file paths, commands, and `ERROR:` prefixes) never changes for the theme.
+Hallow adds one stricter rule of its own, in [themed-vocabulary](docs/decisions/themed-vocabulary.md): machine-facing text (Nix option names, file paths, commands, and `ERROR:` prefixes) never changes for the theme.
 
 ## Hallow's own rules
 
 - **Preview before switching.** Document `nh os switch`, which shows what will change first, never a path that switches unseen.
-- **Home Manager writes every desktop file** ([ADR-0018](docs/decisions/0018-noctalia-on-hyprland.md)). Hyprland's config, Noctalia's settings and palette, the GTK settings, and every sigil are Home Manager files. Never let another tool write into them: Noctalia's app templates stay off, and a setting changed in Noctalia's settings panel lasts only until the next switch.
-- **Every sigil uses the Estate palette** in `theme/palette.json`, which `./scripts/check-palette` enforces. That file is generated from Gildframe's `palettes/estate.kdl`, the single Estate palette, by `gildframe paint json`; never edit it by hand, and change a colour in `estate.kdl` first ([ADR-0009](docs/decisions/0009-palette-from-gildframe.md)).
+- **Home Manager writes every desktop file** ([desktop](docs/decisions/desktop.md)). Hyprland's config, Noctalia's settings and palette, the GTK settings, and every sigil are Home Manager files. Never let another tool write into them: Noctalia's app templates stay off, and a setting changed in Noctalia's settings panel lasts only until the next switch.
+- **Every sigil uses the Estate palette** in `theme/palette.json`, which `./scripts/check-palette` enforces. That file is generated from Gildframe's `palettes/estate.kdl`, the single Estate palette, by `gildframe paint json`; never edit it by hand, and change a colour in `estate.kdl` first ([palette](docs/decisions/palette.md)).
 - **Prefer nixpkgs.** An app nixpkgs lacks gets a small derivation in `pkgs/`, pinned to an upstream release by sha256 and reviewable on its own.
-- **Unfree packages only by name**, through `hallow.unfree` ([ADR-0004](docs/decisions/0004-unfree-packages-by-name.md)).
+- **Unfree packages only by name**, through `hallow.unfree` ([unfree-packages](docs/decisions/unfree-packages.md)).
 - **Keep every host evaluating.** `./scripts/check-flake` (CI's `nix` job) must pass.
 
 ## Do it right the first time
@@ -80,7 +81,7 @@ The correct solution is the only acceptable solution, however much work it takes
 
 ## Version control
 
-Use `git`, and no other version control tool ([ADR-0015](docs/decisions/0015-git-alone.md)).
+Use `git`, and no other version control tool (Muniment's [version-control](https://github.com/vixygrey/muniment/blob/main/docs/decisions/version-control.md)).
 
 ### Commands
 
@@ -124,10 +125,10 @@ Never skip them with `--no-verify`.
 - All work happens on short-lived branches cut from the latest `main`, landed within a day or two.
 - Name branches `<type>/<issue-number>-<short-slug>`, for example `feat/12-config-loader` or `docs/15-install-guide`.
 - Rebase on `main` to stay current; never merge `main` into a branch.
-- Every change lands through a pull request, without squashing, so each atomic commit reaches `main` intact ([ADR-0014](docs/decisions/0014-merge-commits.md)).
+- Every change lands through a pull request, without squashing, so each atomic commit reaches `main` intact (Muniment's [landing](https://github.com/vixygrey/muniment/blob/main/docs/decisions/landing.md)).
   It lands as a merge commit of a branch that is up to date with `main`, as [Pull requests](#pull-requests) describes.
 - Every commit a person makes is signed with a key on their GitHub account.
-  The one exception is the lock update workflow's commit, which can't be signed, so `main`'s ruleset doesn't require signatures and review checks them instead ([ADR-0019](docs/decisions/0019-unsigned-lock-updates.md)).
+  The one exception is the lock update workflow's commit, which can't be signed, so `main`'s ruleset doesn't require signatures and review checks them instead ([flake-lock](docs/decisions/flake-lock.md)).
 - Unfinished capabilities stay unwired from user-facing surfaces (not enabled on any host or offered as an option) until they are done.
 
 ### Issue before code
@@ -208,7 +209,7 @@ pnpm install --frozen-lockfile
 
 `./scripts/verify` runs shfmt, ShellCheck, Prettier, and the palette check, then `./scripts/check-flake`, which evaluates every host and checks that `theme/palette.json` is still Gildframe's output for `estate.kdl`.
 The flake evaluation needs Nix on x86_64 Linux; elsewhere `verify` says it skipped it (set `HALLOW_REQUIRE_NIX=1` to make that an error), and CI's `nix` job runs it.
-A change to the sandbox must also pass `./scripts/check-sandbox` on a dev machine before it lands ([ADR-0013](docs/decisions/0013-sandbox-metadata-homes-sockets.md)); CI can't run it.
+A change to the sandbox must also pass `./scripts/check-sandbox` on a dev machine before it lands ([sandbox](docs/decisions/sandbox.md)); CI can't run it.
 Run `./scripts/verify` before every pull request; CI runs the same script on every pull request and every push to `main`.
 
 ## When you're unsure

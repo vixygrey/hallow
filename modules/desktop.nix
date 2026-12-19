@@ -1,5 +1,5 @@
 # The desktop on every host: Hyprland as the compositor, Noctalia as the
-# shell, and Noctalia Greeter at login, all from nixpkgs (ADR-0018). Home
+# shell, and Noctalia Greeter at login, all from nixpkgs (the desktop decision). Home
 # Manager configures Hyprland and Noctalia, in home/desktop.nix.
 {
   config,

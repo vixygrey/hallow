@@ -45,7 +45,7 @@
     boot.loader.systemd-boot.configurationLimit = 10;
     boot.loader.efi.canTouchEfiVariables = true;
 
-    # Kernel hardening on every host (ADR-0008). init_on_* and slab_nomerge
+    # Kernel hardening on every host (the host-hardening decision). init_on_* and slab_nomerge
     # cost a little allocation time and memory; vsyscall=none only affects
     # ancient binaries.
     boot.kernelParams = [
@@ -63,11 +63,11 @@
       "kernel.kexec_load_disabled" = 1;
       # No process may push keystrokes into a terminal (TIOCSTI), so sandboxed
       # code can't type into the terminal it was started from, and the
-      # sandbox can leave OMP its terminal (ADR-0010).
+      # sandbox can leave OMP its terminal (the sandbox decision).
       "dev.tty.legacy_tiocsti" = 0;
     };
 
-    # Nothing enters uninvited, the network included (ADR-0008): default-deny
+    # Nothing enters uninvited, the network included (the host-hardening decision): default-deny
     # inbound on the nftables backend. Loopback, established/related and DHCP
     # clients are allowed by the firewall module itself; ping is not.
     networking.nftables.enable = true;
@@ -97,7 +97,7 @@
     # critical-battery action is HybridSleep, so pin it to a plain power off.
     services.upower.criticalPowerAction = "PowerOff";
 
-    # Bound the journal and core dumps (ADR-0008), so a runaway unit or a
+    # Bound the journal and core dumps (the host-hardening decision), so a runaway unit or a
     # crashing app cannot fill the disk.
     services.journald.settings.Journal = {
       SystemMaxUse = "1G";

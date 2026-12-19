@@ -1,4 +1,4 @@
-# The desktop, as your account sees it (ADR-0018): Hyprland's config, Noctalia's
+# The desktop, as your account sees it (the desktop decision): Hyprland's config, Noctalia's
 # settings and the Estate palette it uses, and GTK, Qt and the cursor. Every
 # colour comes from theme/palette.json, through estate/palette.nix.
 { lib, pkgs, ... }:
@@ -295,7 +295,7 @@ in
         source = "custom";
         custom_palette = "Estate";
         # Home Manager writes every app's colours, so Noctalia's templates,
-        # which write into those apps' files, stay off (ADR-0018).
+        # which write into those apps' files, stay off (the desktop decision).
         templates = {
           enable_builtin_templates = false;
           enable_community_templates = false;

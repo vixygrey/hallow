@@ -24,7 +24,7 @@ let
     # Launcher entries, which can point anywhere.
     "${home}/.local/share/applications"
     # Where sandboxed builds and OMP write their caches and state, a home for
-    # each project (ADR-0013).
+    # each project (the sandbox decision).
     "${home}/.local/share/sandbox/homes"
   ];
   # Writable by anyone: the classic drop sites. /tmp and /dev/shm empty at

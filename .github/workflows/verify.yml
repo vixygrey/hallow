@@ -49,7 +49,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       # Pull requests land as merge commits, so main's ruleset can't refuse merge commits,
-      # and this refuses them inside a pull request instead (ADR-0014).
+      # and this refuses them inside a pull request instead (Muniment's landing.md).
       - name: No merge commits in the pull request
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}

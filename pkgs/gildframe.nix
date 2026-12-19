@@ -1,6 +1,6 @@
 # Gildframe, the estate's palette tool, built from source. It has no releases
-# yet, so the flake takes its source as an input (ADR-0009); flake.lock pins
-# that input (ADR-0012). It isn't installed on any host: CI's
+# yet, so the flake takes its source as an input (the palette decision); flake.lock pins
+# that input (the flake-lock decision). It isn't installed on any host: CI's
 # nix job runs it to check that theme/palette.json hasn't drifted from
 # Gildframe's estate.kdl.
 {

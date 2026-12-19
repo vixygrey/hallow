@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Evaluate every host and every Home Manager file without building them, and
 # check that theme/palette.json is still Gildframe's output for estate.kdl,
-# which builds Gildframe (ADR-0009). Needs Nix on x86_64 Linux, where that
+# which builds Gildframe (the palette decision). Needs Nix on x86_64 Linux, where that
 # build runs.
 # Extra arguments, such as --override-input, go to every nix command.
 set -euo pipefail
@@ -31,7 +31,7 @@ while IFS= read -r host; do
     ".#nixosConfigurations.\"$host\".config.system.build.toplevel.drvPath" >/dev/null
 done <<<"$hosts"
 
-# theme/palette.json is generated (ADR-0009): it must be exactly what
+# theme/palette.json is generated (the palette decision): it must be exactly what
 # Gildframe's paint json prints for estate.kdl.
 echo "Checking theme/palette.json against Gildframe's estate.kdl"
 nix_flake run --no-update-lock-file "$@" .#gildframe -- paint json --check theme/palette.json
