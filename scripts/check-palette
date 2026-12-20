@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Hold every sigil to the Estate palette: each colour in dotfiles/ and in the
-# Nix modules must be one of theme/palette.json's colours. That file is
+# Hold every sigil to the Estate palette: each colour in dotfiles/, ryoku/ and
+# the Nix modules must be one of theme/palette.json's colours. That file is
 # generated from Gildframe's estate.kdl, which holds every colour the estate
 # uses, so there are no exceptions (the palette decision).
 set -euo pipefail
@@ -28,7 +28,7 @@ while IFS= read -r -d '' file; do
       status=1
     fi
   done < <(grep -noE '#[0-9a-fA-F]{6}\b|"[0-9a-fA-F]{6}"' "$file" || true)
-done < <(find dotfiles home modules estate -type f -print0)
+done < <(find dotfiles home modules estate ryoku -type f -print0)
 
 if [[ "$status" -eq 0 ]]; then
   printf 'Every sigil draws from the Estate palette.\n'

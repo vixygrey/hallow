@@ -33,7 +33,9 @@ jobs:
         with:
           branch: build/flake-lock
           delete-branch: true
-          add-paths: flake.lock
+          add-paths: |
+            flake.lock
+            theme/gildframe.rev
           commit-message: "build(nix): update flake.lock"
           title: "build(nix): update flake.lock"
           body-path: ${{ runner.temp }}/pull-request-body.md

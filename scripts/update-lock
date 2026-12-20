@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Update every flake input and write the body of the lock update's pull
 # request to the file named by the first argument (ADR-0012, ADR-0019).
-# .github/workflows/flake-update.yml runs it; it changes only flake.lock.
+# .github/workflows/flake-update.yml runs it; it changes only flake.lock, and
+# theme/gildframe.rev with it.
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
@@ -28,6 +29,10 @@ old_hyprland="$(version hyprland)"
 
 changes="$(nix_flake flake update 2>&1)"
 printf '%s\n' "$changes"
+
+# check-gildframe builds the Gildframe commit theme/gildframe.rev pins, which
+# must be the one flake.lock pins for the nix job (the palette decision).
+jq -r '.nodes.gildframe.locked.rev' flake.lock >theme/gildframe.rev
 
 if git diff --quiet -- flake.lock; then
   printf 'Every input is already current.\n'
