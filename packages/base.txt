@@ -1,0 +1,8 @@
+# Every host, whatever its circles turn on: what Hallow adds to the desktop
+# Ryoku installs. One package per line, from the official Arch or CachyOS
+# repositories (the package-sources decision).
+
+# The editor. Ryoku's Neovim stays installed: it is Ryoku's locked editor role.
+helix
+# Linux Libertine, the Estate serif.
+ttf-linux-libertine

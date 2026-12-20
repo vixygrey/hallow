@@ -22,8 +22,11 @@ require_shfmt() {
   fi
 }
 
+# Every shell file: the scripts, ./install and the files it sources.
 scripts() {
   find "$ROOT/scripts" -type f -perm -u+x -print0
+  printf '%s\0' "$ROOT/install"
+  find "$ROOT/lib" -type f -name '*.sh' -print0
 }
 
 require_shfmt

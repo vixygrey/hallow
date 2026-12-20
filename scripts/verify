@@ -17,6 +17,9 @@ require shellcheck
 
 ./scripts/format-shell --check
 find scripts -type f -perm -u+x -print0 | xargs -0 shellcheck
+# ./install sources lib/, so ShellCheck follows those files from it.
+shellcheck -x install
+./scripts/check-install
 pnpm exec prettier --check .
 ./scripts/check-palette
 

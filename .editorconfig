@@ -31,6 +31,6 @@ indent_style = tab
 [*.nix]
 indent_size = 2
 
-# Hallow's scripts have no extension; shfmt formats them with 2 spaces.
-[scripts/*]
+# Hallow's scripts and ./install have no extension; shfmt formats them with 2 spaces.
+[{scripts/*,install}]
 indent_size = 2
