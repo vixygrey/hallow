@@ -1,5 +1,4 @@
 # The desktop circle: graphical apps. One package per line, from the official
 # Arch or CachyOS repositories (the package-sources decision).
 
-bitwarden
 libreoffice-fresh

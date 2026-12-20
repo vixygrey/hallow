@@ -1,0 +1,24 @@
+# Hallow's own package for the AWS CDK's command line: the AUR's aws-cdk lags
+# upstream, and installs from the npm registry rather than from the tarball it
+# checks (the package-sources decision). This installs the checked tarball,
+# which has no dependencies, with npm offline.
+
+pkgname=aws-cdk
+pkgver=2.1151.0
+pkgrel=1
+pkgdesc='Command line tool for AWS CDK apps'
+arch=(any)
+url='https://github.com/aws/aws-cdk-cli'
+license=(Apache-2.0)
+depends=(nodejs)
+makedepends=(npm)
+noextract=("$pkgname-$pkgver.tgz")
+source=("https://registry.npmjs.org/$pkgname/-/$pkgname-$pkgver.tgz")
+sha256sums=('b1c1c68ece18ea3d8fa24c6a04fe8e72b327fcd2c976fb239e2bdbf2836ed183')
+
+package() {
+  npm install --global --offline --ignore-scripts \
+    --cache "$srcdir/npm-cache" \
+    --prefix "$pkgdir/usr" \
+    "$srcdir/$pkgname-$pkgver.tgz"
+}

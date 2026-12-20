@@ -1,0 +1,20 @@
+# The other circle: everything else a dev machine uses. One package per line, from the official Arch
+# or CachyOS repositories (the package-sources decision).
+# Podman arrives with the containers step, and OMP with the sandbox, not from
+# this list.
+
+actionlint
+caligula
+dive
+doggo
+jpegoptim
+lazydocker
+nmap
+oxipng
+rclone
+rsync
+# Trippy sends raw packets, so it runs with sudo until a system file grants
+# it that one capability.
+trippy
+typos
+watchexec

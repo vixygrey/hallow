@@ -1,0 +1,5 @@
+# The ai circle: local models. One package per line, from the official Arch
+# or CachyOS repositories (the package-sources decision).
+
+# The hf command, for fetching models from Hugging Face.
+python-huggingface-hub

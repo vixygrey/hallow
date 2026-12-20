@@ -1,0 +1,10 @@
+# The desktop circle's AUR packages, installed by name with yay. Each is here
+# because the official and CachyOS repositories lack it, its AUR package is
+# maintained and not flagged out of date, and its PKGBUILD was read in the pull
+# request that added it (the package-sources decision). An AUR package that a
+# listed one depends on is listed too.
+
+# Bitwarden's desktop app, repackaged from Bitwarden's own release; the official
+# repositories' bitwarden lags it by months. Parts of it are under the Bitwarden
+# License, which isn't free.
+bitwarden-bin

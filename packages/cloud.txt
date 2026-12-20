@@ -1,0 +1,4 @@
+# The cloud circle: AWS tools. One package per line, from the official Arch
+# or CachyOS repositories (the package-sources decision).
+
+aws-cli-v2

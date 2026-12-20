@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Check every package list against where its packages come from (the
+# package-sources decision). CI's packages job runs it in an Arch Linux
+# container; it needs pacman with synced databases, curl, bsdtar and jq.
+#
+# - Each name in packages/<circle>.txt is in the official Arch repositories or
+#   CachyOS's.
+# - Each name in packages/aur/<circle>.txt is in neither, is on the AUR with a
+#   maintainer, and isn't flagged out of date. Each package it depends on comes
+#   from the repositories, or is listed in the same circle's AUR or pkgbuilds
+#   list, so yay never pulls in an AUR package nobody reviewed.
+# - Each name in packages/pkgbuilds/<circle>.txt has pkgbuilds/<name>/PKGBUILD,
+#   and every PKGBUILD there is listed. CI's pkgbuilds job builds them.
+set -euo pipefail
+
+ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+CACHYOS_DB=https://mirror.cachyos.org/repo/x86_64/cachyos/cachyos.db
+
+failures=0
+problem() {
+  printf 'FAIL: %s\n' "$1" >&2
+  failures=$((failures + 1))
+}
+
+# names FILE: print FILE's package names, without comments or blank lines.
+names() {
+  sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' "$1"
+}
+
+# CachyOS's package names, from its repository's database.
+declare -A cachyos=()
+cachyos_names="$(curl -fsSL "$CACHYOS_DB" | bsdtar -tf - | sed -n 's|^\(.*\)-[^-]*-[^-]*/$|\1|p')"
+while IFS= read -r name; do
+  cachyos["$name"]=1
+done <<<"$cachyos_names"
+((${#cachyos[@]} > 0)) || {
+  printf 'ERROR: no package names read from %s\n' "$CACHYOS_DB" >&2
+  exit 1
+}
+
+in_arch() {
+  pacman -Si -- "$1" >/dev/null 2>&1
+}
+
+# from_repos DEPENDENCY: true when pacman can install DEPENDENCY from the
+# official repositories, by its name or by a package that provides it.
+from_repos() {
+  pacman -Sp --print-format %n -- "$1" >/dev/null 2>&1
+}
+
+for list in packages/*.txt; do
+  for name in $(names "$list"); do
+    in_arch "$name" || [[ -n "${cachyos[$name]:-}" ]] ||
+      problem "$list: $name is in neither the official Arch repositories nor CachyOS's."
+  done
+done
+
+listed_pkgbuilds=" "
+for list in packages/pkgbuilds/*.txt; do
+  for name in $(names "$list"); do
+    listed_pkgbuilds+="$name "
+    [[ -f "pkgbuilds/$name/PKGBUILD" ]] ||
+      problem "$list: $name has no pkgbuilds/$name/PKGBUILD."
+  done
+done
+for dir in pkgbuilds/*/; do
+  name="$(basename -- "$dir")"
+  [[ "$listed_pkgbuilds" == *" $name "* ]] ||
+    problem "pkgbuilds/$name: no list in packages/pkgbuilds/ names it."
+done
+
+for list in packages/aur/*.txt; do
+  circle="$(basename -- "$list" .txt)"
+  aur_names="$(names "$list")"
+  [[ -n "$aur_names" ]] || continue
+  mapfile -t aur <<<"$aur_names"
+  same_circle=" ${aur[*]} "
+  if [[ -f "packages/pkgbuilds/$circle.txt" ]]; then
+    same_circle+="$(names "packages/pkgbuilds/$circle.txt" | tr '\n' ' ')"
+  fi
+
+  query=()
+  for name in "${aur[@]}"; do
+    query+=(--data-urlencode "arg[]=$name")
+    if in_arch "$name" || [[ -n "${cachyos[$name]:-}" ]]; then
+      problem "$list: $name is in the repositories, so it doesn't belong on the AUR list."
+    fi
+  done
+  info="$(curl -fsS --get "${query[@]}" https://aur.archlinux.org/rpc/v5/info)"
+
+  for name in "${aur[@]}"; do
+    package="$(jq -c --arg name "$name" '.results[] | select(.Name == $name)' <<<"$info")"
+    if [[ -z "$package" ]]; then
+      problem "$list: $name is not on the AUR."
+      continue
+    fi
+    [[ "$(jq -r '.Maintainer // ""' <<<"$package")" != "" ]] ||
+      problem "$list: $name is orphaned on the AUR."
+    [[ "$(jq -r '.OutOfDate // ""' <<<"$package")" == "" ]] ||
+      problem "$list: $name is flagged out of date on the AUR."
+    dependencies="$(jq -r '(.Depends // []) + (.MakeDepends // []) | .[]' <<<"$package")"
+    [[ -n "$dependencies" ]] || continue
+    while IFS= read -r dependency; do
+      dependency="${dependency%%[<>=]*}"
+      [[ "$same_circle" == *" $dependency "* ]] || from_repos "$dependency" ||
+        [[ -n "${cachyos[$dependency]:-}" ]] ||
+        problem "$list: $name depends on $dependency, which no repository has and no $circle list names."
+    done <<<"$dependencies"
+  done
+done
+
+if ((failures)); then
+  printf '%d package problems.\n' "$failures" >&2
+  exit 1
+fi
+printf 'Every package list checks out.\n'

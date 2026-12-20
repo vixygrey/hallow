@@ -11,6 +11,7 @@ Write a record only for a decision above the threshold that record sets: copy [_
 | [The desktop](desktop.md) | desktop | repo | Accepted |
 | [Flake inputs](flake-lock.md) | flake | repo | Accepted |
 | [Host hardening](host-hardening.md) | hosts | repo | Accepted |
+| [Package sources](package-sources.md) | packages | repo | Accepted |
 | [The palette](palette.md) | theme | repo | Accepted |
 | [The sandbox](sandbox.md) | sandbox | repo | Accepted |
 | [Themed vocabulary](themed-vocabulary.md) | voice | repo | Accepted |

@@ -1,0 +1,4 @@
+# The ai circle's packages built from Hallow's own PKGBUILDs, one directory
+# name of pkgbuilds/ per line (the package-sources decision).
+
+llama.cpp-vulkan

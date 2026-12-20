@@ -1,0 +1,8 @@
+# The gaming circle's AUR packages, installed by name with yay. Each is here
+# because the official and CachyOS repositories lack it, its AUR package is
+# maintained and not flagged out of date, and its PKGBUILD was read in the pull
+# request that added it (the package-sources decision). An AUR package that a
+# listed one depends on is listed too.
+
+# GloriousEggroll's Proton, as a Steam compatibility tool.
+proton-ge-custom-bin

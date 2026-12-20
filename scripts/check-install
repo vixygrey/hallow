@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Exercise ./install without a CachyOS machine: each case runs it against
-# stand-ins for pacman, checkupdates, sudo, id and uname on PATH, and checks
-# what it printed, its exit code, and what it asked pacman to install.
+# stand-ins for pacman, makepkg, yay, rustup, checkupdates, sudo, id and uname
+# on PATH,
+# and checks what it printed, its exit code, and what it asked pacman, makepkg
+# and yay to install.
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -11,18 +13,33 @@ trap 'rm -rf "$WORK"' EXIT
 STUBS="$WORK/bin"
 mkdir -p "$STUBS"
 
+# Installed packages come from STUB_INSTALLED (names) and STUB_VERSIONS
+# (name=version pairs, for Hallow's own packages).
 cat >"$STUBS/pacman" <<'EOF'
 #!/usr/bin/env bash
-# pacman: -Q answers from STUB_RYOKU, -T from STUB_INSTALLED, and -S records
-# what it was asked to install.
+# pacman: -Q ryoku-desktop answers from STUB_RYOKU, -Q alone lists
+# STUB_VERSIONS, -T answers from both lists, and -S records what it was asked
+# to install.
 case "$1" in
--Q) [[ "${STUB_RYOKU:-1}" == 1 ]] ;;
+-Q)
+  if (($# > 1)); then
+    [[ "${STUB_RYOKU:-1}" == 1 ]]
+  else
+    for pair in ${STUB_VERSIONS:-}; do
+      printf '%s %s\n' "${pair%%=*}" "${pair#*=}"
+    done
+  fi
+  ;;
 -T)
   shift
   [[ "$1" == -- ]] && shift
+  installed=" ${STUB_INSTALLED:-} "
+  for pair in ${STUB_VERSIONS:-}; do
+    installed+="${pair%%=*} "
+  done
   missing=0
   for name in "$@"; do
-    if [[ " ${STUB_INSTALLED:-} " != *" $name "* ]]; then
+    if [[ "$installed" != *" $name "* ]]; then
       printf '%s\n' "$name"
       missing=1
     fi
@@ -30,11 +47,31 @@ case "$1" in
   ((missing)) && exit 127
   exit 0
   ;;
--S)
-  printf '%s\n' "$*" >>"$STUB_LOG"
+-S | -Sw | -Rdd)
+  printf 'pacman %s\n' "$*" >>"$STUB_LOG"
   ;;
 *) exit 64 ;;
 esac
+EOF
+cat >"$STUBS/makepkg" <<'EOF'
+#!/usr/bin/env bash
+# makepkg: records its arguments and the package the PKGBUILD it was run beside
+# builds.
+. ./PKGBUILD
+printf 'makepkg %s %s\n' "$*" "$pkgname" >>"$STUB_LOG"
+EOF
+cat >"$STUBS/rustup" <<'EOF'
+#!/usr/bin/env bash
+# rustup: default alone answers from STUB_RUSTUP_DEFAULT (0: a default is set),
+# and default stable is recorded.
+if [[ "$*" == default ]]; then
+  exit "${STUB_RUSTUP_DEFAULT:-0}"
+fi
+printf 'rustup %s\n' "$*" >>"$STUB_LOG"
+EOF
+cat >"$STUBS/yay" <<'EOF'
+#!/usr/bin/env bash
+printf 'yay %s\n' "$*" >>"$STUB_LOG"
 EOF
 cat >"$STUBS/checkupdates" <<'EOF'
 #!/usr/bin/env bash
@@ -54,6 +91,15 @@ cat >"$STUBS/uname" <<'EOF'
 printf '%s\n' "${STUB_HOSTNAME:-dev-laptop}"
 EOF
 chmod +x "$STUBS"/*
+
+# The installer runs from a copy of the repository's files, so a case can
+# break a copy of its own.
+copy_root() {
+  mkdir -p "$1"
+  cp -R "$ROOT/install" "$ROOT/lib" "$ROOT/hosts" "$ROOT/packages" "$ROOT/pkgbuilds" "$1/"
+}
+copy_root "$WORK/root"
+INSTALL="$WORK/root/install"
 
 printf 'ID=cachyos\n' >"$WORK/os-release-cachyos"
 printf 'ID=arch\n' >"$WORK/os-release-arch"
@@ -76,7 +122,7 @@ run_install() {
   local status=0
   OUTPUT="$(env PATH="$STUBS:$PATH" STUB_LOG="$WORK/pacman.log" \
     HALLOW_OS_RELEASE="$WORK/os-release-cachyos" "${env_args[@]}" \
-    "$ROOT/install" "$@" 2>&1 </dev/null)" || status=$?
+    "$INSTALL" "$@" 2>&1 </dev/null)" || status=$?
   if [[ "$status" != "$expected" ]]; then
     fail "exited $status, expected $expected"
   fi
@@ -100,33 +146,93 @@ expect_output() {
 expect_installed() {
   local logged
   logged="$(cat "$WORK/pacman.log")"
-  [[ "$logged" == "$1" ]] || fail "pacman was asked for '$logged', expected '$1'"
+  [[ "$logged" == "$1" ]] || fail "asked to install '$logged', expected '$1'"
 }
 
-all_packages() {
-  local list
-  for list in base terminal desktop; do
-    grep -vE '^[[:space:]]*(#|$)' "$ROOT/packages/$list.txt"
+# dev_laptop_lists KIND: print every name dev-laptop's KIND lists name, where
+# KIND is the list's folder under packages/ ("." for the repository lists).
+dev_laptop_lists() {
+  local list circles_text circles
+  circles_text="$(bash -c '. "$1" && printf "%s " "${HALLOW_CIRCLES[@]}"' _ "$ROOT/hosts/dev-laptop.conf")"
+  read -ra circles <<<"$circles_text"
+  for list in base "${circles[@]}"; do
+    if [[ -e "$ROOT/packages/$1/$list.txt" ]]; then
+      grep -vE '^[[:space:]]*(#|$)' "$ROOT/packages/$1/$list.txt"
+    fi
   done | tr '\n' ' '
+}
+
+# all_packages: every repository and AUR package dev-laptop's lists name.
+all_packages() {
+  dev_laptop_lists .
+  dev_laptop_lists aur
+}
+
+# own_versions: name=version for each of dev-laptop's own packages, at the
+# version its PKGBUILD builds.
+own_versions() {
+  local name
+  for name in $(dev_laptop_lists pkgbuilds); do
+    (
+      pkgname="" pkgver="" pkgrel="" epoch=""
+      # shellcheck source=/dev/null
+      . "$ROOT/pkgbuilds/$name/PKGBUILD"
+      printf '%s=%s ' "$pkgname" "${epoch:+$epoch:}$pkgver-$pkgrel"
+    )
+  done
 }
 
 begin "a dry run shows the plan and installs nothing"
 run_install 0 STUB_INSTALLED="helix" -- --dry-run
 expect_output "Host: dev-laptop"
-expect_output "Circles: terminal desktop"
+expect_output "Circles: terminal desktop developer cloud security ai other"
 expect_output "  ttf-linux-libertine"
+expect_output "Hallow's own packages to build and install (4):"
+expect_output "  llama.cpp-vulkan"
+expect_output "AUR packages to install"
+expect_output "  eilmeldung"
 expect_output "Dry run: nothing was changed."
 expect_installed ""
 
 begin "--yes installs exactly the missing packages"
-run_install 0 STUB_INSTALLED="$(all_packages | sed 's/ttf-linux-libertine //; s/vivid //')" -- --yes
-expect_installed "-S --needed --noconfirm -- ttf-linux-libertine vivid"
+run_install 0 STUB_INSTALLED="$(all_packages | sed 's/ttf-linux-libertine //; s/vivid //')" \
+  STUB_VERSIONS="$(own_versions)" -- --yes
+expect_installed "pacman -S --needed --noconfirm -- ttf-linux-libertine vivid"
 expect_output "Host dev-laptop is set up."
 
 begin "a machine that matches its host changes nothing"
-run_install 0 STUB_INSTALLED="$(all_packages)" -- --yes
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
 expect_output "Nothing to change"
 expect_installed ""
+
+begin "a missing package of Hallow's own is built with makepkg"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions | sed 's/e1s=[^ ]* //')" -- --yes
+expect_installed "makepkg --syncdeps --install --noconfirm --clean e1s"
+
+begin "a package of Hallow's own at another version is rebuilt"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions | sed 's/e1s=[^ ]*/e1s=2.0.0-1/')" -- --yes
+expect_output "  e1s"
+expect_installed "makepkg --syncdeps --install --noconfirm --clean e1s"
+
+begin "missing AUR packages are installed with yay, after the others"
+run_install 0 STUB_INSTALLED="$(all_packages | sed 's/eilmeldung //; s/ vivid / /')" \
+  STUB_VERSIONS="$(own_versions | sed 's/nerdlog=[^ ]* //')" -- --yes
+expect_installed "pacman -S --needed --noconfirm -- vivid
+makepkg --syncdeps --install --noconfirm --clean nerdlog
+yay -S --aur --needed --noconfirm -- eilmeldung"
+
+begin "Ryoku's rust is swapped for rustup, which gets a default toolchain"
+run_install 0 STUB_INSTALLED="$(all_packages | sed 's/ rustup / rust /')" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "Replace Ryoku's rust with rustup."
+expect_installed "pacman -Sw --noconfirm -- rustup
+pacman -Rdd --noconfirm -- rust
+pacman -S --noconfirm -- rustup
+rustup default stable"
+
+begin "rustup without a default toolchain gets stable"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_RUSTUP_DEFAULT=1 -- --yes
+expect_output "Set rustup's default toolchain to stable."
+expect_installed "rustup default stable"
 
 begin "--host picks the host over the hostname"
 run_install 0 STUB_HOSTNAME=localhost STUB_INSTALLED="$(all_packages)" -- --host gaming --dry-run
@@ -166,6 +272,23 @@ expect_output "ERROR: run ./install as your own user, not as root."
 begin "it refuses an unknown argument"
 run_install 1 -- --force
 expect_output "ERROR: unknown argument: --force"
+
+begin "a list with something that isn't a package name stops it"
+copy_root "$WORK/broken-list"
+printf 'not a name\n' >>"$WORK/broken-list/packages/terminal.txt"
+INSTALL="$WORK/broken-list/install"
+run_install 1 -- --dry-run
+expect_output "packages/terminal.txt:"
+expect_output "'not a name' is not a package name."
+INSTALL="$WORK/root/install"
+
+begin "a PKGBUILD that builds another package than its folder's stops it"
+copy_root "$WORK/broken-pkgbuild"
+sed -i.orig 's/^pkgname=e1s$/pkgname=e1s-bin/' "$WORK/broken-pkgbuild/pkgbuilds/e1s/PKGBUILD"
+INSTALL="$WORK/broken-pkgbuild/install"
+run_install 1 -- --dry-run
+expect_output "ERROR: pkgbuilds/e1s/PKGBUILD builds 'e1s-bin', not 'e1s'."
+INSTALL="$WORK/root/install"
 
 if ((failures)); then
   printf '%d of %d install checks failed.\n' "$failures" "$case_number" >&2

@@ -1,0 +1,40 @@
+# Hallow's own package for nerdlog: the AUR's nerdlog-bin still ships 1.10.0
+# (the package-sources decision).
+
+pkgname=nerdlog
+pkgver=1.13.0
+pkgrel=1
+_commit=167db1b1b67935eeae270439729c3087c94b0088
+pkgdesc='Multi-host terminal UI log viewer with a timeline histogram'
+arch=(x86_64)
+url='https://github.com/dimonomid/nerdlog'
+license=(BSD-2-Clause)
+depends=(glibc)
+optdepends=('libx11: copying to the clipboard')
+makedepends=(go)
+# No -debug package: nothing serves its symbols, and debuginfod covers only the
+# official repositories.
+options=(!debug)
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('425acc1b3461de136645040ba07153ee8157c58792c4983aec79240bcec2ccbd')
+
+build() {
+  cd "$pkgname-$pkgver"
+  export CGO_CPPFLAGS="$CPPFLAGS"
+  export CGO_CFLAGS="$CFLAGS"
+  export CGO_CXXFLAGS="$CXXFLAGS"
+  export CGO_LDFLAGS="$LDFLAGS"
+  export GOFLAGS='-buildmode=pie -trimpath -mod=readonly -modcacherw'
+  local module=github.com/dimonomid/nerdlog/version
+  go build -o nerdlog -ldflags "-linkmode=external \
+    -X '$module.version=$pkgver' \
+    -X '$module.commit=$_commit' \
+    -X '$module.builtBy=makepkg'" \
+    ./cmd/nerdlog
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 nerdlog "$pkgdir/usr/bin/nerdlog"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

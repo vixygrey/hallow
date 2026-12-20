@@ -1,0 +1,14 @@
+# The developer circle's AUR packages, installed by name with yay. Each is here
+# because the official and CachyOS repositories lack it, its AUR package is
+# maintained and not flagged out of date, and its PKGBUILD was read in the pull
+# request that added it (the package-sources decision). An AUR package that a
+# listed one depends on is listed too.
+
+# A terminal API client, and the two of its dependencies only the AUR has.
+posting
+python-click-default-group
+python-textual-autocomplete
+# Virtual machines in one command, on Ryoku's QEMU.
+quickemu
+# A CSS linter.
+stylelint
