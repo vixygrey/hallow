@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Exercise ./install without a CachyOS machine: each case runs it against
-# stand-ins for pacman, makepkg, yay, rustup, checkupdates, sudo, id and uname
-# on PATH,
-# and checks what it printed, its exit code, and what it asked pacman, makepkg
-# and yay to install.
+# stand-ins for pacman, makepkg, yay, rustup, systemctl, sysctl,
+# limine-mkinitcpio, checkupdates, sudo, id and uname on PATH, and a scratch
+# folder as the root it places system files under. It checks what the
+# installer printed, its exit code, what it asked the stand-ins to do, and the
+# files it left.
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -69,6 +70,22 @@ if [[ "$*" == default ]]; then
 fi
 printf 'rustup %s\n' "$*" >>"$STUB_LOG"
 EOF
+cat >"$STUBS/systemctl" <<'EOF'
+#!/usr/bin/env bash
+# systemctl: is-enabled answers from STUB_ENABLED and is-active from
+# STUB_ACTIVE (1: yes); everything else is recorded.
+case "$1" in
+is-enabled) [[ "${STUB_ENABLED:-1}" == 1 ]] ;;
+is-active) [[ "${STUB_ACTIVE:-1}" == 1 ]] ;;
+*) printf 'systemctl %s\n' "$*" >>"$STUB_LOG" ;;
+esac
+EOF
+for recorded in sysctl limine-mkinitcpio; do
+  cat >"$STUBS/$recorded" <<'EOF'
+#!/usr/bin/env bash
+printf '%s %s\n' "$(basename -- "$0")" "$*" | sed 's/ $//' >>"$STUB_LOG"
+EOF
+done
 cat >"$STUBS/yay" <<'EOF'
 #!/usr/bin/env bash
 printf 'yay %s\n' "$*" >>"$STUB_LOG"
@@ -96,12 +113,33 @@ chmod +x "$STUBS"/*
 # break a copy of its own.
 copy_root() {
   mkdir -p "$1"
-  cp -R "$ROOT/install" "$ROOT/lib" "$ROOT/hosts" "$ROOT/packages" "$ROOT/pkgbuilds" "$1/"
+  cp -R "$ROOT/install" "$ROOT/lib" "$ROOT/hosts" "$ROOT/packages" "$ROOT/pkgbuilds" "$ROOT/system" "$1/"
 }
 copy_root "$WORK/root"
 INSTALL="$WORK/root/install"
 
 printf 'ID=cachyos\n' >"$WORK/os-release-cachyos"
+
+# The scratch root each case starts from: a machine that already matches its
+# host, with every system file placed and listed, and Hallow's line in
+# /etc/default/limine after Ryoku's.
+SYSROOT="$WORK/sysroot"
+RYOKU_CMDLINE='KERNEL_CMDLINE[default]+=" quiet splash"'
+HALLOW_LINE="$(bash -c '. "$1" && cmdline_line' _ "$ROOT/lib/kernel.sh")"
+matching_sysroot() {
+  rm -rf "$SYSROOT"
+  mkdir -p "$SYSROOT/etc/default" "$SYSROOT/var/lib/hallow"
+  cp -R "$ROOT/system/." "$SYSROOT/"
+  (cd "$ROOT/system" && find . -type f | sed 's|^\.||' | LC_ALL=C sort) >"$SYSROOT/var/lib/hallow/manifest"
+  printf '%s\n%s\n' "$RYOKU_CMDLINE" "$HALLOW_LINE" >"$SYSROOT/etc/default/limine"
+}
+
+# bare_sysroot: a machine Hallow has never touched.
+bare_sysroot() {
+  rm -rf "$SYSROOT"
+  mkdir -p "$SYSROOT/etc/default"
+  printf '%s\n' "$RYOKU_CMDLINE" >"$SYSROOT/etc/default/limine"
+}
 printf 'ID=arch\n' >"$WORK/os-release-arch"
 
 failures=0
@@ -121,7 +159,7 @@ run_install() {
   : >"$WORK/pacman.log"
   local status=0
   OUTPUT="$(env PATH="$STUBS:$PATH" STUB_LOG="$WORK/pacman.log" \
-    HALLOW_OS_RELEASE="$WORK/os-release-cachyos" "${env_args[@]}" \
+    HALLOW_OS_RELEASE="$WORK/os-release-cachyos" HALLOW_SYSROOT="$SYSROOT" "${env_args[@]}" \
     "$INSTALL" "$@" 2>&1 </dev/null)" || status=$?
   if [[ "$status" != "$expected" ]]; then
     fail "exited $status, expected $expected"
@@ -131,6 +169,7 @@ run_install() {
 begin() {
   case_number=$((case_number + 1))
   CASE="$1"
+  matching_sysroot
 }
 
 fail() {
@@ -147,6 +186,11 @@ expect_installed() {
   local logged
   logged="$(cat "$WORK/pacman.log")"
   [[ "$logged" == "$1" ]] || fail "asked to install '$logged', expected '$1'"
+}
+
+# expect_same PATH: the scratch root's PATH matches the repository's system/PATH.
+expect_same() {
+  cmp -s "$ROOT/system$1" "$SYSROOT$1" || fail "$1 isn't the file system/ ships"
 }
 
 # dev_laptop_lists KIND: print every name dev-laptop's KIND lists name, where
@@ -272,6 +316,69 @@ expect_output "ERROR: run ./install as your own user, not as root."
 begin "it refuses an unknown argument"
 run_install 1 -- --force
 expect_output "ERROR: unknown argument: --force"
+
+begin "a machine Hallow never touched gets every system file, its reloads and the kernel line"
+bare_sysroot
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_ENABLED=0 STUB_ACTIVE=0 -- --yes
+expect_output "System files to write"
+expect_output "  /etc/hallow/firewall.nft"
+expect_output "Units to enable and start (1):"
+expect_output "Set Hallow's kernel command line in /etc/default/limine"
+expect_installed "systemctl daemon-reload
+sysctl --system
+systemctl restart systemd-journald.service
+systemctl enable --now -- hallow-firewall.service
+limine-mkinitcpio"
+for path in /etc/hallow/firewall.nft /etc/systemd/system/hallow-firewall.service \
+  /etc/sysctl.d/99-hallow.conf /etc/systemd/journald.conf.d/99-hallow.conf \
+  /etc/systemd/coredump.conf.d/99-hallow.conf; do
+  expect_same "$path"
+done
+[[ "$(cat "$SYSROOT/var/lib/hallow/manifest")" == "$(cd "$ROOT/system" && find . -type f | sed 's|^\.||' | LC_ALL=C sort)" ]] ||
+  fail "the manifest doesn't list exactly the files system/ ships"
+[[ "$(cat "$SYSROOT/etc/default/limine")" == "$RYOKU_CMDLINE"$'\n'"$HALLOW_LINE" ]] ||
+  fail "/etc/default/limine isn't Ryoku's line followed by Hallow's"
+
+begin "a changed system file is rewritten, and only its reload runs"
+printf 'kernel.dmesg_restrict = 0\n' >"$SYSROOT/etc/sysctl.d/99-hallow.conf"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "  /etc/sysctl.d/99-hallow.conf"
+expect_installed "sysctl --system"
+expect_same /etc/sysctl.d/99-hallow.conf
+
+begin "a changed firewall is reloaded while it runs"
+printf '# old\n' >"$SYSROOT/etc/hallow/firewall.nft"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_installed "systemctl reload hallow-firewall.service"
+
+begin "a file Hallow placed and no longer ships is removed"
+printf 'old\n' >"$SYSROOT/etc/sysctl.d/98-hallow-old.conf"
+printf '/etc/sysctl.d/98-hallow-old.conf\n' >>"$SYSROOT/var/lib/hallow/manifest"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "  /etc/sysctl.d/98-hallow-old.conf"
+expect_installed "sysctl --system"
+[[ ! -e "$SYSROOT/etc/sysctl.d/98-hallow-old.conf" ]] || fail "the file Hallow no longer ships is still there"
+if grep -q 98-hallow-old "$SYSROOT/var/lib/hallow/manifest"; then
+  fail "the manifest still lists the removed file"
+fi
+
+begin "an old kernel line of Hallow's is replaced, once"
+printf '%s\n%s\n%s\n' 'KERNEL_CMDLINE[default]+=" slab_nomerge" # hallow: ./install manages this line (the host-hardening decision)' \
+  "$RYOKU_CMDLINE" "$HALLOW_LINE" >"$SYSROOT/etc/default/limine"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_installed "limine-mkinitcpio"
+[[ "$(cat "$SYSROOT/etc/default/limine")" == "$RYOKU_CMDLINE"$'\n'"$HALLOW_LINE" ]] ||
+  fail "/etc/default/limine isn't Ryoku's line followed by Hallow's, once"
+
+begin "it refuses a machine without /etc/default/limine"
+rm "$SYSROOT/etc/default/limine"
+run_install 1 -- --dry-run
+expect_output "ERROR: cannot read /etc/default/limine"
+
+begin "it refuses a manifest line that isn't an absolute path"
+printf '../etc/passwd\n' >>"$SYSROOT/var/lib/hallow/manifest"
+run_install 1 -- --dry-run
+expect_output "is not a path Hallow placed."
 
 begin "a list with something that isn't a package name stops it"
 copy_root "$WORK/broken-list"

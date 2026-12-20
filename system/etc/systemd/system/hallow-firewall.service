@@ -1,0 +1,21 @@
+# Placed by ./install (the host-hardening decision); edit it in the Hallow
+# repository, not here.
+[Unit]
+Description=Hallow's inbound firewall (nftables table inet hallow)
+Documentation=https://github.com/vixygrey/hallow/blob/main/docs/decisions/host-hardening.md
+Wants=network-pre.target
+Before=network-pre.target shutdown.target
+Conflicts=shutdown.target
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/nft -f /etc/hallow/firewall.nft
+ExecReload=/usr/bin/nft -f /etc/hallow/firewall.nft
+# Removes Hallow's table and nothing else, unlike nftables.service, which
+# flushes every table when it stops.
+ExecStop=/usr/bin/nft destroy table inet hallow
+
+[Install]
+WantedBy=multi-user.target

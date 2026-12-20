@@ -137,7 +137,7 @@ llama-server stays as it is, with `LLAMA_SERVER_SLOTS_DEBUG` unset.
 
 The [host-hardening](decisions/host-hardening.md) decision.
 
-Everything below lives in `modules/common.nix`, so every host gets it.
+On NixOS, everything below lives in `modules/common.nix`, so every host gets it.
 
 - `networking.nftables.enable = true` and `networking.firewall.enable = true`: a default-deny inbound firewall on the nftables backend.
   Loopback, established and related traffic, and DHCP clients are allowed by the firewall module itself.
@@ -147,6 +147,18 @@ Everything below lives in `modules/common.nix`, so every host gets it.
 - `boot.kernelParams`: `slab_nomerge`, `init_on_alloc=1`, `init_on_free=1`, `page_alloc.shuffle=1`, `vsyscall=none`.
 - `services.journald.settings.Journal`: `SystemMaxUse = "1G"`, `SystemMaxFileSize = "100M"`, `MaxFileSec = "1month"`, `RateLimitIntervalSec = "30s"`, `RateLimitBurst = 1000`.
 - `systemd.coredump.settings.Coredump`: `Storage = "external"`, `ProcessSizeMax = "2G"`.
+
+### On CachyOS
+
+`./install` places the same settings as files from `system/`, which mirrors the root of the file system, and lists each in `/var/lib/hallow/manifest`.
+
+- `/etc/hallow/firewall.nft`, loaded by `/etc/systemd/system/hallow-firewall.service`: `table inet hallow`, the same default-deny inbound firewall, plus TCP and UDP port 53317 for LocalSend.
+  It never flushes the ruleset, so Ryoku's `ryoku_kill_switch` table and the container runtimes' tables work beside it.
+- `/etc/sysctl.d/99-hallow.conf`: the sysctl settings above, and `dev.tty.legacy_tiocsti = 0` (the [sandbox](#sandbox)).
+- A line of `/etc/default/limine` ending in `# hallow: ./install manages this line`, with the kernel parameters above; `./install` runs `limine-mkinitcpio` when it changes.
+- `/etc/systemd/journald.conf.d/99-hallow.conf` and `/etc/systemd/coredump.conf.d/99-hallow.conf`: the journal and coredump limits above.
+- To verify on a machine: `sudo nft list table inet hallow`, `systemctl status hallow-firewall.service`, `grep hallow /etc/default/limine`, `cat /proc/cmdline`, and the sysctl, `journalctl --disk-usage` and `coredumpctl list` checks below.
+- `./scripts/check-system` (CI's system job) parses the firewall with `nft`, verifies the unit, and checks every sysctl key exists in the kernel; `./scripts/check-install` checks what the installer writes and reloads.
 
 ### Deliberately not set
 

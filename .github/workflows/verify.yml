@@ -24,6 +24,24 @@ jobs:
       - uses: ./.github/actions/setup
       - run: ./scripts/verify
 
+  system:
+    name: System files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # An Arch Linux container, run directly rather than as the job's container:
+      # nft needs CAP_NET_ADMIN even to check a ruleset, and only the host's network
+      # namespace shows the global net.core sysctls (net.core.bpf_jit_harden), which
+      # a job container, always on a network of its own, can't join.
+      - name: Check the system files in Arch Linux
+        run: |
+          docker run --rm --network host --cap-add=NET_ADMIN \
+            --volume "$PWD:/hallow:ro" --workdir /hallow archlinux:base \
+            sh -c 'pacman -Syu --noconfirm --needed nftables systemd && ./scripts/check-system'
+
   nix:
     runs-on: ubuntu-24.04
     timeout-minutes: 45

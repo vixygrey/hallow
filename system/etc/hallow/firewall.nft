@@ -1,0 +1,36 @@
+#!/usr/bin/nft -f
+# Hallow's inbound firewall (the host-hardening decision), loaded by
+# hallow-firewall.service. Placed by ./install; edit it in the Hallow
+# repository, not here.
+#
+# It is one table of Hallow's own. It never flushes the ruleset, so Ryoku's
+# ryoku_kill_switch table and the container runtimes' tables keep working
+# beside it. Outbound traffic isn't filtered.
+
+# Replace the table in one transaction: drop the old one if it exists, then
+# define it again.
+destroy table inet hallow
+
+table inet hallow {
+	chain input {
+		type filter hook input priority filter; policy drop;
+
+		iif lo accept
+		ct state vmap { invalid : drop, established : accept, related : accept }
+
+		# Container bridges: Docker and rootless Podman forward through them.
+		iifname { "docker0", "podman0", "cni-podman0" } accept
+
+		# What IPv6 needs to work: neighbour discovery, router adverts and
+		# the rest of ICMPv6, except redirects, node information queries and
+		# ping.
+		meta l4proto ipv6-icmp icmpv6 type != { nd-redirect, 139, echo-request } accept
+		# DHCPv6 replies to this machine's link-local address.
+		ip6 daddr fe80::/64 udp dport 546 accept
+
+		# LocalSend: transfers and multicast discovery. Ryoku's receiver asks
+		# before accepting each transfer.
+		tcp dport 53317 accept
+		udp dport 53317 accept
+	}
+}
