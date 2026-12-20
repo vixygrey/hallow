@@ -67,8 +67,31 @@ pkgbuild_version() {
 # version isn't the one its PKGBUILD builds, so moving a pin rebuilds it.
 plan_packages() {
   wanted_names repo
+  local repo_wanted=" ${WANTED[*]} "
   missing_names "${WANTED[@]}"
   PLAN_PACKAGES=("${MISSING[@]}")
+
+  # rustup conflicts with Ryoku's rust, and pacman refuses to swap them under
+  # --noconfirm, so the swap is its own step. rustup also needs a default
+  # toolchain before it, or an AUR build that uses cargo, can compile anything.
+  PLAN_REPLACE_RUST=0
+  PLAN_RUST_DEFAULT=0
+  if [[ "$repo_wanted" == *" rustup "* ]]; then
+    if [[ " ${PLAN_PACKAGES[*]} " == *" rustup "* ]]; then
+      missing_names rust
+      if ((${#MISSING[@]} == 0)); then
+        PLAN_REPLACE_RUST=1
+        local others=() name
+        for name in "${PLAN_PACKAGES[@]}"; do
+          [[ "$name" == rustup ]] || others+=("$name")
+        done
+        PLAN_PACKAGES=("${others[@]}")
+      fi
+      PLAN_RUST_DEFAULT=1
+    elif ! rustup default >/dev/null 2>&1; then
+      PLAN_RUST_DEFAULT=1
+    fi
+  fi
 
   PLAN_PKGBUILDS=()
   wanted_names pkgbuilds
@@ -96,9 +119,25 @@ plan_packages() {
 }
 
 apply_packages() {
+  # Download rustup first, so rust is gone only for as long as installing a
+  # package already on disk takes.
+  if ((PLAN_REPLACE_RUST)); then
+    say "Replacing Ryoku's rust with rustup."
+    sudo pacman -Sw --noconfirm -- rustup
+    sudo pacman -Rdd --noconfirm -- rust
+    sudo pacman -S --noconfirm -- rustup ||
+      die "rust was removed, but installing rustup failed." \
+        "Put rust back with: sudo pacman -S rust"
+  fi
+
   if ((${#PLAN_PACKAGES[@]} > 0)); then
     say "Installing ${#PLAN_PACKAGES[@]} packages with pacman."
     sudo pacman -S --needed --noconfirm -- "${PLAN_PACKAGES[@]}"
+  fi
+
+  if ((PLAN_RUST_DEFAULT)); then
+    say "Setting rustup's default toolchain to stable."
+    rustup default stable
   fi
 
   # makepkg builds as you, checks every source against its sha256, and asks

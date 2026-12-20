@@ -55,7 +55,7 @@ main() {
   plan_packages
 
   show_plan
-  if ((${#PLAN_PACKAGES[@]} + ${#PLAN_PKGBUILDS[@]} + ${#PLAN_AUR[@]} == 0)); then
+  if ((${#PLAN_PACKAGES[@]} + ${#PLAN_PKGBUILDS[@]} + ${#PLAN_AUR[@]} + PLAN_REPLACE_RUST + PLAN_RUST_DEFAULT == 0)); then
     say "Nothing to change: this machine already matches host $HALLOW_HOST."
     return 0
   fi
@@ -75,9 +75,15 @@ main() {
 show_plan() {
   say "Host: $HALLOW_HOST"
   say "Circles: ${HALLOW_CIRCLES[*]}"
+  if ((PLAN_REPLACE_RUST)); then
+    say "Replace Ryoku's rust with rustup."
+  fi
   if ((${#PLAN_PACKAGES[@]} > 0)); then
     say "Packages to install (${#PLAN_PACKAGES[@]}):"
     printf '  %s\n' "${PLAN_PACKAGES[@]}"
+  fi
+  if ((PLAN_RUST_DEFAULT)); then
+    say "Set rustup's default toolchain to stable."
   fi
   if ((${#PLAN_PKGBUILDS[@]} > 0)); then
     say "Hallow's own packages to build and install (${#PLAN_PKGBUILDS[@]}):"

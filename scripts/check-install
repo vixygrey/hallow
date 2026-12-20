@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Exercise ./install without a CachyOS machine: each case runs it against
-# stand-ins for pacman, makepkg, yay, checkupdates, sudo, id and uname on PATH,
+# stand-ins for pacman, makepkg, yay, rustup, checkupdates, sudo, id and uname
+# on PATH,
 # and checks what it printed, its exit code, and what it asked pacman, makepkg
 # and yay to install.
 set -euo pipefail
@@ -46,7 +47,7 @@ case "$1" in
   ((missing)) && exit 127
   exit 0
   ;;
--S)
+-S | -Sw | -Rdd)
   printf 'pacman %s\n' "$*" >>"$STUB_LOG"
   ;;
 *) exit 64 ;;
@@ -58,6 +59,15 @@ cat >"$STUBS/makepkg" <<'EOF'
 # builds.
 . ./PKGBUILD
 printf 'makepkg %s %s\n' "$*" "$pkgname" >>"$STUB_LOG"
+EOF
+cat >"$STUBS/rustup" <<'EOF'
+#!/usr/bin/env bash
+# rustup: default alone answers from STUB_RUSTUP_DEFAULT (0: a default is set),
+# and default stable is recorded.
+if [[ "$*" == default ]]; then
+  exit "${STUB_RUSTUP_DEFAULT:-0}"
+fi
+printf 'rustup %s\n' "$*" >>"$STUB_LOG"
 EOF
 cat >"$STUBS/yay" <<'EOF'
 #!/usr/bin/env bash
@@ -210,6 +220,19 @@ run_install 0 STUB_INSTALLED="$(all_packages | sed 's/eilmeldung //; s/ vivid / 
 expect_installed "pacman -S --needed --noconfirm -- vivid
 makepkg --syncdeps --install --noconfirm --clean nerdlog
 yay -S --aur --needed --noconfirm -- eilmeldung"
+
+begin "Ryoku's rust is swapped for rustup, which gets a default toolchain"
+run_install 0 STUB_INSTALLED="$(all_packages | sed 's/ rustup / rust /')" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "Replace Ryoku's rust with rustup."
+expect_installed "pacman -Sw --noconfirm -- rustup
+pacman -Rdd --noconfirm -- rust
+pacman -S --noconfirm -- rustup
+rustup default stable"
+
+begin "rustup without a default toolchain gets stable"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_RUSTUP_DEFAULT=1 -- --yes
+expect_output "Set rustup's default toolchain to stable."
+expect_installed "rustup default stable"
 
 begin "--host picks the host over the hostname"
 run_install 0 STUB_HOSTNAME=localhost STUB_INSTALLED="$(all_packages)" -- --host gaming --dry-run
