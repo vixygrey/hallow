@@ -9,7 +9,7 @@ Hallow is a Nix flake that sets up a NixOS machine: the Noctalia desktop shell o
 It defines three hosts (`gaming`, `dev-desktop`, and `dev-laptop`) from shared modules, with applications grouped into circles that each host turns on or off.
 
 **Current status: working.**
-CI's `nix` job evaluates every host on each pull request, and builds Gildframe to check `theme/palette.json`, but nothing builds a host in CI, so a change is only proven on a machine by `nh os switch`.
+CI's `nix` job evaluates every host on each pull request, and its `palette` job builds Gildframe to check `theme/palette.json`, but nothing builds a host in CI, so a change is only proven on a machine by `nh os switch`.
 
 ## Read before you change anything
 
@@ -24,7 +24,7 @@ CI's `nix` job evaluates every host on each pull request, and builds Gildframe t
 | How pull requests land, or CI's `commits` job                                               | Muniment's [landing](https://github.com/vixygrey/muniment/blob/main/docs/decisions/landing.md) and [flake-lock](docs/decisions/flake-lock.md) |
 | The version control tool, or the hooks that scan for secrets                                | Muniment's [version-control](https://github.com/vixygrey/muniment/blob/main/docs/decisions/version-control.md)                                |
 | The firewall, kernel hardening, journal and coredump limits, or the files in `system/base/` | [host-hardening](docs/decisions/host-hardening.md)                                                                                            |
-| `theme/palette.json`, the Estate colours, or the Gildframe flake input                      | [palette](docs/decisions/palette.md)                                                                                                          |
+| `theme/palette.json`, the Estate colours, or the Gildframe pin (`theme/gildframe.rev`)      | [palette](docs/decisions/palette.md)                                                                                                          |
 | The `sandbox` command, the `omp` wrapper, or what sandboxed code can see                    | [sandbox](docs/decisions/sandbox.md) and [design.md](docs/design.md#sandbox)                                                                  |
 | `flake.lock`, a flake input, or how updates reach machines                                  | [flake-lock](docs/decisions/flake-lock.md)                                                                                                    |
 
@@ -206,9 +206,11 @@ mise trust && mise install   # once: Node, pnpm, and shfmt at the versions mise.
 pnpm install --frozen-lockfile
 ./scripts/verify
 ./scripts/check-flake   # requires Nix on x86_64 Linux; evaluates every host, checks palette.json
+./scripts/check-gildframe   # requires git, jq and rustup; builds Gildframe, checks palette.json
 ```
 
 `./scripts/verify` runs shfmt, ShellCheck, Prettier, `./scripts/check-install` (which runs the CachyOS installer #347 is building against stand-in commands), and the palette check, then `./scripts/check-flake`, which evaluates every host and checks that `theme/palette.json` is still Gildframe's output for `estate.kdl`.
+CI's `palette` job runs `./scripts/check-gildframe`, the same palette check without Nix, at the Gildframe commit `theme/gildframe.rev` pins.
 The flake evaluation needs Nix on x86_64 Linux; elsewhere `verify` says it skipped it (set `HALLOW_REQUIRE_NIX=1` to make that an error), and CI's `nix` job runs it.
 CI's system job runs `./scripts/check-system`, which needs nft and systemd, on the files the installer places in `/etc`.
 A change to the sandbox must also pass `./scripts/check-sandbox` on a dev machine before it lands ([sandbox](docs/decisions/sandbox.md)); CI can't run it.

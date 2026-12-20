@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Check that theme/palette.json is still Gildframe's output for its estate.kdl,
+# at the Gildframe commit theme/gildframe.rev pins (the palette decision): fetch
+# Gildframe at that commit, build it, and run `gildframe paint json --check`.
+# Needs git, jq and rustup, which installs the Rust release Gildframe's
+# rust-toolchain.toml names. Builds are kept in ~/.cache/hallow/gildframe, one
+# for each commit. CI's palette job runs it.
+set -euo pipefail
+
+ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+die() {
+  printf 'ERROR: %s\n' "$1" >&2
+  exit 1
+}
+
+rev="$(<theme/gildframe.rev)"
+[[ "$rev" =~ ^[0-9a-f]{40}$ ]] || die "theme/gildframe.rev doesn't hold a full Gildframe commit hash."
+
+# Until the cut-over in #347, flake.lock pins Gildframe for the nix job too, and
+# both must check the same commit.
+if [[ -e flake.lock ]]; then
+  locked="$(jq -r '.nodes.gildframe.locked.rev' flake.lock)"
+  [[ "$locked" == "$rev" ]] ||
+    die "flake.lock pins Gildframe at $locked, but theme/gildframe.rev at $rev; they must agree."
+fi
+
+src="${XDG_CACHE_HOME:-$HOME/.cache}/hallow/gildframe/$rev"
+# .fetched marks a complete checkout, so one that was interrupted starts again.
+if [[ ! -e "$src/.fetched" ]]; then
+  rm -rf -- "$src"
+  mkdir -p -- "$src"
+  git -C "$src" init --quiet
+  git -C "$src" fetch --quiet --depth 1 https://github.com/vixygrey/gildframe.git "$rev"
+  git -C "$src" checkout --quiet FETCH_HEAD
+  : >"$src/.fetched"
+fi
+
+printf 'Building Gildframe at %s\n' "$rev"
+(cd "$src" && cargo build --locked --release --quiet)
+
+printf "Checking theme/palette.json against Gildframe's estate.kdl\n"
+"$src/target/release/gildframe" paint json --check "$ROOT/theme/palette.json"
