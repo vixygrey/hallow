@@ -23,7 +23,7 @@ CI's `nix` job evaluates every host on each pull request, and builds Gildframe t
 | The CachyOS installer's package lists in `packages/`, or `pkgbuilds/`                              | [package-sources](docs/decisions/package-sources.md)                                                                                          |
 | How pull requests land, or CI's `commits` job                                                      | Muniment's [landing](https://github.com/vixygrey/muniment/blob/main/docs/decisions/landing.md) and [flake-lock](docs/decisions/flake-lock.md) |
 | The version control tool, or the hooks that scan for secrets                                       | Muniment's [version-control](https://github.com/vixygrey/muniment/blob/main/docs/decisions/version-control.md)                                |
-| The firewall, kernel hardening, or journal and coredump limits                                     | [host-hardening](docs/decisions/host-hardening.md)                                                                                            |
+| The firewall, kernel hardening, journal and coredump limits, or the files in `system/`             | [host-hardening](docs/decisions/host-hardening.md)                                                                                            |
 | `theme/palette.json`, the Estate colours, or the Gildframe flake input                             | [palette](docs/decisions/palette.md)                                                                                                          |
 | The `sandbox` command, the `omp` wrapper, or what sandboxed code can see                           | [sandbox](docs/decisions/sandbox.md) and [design.md](docs/design.md#sandbox)                                                                  |
 | `flake.lock`, a flake input, or how updates reach machines                                         | [flake-lock](docs/decisions/flake-lock.md)                                                                                                    |
@@ -210,6 +210,7 @@ pnpm install --frozen-lockfile
 
 `./scripts/verify` runs shfmt, ShellCheck, Prettier, `./scripts/check-install` (which runs the CachyOS installer #347 is building against stand-in commands), and the palette check, then `./scripts/check-flake`, which evaluates every host and checks that `theme/palette.json` is still Gildframe's output for `estate.kdl`.
 The flake evaluation needs Nix on x86_64 Linux; elsewhere `verify` says it skipped it (set `HALLOW_REQUIRE_NIX=1` to make that an error), and CI's `nix` job runs it.
+CI's system job runs `./scripts/check-system`, which needs nft and systemd, on the files the installer places in `/etc`.
 A change to the sandbox must also pass `./scripts/check-sandbox` on a dev machine before it lands ([sandbox](docs/decisions/sandbox.md)); CI can't run it.
 Run `./scripts/verify` before every pull request; CI runs the same script on every pull request and every push to `main`.
 

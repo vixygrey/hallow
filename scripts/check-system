@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Check the system files ./install places (the host-hardening decision) with
+# the tools that read them: nft parses the firewall, systemd-analyze verifies
+# the unit, and every sysctl key must exist in this kernel. CI's system job
+# runs it in an Arch Linux container on the host's network, with the
+# CAP_NET_ADMIN nft needs even to check a ruleset; it needs nftables and
+# systemd.
+set -euo pipefail
+
+ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT/system"
+
+failures=0
+problem() {
+  printf 'FAIL: %s\n' "$1" >&2
+  failures=$((failures + 1))
+}
+
+nft --check --file etc/hallow/firewall.nft ||
+  problem "etc/hallow/firewall.nft doesn't parse."
+
+systemd-analyze verify etc/systemd/system/hallow-firewall.service ||
+  problem "etc/systemd/system/hallow-firewall.service doesn't verify."
+
+for conf in etc/sysctl.d/*.conf; do
+  while IFS= read -r line; do
+    line="${line%%#*}"
+    [[ "$line" == *=* ]] || continue
+    key="${line%%=*}"
+    key="${key//[[:space:]]/}"
+    [[ -e "/proc/sys/${key//.//}" ]] || problem "$conf: this kernel has no sysctl $key."
+  done <"$conf"
+done
+
+if ((failures)); then
+  printf '%d system file problems.\n' "$failures" >&2
+  exit 1
+fi
+printf 'Every system file checks out.\n'

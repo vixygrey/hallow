@@ -15,6 +15,10 @@ HALLOW_ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 . "$HALLOW_ROOT/lib/host.sh"
 # shellcheck source=lib/packages.sh
 . "$HALLOW_ROOT/lib/packages.sh"
+# shellcheck source=lib/system.sh
+. "$HALLOW_ROOT/lib/system.sh"
+# shellcheck source=lib/kernel.sh
+. "$HALLOW_ROOT/lib/kernel.sh"
 
 usage() {
   cat <<'EOF'
@@ -53,9 +57,15 @@ main() {
   resolve_host "$host"
   load_host
   plan_packages
+  plan_system
+  plan_cmdline
 
   show_plan
-  if ((${#PLAN_PACKAGES[@]} + ${#PLAN_PKGBUILDS[@]} + ${#PLAN_AUR[@]} + PLAN_REPLACE_RUST + PLAN_RUST_DEFAULT == 0)); then
+  local changes=$((${#PLAN_PACKAGES[@]} + ${#PLAN_PKGBUILDS[@]} + ${#PLAN_AUR[@]} + \
+    PLAN_REPLACE_RUST + PLAN_RUST_DEFAULT + \
+    ${#PLAN_WRITE[@]} + ${#PLAN_REMOVE[@]} + PLAN_MANIFEST + ${#PLAN_ENABLE[@]} + \
+    PLAN_CMDLINE))
+  if ((changes == 0)); then
     say "Nothing to change: this machine already matches host $HALLOW_HOST."
     return 0
   fi
@@ -69,6 +79,10 @@ main() {
   fi
 
   apply_packages
+  apply_system
+  if ((PLAN_CMDLINE)); then
+    apply_cmdline
+  fi
   say "Host $HALLOW_HOST is set up."
 }
 
@@ -92,6 +106,25 @@ show_plan() {
   if ((${#PLAN_AUR[@]} > 0)); then
     say "AUR packages to install (${#PLAN_AUR[@]}):"
     printf '  %s\n' "${PLAN_AUR[@]}"
+  fi
+  if ((${#PLAN_WRITE[@]} > 0)); then
+    say "System files to write (${#PLAN_WRITE[@]}):"
+    printf '  %s\n' "${PLAN_WRITE[@]}"
+  fi
+  if ((${#PLAN_REMOVE[@]} > 0)); then
+    say "System files Hallow no longer ships, to remove (${#PLAN_REMOVE[@]}):"
+    printf '  %s\n' "${PLAN_REMOVE[@]}"
+  fi
+  if ((PLAN_MANIFEST)); then
+    say "Update the list of placed files in $HALLOW_MANIFEST."
+  fi
+  if ((${#PLAN_ENABLE[@]} > 0)); then
+    say "Units to enable and start (${#PLAN_ENABLE[@]}):"
+    printf '  %s\n' "${PLAN_ENABLE[@]}"
+  fi
+  if ((PLAN_CMDLINE)); then
+    say "Set Hallow's kernel command line in $HALLOW_LIMINE_DEFAULTS, then rebuild the boot entries:"
+    say "  ${HALLOW_CMDLINE[*]}"
   fi
 }
 
