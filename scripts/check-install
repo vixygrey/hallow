@@ -118,7 +118,14 @@ if [[ "$1 $2" == "rice apply" && "${STUB_RICE_FASTFETCH:-1}" == 1 ]]; then
   cp "$HOME/.config/ryoku/rices/$3/fastfetch.jsonc" "$HOME/.config/fastfetch/config.jsonc"
 fi
 EOF
-for recorded in sysctl limine-mkinitcpio bat ryoku-shell; do
+cat >"$STUBS/getcap" <<'EOF'
+#!/usr/bin/env bash
+# getcap: the file has the capability Hallow gives it unless STUB_CAPS is 0.
+if [[ "${STUB_CAPS:-1}" == 1 ]]; then
+  printf '%s cap_net_raw=p\n' "${*: -1}"
+fi
+EOF
+for recorded in sysctl limine-mkinitcpio bat ryoku-shell setcap; do
   cat >"$STUBS/$recorded" <<'EOF'
 #!/usr/bin/env bash
 printf '%s %s\n' "$(basename -- "$0")" "$*" | sed 's/ $//' >>"$STUB_LOG"
@@ -407,19 +414,22 @@ expect_output "ERROR: unknown argument: --force"
 
 begin "a machine Hallow never touched gets every system file, its reloads and the kernel line"
 bare_sysroot
-run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_ENABLED=0 STUB_ACTIVE=0 -- --yes
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_ENABLED=0 STUB_ACTIVE=0 STUB_CAPS=0 -- --yes
 expect_output "System files to write"
 expect_output "  /etc/hallow/firewall.nft"
-expect_output "Units to enable and start (4):"
+expect_output "Units to enable and start (5):"
+expect_output "  /usr/bin/trip cap_net_raw=p"
 expect_output "  hallow-clamdscan@grey.timer"
 expect_output "Set Hallow's kernel command line in /etc/default/limine"
 expect_installed "systemctl daemon-reload
 sysctl --system
 systemctl restart systemd-journald.service
 systemctl enable --now -- hallow-firewall.service
+systemctl enable --now -- docker.socket
 systemctl enable --now -- clamav-daemon.socket
 systemctl enable --now -- clamav-freshclam.service
 systemctl enable --now -- hallow-clamdscan@grey.timer
+setcap cap_net_raw=p /usr/bin/trip
 limine-mkinitcpio"
 for path in /etc/hallow/firewall.nft /etc/systemd/system/hallow-firewall.service \
   /etc/sysctl.d/99-hallow.conf /etc/systemd/journald.conf.d/99-hallow.conf \

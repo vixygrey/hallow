@@ -20,8 +20,19 @@ circle_units() {
   base) UNITS=(hallow-firewall.service) ;;
   # The daemon starts when the scan first connects, once freshclam has fetched
   # its signatures; the scan's timer is yours.
+  # Docker starts when something first uses its socket, never at boot.
+  developer) UNITS=(docker.socket) ;;
   security) UNITS=(clamav-daemon.socket clamav-freshclam.service "hallow-clamdscan@$(id -un).timer") ;;
   *) UNITS=() ;;
+  esac
+}
+
+# circle_caps CIRCLE: set CAPS to "FILE CAPABILITY" for each program a folder of
+# system/ gives a capability, which a pacman hook there keeps after upgrades.
+circle_caps() {
+  case "$1" in
+  other) CAPS=("/usr/bin/trip cap_net_raw=p") ;;
+  *) CAPS=() ;;
   esac
 }
 
@@ -76,6 +87,7 @@ plan_system() {
   PLAN_REMOVE=()
   PLAN_ENABLE=()
   PLAN_MANIFEST=0
+  PLAN_CAPS=()
 
   local shipped=() path
   shipped_files
@@ -99,6 +111,16 @@ plan_system() {
     circle_units "$folder"
     for unit in "${UNITS[@]}"; do
       systemctl is-enabled --quiet -- "$unit" 2>/dev/null || PLAN_ENABLE+=("$unit")
+    done
+  done
+
+  # A program not installed yet has no capability, so it's planned and granted
+  # once the packages are in.
+  local cap
+  for folder in "${FOLDERS[@]}"; do
+    circle_caps "$folder"
+    for cap in "${CAPS[@]}"; do
+      [[ "$(getcap -- "${cap%% *}" 2>/dev/null)" == "$cap" ]] || PLAN_CAPS+=("$cap")
     done
   done
 }
@@ -148,6 +170,12 @@ apply_system() {
     say "Enabling and starting $unit"
     sudo systemctl enable --now -- "$unit"
   done
+
+  local cap
+  for cap in "${PLAN_CAPS[@]}"; do
+    say "Giving ${cap%% *} ${cap#* }"
+    sudo setcap "${cap#* }" "${cap%% *}"
+  done
 }
 
 # reload_for PATH...: run the reload each changed or removed path needs, once.
@@ -167,6 +195,9 @@ reload_for() {
     /etc/systemd/coredump.conf.d/*) ;;
     # Commands run afresh each time.
     /usr/local/bin/* | /usr/local/lib/hallow/*) ;;
+    # pacman reads its hooks at each transaction; Podman reads its networks
+    # when a container starts.
+    /etc/pacman.d/hooks/* | /etc/containers/networks/*) ;;
     *) die "Hallow doesn't know what reloads after $path changes." ;;
     esac
   done

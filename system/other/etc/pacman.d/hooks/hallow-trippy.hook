@@ -1,0 +1,13 @@
+# Trippy traces with raw sockets. Give its binary exactly that capability after
+# each install or upgrade, as NixOS's wrapper does, so it never runs as root.
+# ./install grants it too, for a Trippy installed before this hook was placed.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = trippy
+
+[Action]
+Description = Letting Trippy send raw packets without root...
+When = PostTransaction
+Exec = /usr/bin/setcap cap_net_raw=p /usr/bin/trip

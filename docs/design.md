@@ -207,6 +207,12 @@ The weekly scan the README describes comes with the `security` circle, so with t
 - The daemon's socket waits for the first signatures, so on a new machine the first scan comes after freshclam has fetched them.
 - Read the last scan with `journalctl -u 'hallow-clamdscan@*' -n 50`.
 
+### Containers and Trippy, on CachyOS
+
+- **Docker**, with the `developer` circle: `docker`, `docker-buildx` and `docker-compose`, started by `docker.socket` when something first uses it, never at boot. You aren't in the `docker` group, so `docker` needs sudo, as on NixOS.
+- **Podman**, with the `other` circle: rootless `podman` and `podman-compose`, with `aardvark-dns` for names between containers. `/etc/containers/networks/podman.json` is the default network with DNS on, the file NixOS writes; rootless Podman keeps its own default network, which whether names resolve on is checked on `dev-laptop`.
+- **Trippy**: `./install`, and `/etc/pacman.d/hooks/hallow-trippy.hook` after each upgrade, give `/usr/bin/trip` the raw-socket capability (`cap_net_raw`), as NixOS's wrapper does, so it never runs as root. Like the wrapper, that lets anyone on the machine trace.
+
 ### Deliberately not set
 
 - No `security.apparmor.enable`, `security.lockKernelModules`, `security.protectKernelImage`, `security.forcePageTableIsolation`, `security.allowSimultaneousMultithreading`, or auditd: they risk breaking GPU module loading, games, or suspend on daily-driver machines, or cost more than they return.
