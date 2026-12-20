@@ -9,13 +9,14 @@ minimumReleaseAge: 10080
 
 # Run the pnpm Hallow installs, never a downloaded one (#299). A project that
 # pins another version (`packageManager`, or `devEngines.packageManager` with
-# `onFail: download`) would make pnpm fetch that version, a native binary NixOS
-# can't run. `warn` keeps the project's pin in its lockfile and says when the
-# versions differ; `ignore` would drop the pin from shared lockfiles.
+# `onFail: download`) would make pnpm fetch that version: an unpinned copy
+# outside the system's packages, and a native binary NixOS can't run. `warn`
+# keeps the project's pin in its lockfile and says when the versions differ;
+# `ignore` would drop the pin from shared lockfiles.
 pmOnFail: warn
 
 # No "Update available! … run: pnpm self-update" notice (#305). pnpm comes from
-# nixpkgs and updates when Hallow's flake.lock does (the flake-lock decision); `pnpm
-# self-update` would install a downloaded pnpm NixOS can't run, ahead of
-# Hallow's on PATH.
+# the system's packages, nixpkgs or pacman, and updates with them; `pnpm
+# self-update` would install a downloaded pnpm ahead of Hallow's on PATH, which
+# NixOS can't even run.
 updateNotifier: false

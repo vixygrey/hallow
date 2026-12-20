@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Fetch Hallow's local models into ~/models, each pinned to a revision of its
+# Hugging Face repository, unless that revision is already there in full. The
+# llama-models user service runs it at login; models are many gigabytes, so the
+# first run takes a while: follow it with journalctl --user -fu llama-models.
+# To update a model, change its revision here.
+set -euo pipefail
+
+models="$HOME/models"
+
+# fetch NAME REPO REVISION FILE...: download into ~/models/NAME.
+fetch() {
+  local name=$1 repo=$2 revision=$3
+  shift 3
+  local dir="$models/$name"
+  local stamp="$dir/.hallow-revision"
+
+  if [[ -e "$stamp" && "$(<"$stamp")" == "$revision" ]]; then
+    local missing=0 file
+    for file in "$@"; do
+      [[ -e "$dir/$file" ]] || missing=1
+    done
+    if ((missing == 0)); then
+      printf '%s is present at %s\n' "$name" "$revision"
+      return
+    fi
+  fi
+
+  printf 'Fetching %s from %s at %s\n' "$name" "$repo" "$revision"
+  mkdir -p "$dir"
+  hf download "$repo" "$@" --revision "$revision" --local-dir "$dir"
+  printf '%s\n' "$revision" >"$stamp"
+}
+
+fetch mistral-small-3.2 unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF \
+  b750ec2299225e492f1bd27cab88a0a595fa848f \
+  Mistral-Small-3.2-24B-Instruct-2506-UD-Q4_K_XL.gguf mmproj-F16.gguf
+fetch inkling-2-mini unsloth/Inkling-2-Mini-GGUF \
+  8078d149286eec7193795413b9e0643da6d11fa1 \
+  Inkling-2-Mini-UD-Q4_K_XL.gguf mmproj-F16.gguf

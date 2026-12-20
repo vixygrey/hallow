@@ -1,9 +1,11 @@
 # The security circle: tools for checking and keeping secrets. One package per line, from the official Arch
 # or CachyOS repositories (the package-sources decision).
-# Ryoku already installs libsecret. ClamAV arrives with its scan units, not
-# from this list.
+# Ryoku already installs libsecret.
 
 age
+# The daemon, its signature updates and clamdscan, for Hallow's weekly scan in
+# system/security/.
+clamav
 gitleaks
 libfido2
 ssh-audit

@@ -74,11 +74,14 @@ EOF
 cat >"$STUBS/systemctl" <<'EOF'
 #!/usr/bin/env bash
 # systemctl: is-enabled answers from STUB_ENABLED and is-active from
-# STUB_ACTIVE (1: yes), or with --user from STUB_SESSION, whether a Ryoku
-# session runs; everything else is recorded.
+# STUB_ACTIVE (1: yes), or with --user from STUB_USER_ENABLED and from
+# STUB_SESSION, whether a Ryoku session runs; everything else is recorded.
 if [[ "$1" == --user ]]; then
-  [[ "$2" == is-active ]] || exit 64
-  [[ "${STUB_SESSION:-1}" == 1 ]]
+  case "$2" in
+  is-active) [[ "${STUB_SESSION:-1}" == 1 ]] ;;
+  is-enabled) [[ "${STUB_USER_ENABLED:-1}" == 1 ]] ;;
+  *) printf 'systemctl %s\n' "$*" >>"$STUB_LOG" ;;
+  esac
   exit
 fi
 case "$1" in
@@ -118,7 +121,14 @@ if [[ "$1 $2" == "rice apply" && "${STUB_RICE_FASTFETCH:-1}" == 1 ]]; then
   cp "$HOME/.config/ryoku/rices/$3/fastfetch.jsonc" "$HOME/.config/fastfetch/config.jsonc"
 fi
 EOF
-for recorded in sysctl limine-mkinitcpio bat ryoku-shell; do
+cat >"$STUBS/getcap" <<'EOF'
+#!/usr/bin/env bash
+# getcap: the file has the capability Hallow gives it unless STUB_CAPS is 0.
+if [[ "${STUB_CAPS:-1}" == 1 ]]; then
+  printf '%s cap_net_raw=p\n' "${*: -1}"
+fi
+EOF
+for recorded in sysctl limine-mkinitcpio bat ryoku-shell setcap; do
   cat >"$STUBS/$recorded" <<'EOF'
 #!/usr/bin/env bash
 printf '%s %s\n' "$(basename -- "$0")" "$*" | sed 's/ $//' >>"$STUB_LOG"
@@ -139,7 +149,11 @@ exec "$@"
 EOF
 cat >"$STUBS/id" <<'EOF'
 #!/usr/bin/env bash
-printf '%s\n' "${STUB_UID:-1000}"
+if [[ "$*" == -un ]]; then
+  printf 'grey\n'
+else
+  printf '%s\n' "${STUB_UID:-1000}"
+fi
 EOF
 cat >"$STUBS/uname" <<'EOF'
 #!/usr/bin/env bash
@@ -153,7 +167,7 @@ copy_root() {
   mkdir -p "$1"
   mkdir -p "$1/docs"
   cp -R "$ROOT/install" "$ROOT/lib" "$ROOT/hosts" "$ROOT/packages" "$ROOT/pkgbuilds" "$ROOT/system" \
-    "$ROOT/ryoku" "$ROOT/dotfiles" "$ROOT/theme" "$1/"
+    "$ROOT/ryoku" "$ROOT/dotfiles" "$ROOT/theme" "$ROOT/pkgs" "$1/"
   cp "$ROOT/docs/helix-guide.md" "$1/docs/"
 }
 copy_root "$WORK/root"
@@ -161,17 +175,39 @@ INSTALL="$WORK/root/install"
 
 printf 'ID=cachyos\n' >"$WORK/os-release-cachyos"
 
+# dev_laptop_folders: the folders of system/ dev-laptop places: base and its
+# circles' own.
+dev_laptop_folders() {
+  local circles_text circle
+  circles_text="$(bash -c '. "$1" && printf "%s " "${HALLOW_CIRCLES[@]}"' _ "$ROOT/hosts/dev-laptop.conf")"
+  printf 'base\n'
+  for circle in $circles_text; do
+    if [[ -d "$ROOT/system/$circle" ]]; then printf '%s\n' "$circle"; fi
+  done
+}
+
+# dev_laptop_shipped: every path dev-laptop's folders of system/ place, sorted.
+dev_laptop_shipped() {
+  local folder
+  for folder in $(dev_laptop_folders); do
+    (cd "$ROOT/system/$folder" && find . \( -type f -o -type l \) | sed 's|^\.||')
+  done | LC_ALL=C sort
+}
+
 # The scratch root each case starts from: a machine that already matches its
 # host, with every system file placed and listed, and Hallow's line in
 # /etc/default/limine after Ryoku's.
 SYSROOT="$WORK/sysroot"
 RYOKU_CMDLINE='KERNEL_CMDLINE[default]+=" quiet splash"'
-HALLOW_LINE="$(bash -c '. "$1" && cmdline_line' _ "$ROOT/lib/kernel.sh")"
+HALLOW_LINE="$(bash -c '. "$1" && . "$2" && cmdline_line' _ "$ROOT/lib/kernel.sh" "$ROOT/hosts/dev-laptop.conf")"
 matching_sysroot() {
   rm -rf "$SYSROOT"
   mkdir -p "$SYSROOT/etc/default" "$SYSROOT/var/lib/hallow"
-  cp -R "$ROOT/system/." "$SYSROOT/"
-  (cd "$ROOT/system" && find . -type f | sed 's|^\.||' | LC_ALL=C sort) >"$SYSROOT/var/lib/hallow/manifest"
+  local folder
+  for folder in $(dev_laptop_folders); do
+    cp -RL "$ROOT/system/$folder/." "$SYSROOT/"
+  done
+  dev_laptop_shipped >"$SYSROOT/var/lib/hallow/manifest"
   printf '%s\n%s\n' "$RYOKU_CMDLINE" "$HALLOW_LINE" >"$SYSROOT/etc/default/limine"
 }
 
@@ -231,9 +267,9 @@ expect_installed() {
   [[ "$logged" == "$1" ]] || fail "asked to install '$logged', expected '$1'"
 }
 
-# expect_same PATH: the scratch root's PATH matches the repository's system/PATH.
+# expect_same PATH FOLDER: the scratch root's PATH matches system/FOLDER/PATH.
 expect_same() {
-  cmp -s "$ROOT/system$1" "$SYSROOT$1" || fail "$1 isn't the file system/ ships"
+  cmp -s "$ROOT/system/$2$1" "$SYSROOT$1" || fail "$1 isn't the file system/$2 ships"
 }
 
 # dev_laptop_lists KIND: print every name dev-laptop's KIND lists name, where
@@ -381,22 +417,34 @@ expect_output "ERROR: unknown argument: --force"
 
 begin "a machine Hallow never touched gets every system file, its reloads and the kernel line"
 bare_sysroot
-run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_ENABLED=0 STUB_ACTIVE=0 -- --yes
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_ENABLED=0 STUB_ACTIVE=0 STUB_CAPS=0 -- --yes
 expect_output "System files to write"
 expect_output "  /etc/hallow/firewall.nft"
-expect_output "Units to enable and start (1):"
+expect_output "Units to enable and start (5):"
+expect_output "  /usr/bin/trip cap_net_raw=p"
+expect_output "  hallow-clamdscan@grey.timer"
 expect_output "Set Hallow's kernel command line in /etc/default/limine"
 expect_installed "systemctl daemon-reload
+systemctl --user daemon-reload
 sysctl --system
 systemctl restart systemd-journald.service
 systemctl enable --now -- hallow-firewall.service
+systemctl enable --now -- docker.socket
+systemctl enable --now -- clamav-daemon.socket
+systemctl enable --now -- clamav-freshclam.service
+systemctl enable --now -- hallow-clamdscan@grey.timer
+setcap cap_net_raw=p /usr/bin/trip
 limine-mkinitcpio"
 for path in /etc/hallow/firewall.nft /etc/systemd/system/hallow-firewall.service \
   /etc/sysctl.d/99-hallow.conf /etc/systemd/journald.conf.d/99-hallow.conf \
   /etc/systemd/coredump.conf.d/99-hallow.conf; do
-  expect_same "$path"
+  expect_same "$path" base
 done
-[[ "$(cat "$SYSROOT/var/lib/hallow/manifest")" == "$(cd "$ROOT/system" && find . -type f | sed 's|^\.||' | LC_ALL=C sort)" ]] ||
+for path in /usr/local/bin/sandbox /usr/local/bin/omp /usr/local/bin/omp-unsandboxed; do
+  [[ -x "$SYSROOT$path" ]] || fail "$path isn't placed executable"
+done
+cmp -s "$ROOT/pkgs/sandbox.sh" "$SYSROOT/usr/local/bin/sandbox" || fail "/usr/local/bin/sandbox isn't pkgs/sandbox.sh"
+[[ "$(cat "$SYSROOT/var/lib/hallow/manifest")" == "$(dev_laptop_shipped)" ]] ||
   fail "the manifest doesn't list exactly the files system/ ships"
 [[ "$(cat "$SYSROOT/etc/default/limine")" == "$RYOKU_CMDLINE"$'\n'"$HALLOW_LINE" ]] ||
   fail "/etc/default/limine isn't Ryoku's line followed by Hallow's"
@@ -406,7 +454,22 @@ printf 'kernel.dmesg_restrict = 0\n' >"$SYSROOT/etc/sysctl.d/99-hallow.conf"
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
 expect_output "  /etc/sysctl.d/99-hallow.conf"
 expect_installed "sysctl --system"
-expect_same /etc/sysctl.d/99-hallow.conf
+expect_same /etc/sysctl.d/99-hallow.conf base
+
+begin "a system file whose executable bit differs is placed again"
+chmod +x "$SYSROOT/etc/sysctl.d/99-hallow.conf"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "  /etc/sysctl.d/99-hallow.conf"
+[[ ! -x "$SYSROOT/etc/sysctl.d/99-hallow.conf" ]] || fail "/etc/sysctl.d/99-hallow.conf is still executable"
+
+begin "two folders of system/ placing the same path stop it"
+copy_root "$WORK/broken-system"
+mkdir -p "$WORK/broken-system/system/terminal/etc/sysctl.d"
+cp "$ROOT/system/base/etc/sysctl.d/99-hallow.conf" "$WORK/broken-system/system/terminal/etc/sysctl.d/"
+INSTALL="$WORK/broken-system/install"
+run_install 1 -- --dry-run
+expect_output "ERROR: system/terminal and system/base both place /etc/sysctl.d/99-hallow.conf."
+INSTALL="$WORK/root/install"
 
 begin "a changed firewall is reloaded while it runs"
 printf '# old\n' >"$SYSROOT/etc/hallow/firewall.nft"
@@ -425,7 +488,7 @@ if grep -q 98-hallow-old "$SYSROOT/var/lib/hallow/manifest"; then
 fi
 
 begin "an old kernel line of Hallow's is replaced, once"
-printf '%s\n%s\n%s\n' 'KERNEL_CMDLINE[default]+=" slab_nomerge" # hallow: ./install manages this line (the host-hardening decision)' \
+printf '%s\n%s\n%s\n' 'KERNEL_CMDLINE[default]+=" slab_nomerge" # hallow: ./install manages this line' \
   "$RYOKU_CMDLINE" "$HALLOW_LINE" >"$SYSROOT/etc/default/limine"
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
 expect_installed "limine-mkinitcpio"
@@ -456,6 +519,7 @@ expect_output "Unlock the keyring at login"
 expect_output "Apply the Estate look"
 expect_installed 'ryoku materialize
 bat cache --build
+systemctl --user try-restart llama-server.service
 ryoku vault unwire
 ryoku keyring set unlock-on-login
 ryoku-hub matugen set {"templates":{"yazi":false}}
@@ -465,6 +529,8 @@ ryoku-hub starship set estate
 ryoku-hub starship palette fixed
 ryoku-shell theme estate'
 expect_home_same .config/kitty/user.conf dotfiles/.config/kitty/kitty.conf
+expect_home_same .config/pnpm/config.yaml dotfiles/.config/pnpm/config.yaml
+expect_home_same .config/environment.d/hallow-developer.conf ryoku/environment.d/hallow-developer.conf
 expect_home_same .config/ryoku/user_edits/pip/pip.conf ryoku/pip/pip.conf
 expect_home_same .config/starship/layouts/estate.toml dotfiles/.config/starship.toml
 expect_home_same .config/fastfetch/config.jsonc dotfiles/.config/fastfetch/config.jsonc
@@ -476,6 +542,32 @@ grep -qx 'LS_COLORS=di=38;2;169;155;216:\*.md=38;2;244;182;194' "$HOMEDIR/.confi
   fail "the rice's env layer isn't your entries with Hallow's editor"
 [[ "$(jq -c '.layers.apps' "$HOMEDIR/.config/ryoku/rices/estate/rice.json")" == '{"browser":"zen-browser","editor":"kitty -e hx"}' ]] ||
   fail "the rice's apps layer isn't your apps with Hallow's editor"
+
+begin "OMP's config.yml is written once, and then left alone"
+rm "$HOMEDIR/.omp/agent/config.yml"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "  ~/.omp/agent/config.yml"
+expect_home_same .omp/agent/config.yml dotfiles/.omp/agent/config.yml
+printf 'theme: mine\n' >"$HOMEDIR/.omp/agent/config.yml"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "Nothing to change"
+grep -qx 'theme: mine' "$HOMEDIR/.omp/agent/config.yml" || fail "your config.yml was replaced"
+
+begin "the local models' units are enabled for you, and llama-server restarts for new presets"
+printf 'old\n' >"$HOMEDIR/.config/llama.cpp/models.ini"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_USER_ENABLED=0 -- --yes
+expect_output "Your units to enable and start (2):"
+expect_installed "systemctl --user try-restart llama-server.service
+systemctl --user enable --now -- llama-models.service
+systemctl --user enable --now -- llama-server.service"
+grep -qxF "model = $HOMEDIR/models/inkling-2-mini/Inkling-2-Mini-UD-Q4_K_XL.gguf" "$HOMEDIR/.config/llama.cpp/models.ini" ||
+  fail "models.ini doesn't name the models in your home"
+
+begin "the dev hosts' GTT limit is on Hallow's kernel line"
+grep -qF "ttm.pages_limit=12582912 ttm.page_pool_size=12582912" <<<"$HALLOW_LINE" ||
+  fail "dev-laptop's kernel line lacks its 48 GiB GTT limit: $HALLOW_LINE"
+run_install 0 STUB_HOSTNAME=gaming -- --dry-run
+expect_output "Set Hallow's kernel command line"
 
 begin "gaming gets no file from a circle it leaves off"
 run_install 0 STUB_HOSTNAME=gaming -- --dry-run

@@ -1,12 +1,20 @@
 # The developer circle: tools for writing and checking code. One package per line, from the official Arch
 # or CachyOS repositories (the package-sources decision).
-# Ryoku already installs Node.js and npm, pipx and mise. Docker arrives with
-# the containers step, not from this list.
+# Ryoku already installs Node.js and npm, pipx and mise.
 
 ast-grep
 bacon
 biome
+# The sandbox runs commands in it (the sandbox decision).
+bubblewrap
 d2
+# Docker, started by its socket when something first uses it (system/ enables
+# docker.socket). You aren't in the docker group, so docker needs sudo: joining
+# it would make every process running as you, coding agents included,
+# root-equivalent.
+docker
+docker-buildx
+docker-compose
 eslint
 # GitHub's CLI. Ryoku's "Git tools" choice also installs it; Hallow needs it
 # whichever way that choice went.

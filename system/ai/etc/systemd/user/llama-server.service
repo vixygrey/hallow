@@ -1,0 +1,24 @@
+# One server on 127.0.0.1:8080 that loads each model from the presets when a
+# request names it. OMP's llamacpp provider points here.
+[Unit]
+Description=llama.cpp Vulkan router server
+# Starts the fetch, but doesn't wait for it: a model's file is read only when a
+# request loads it, so the server serves whatever is present, and a model still
+# downloading fails only its own request.
+Wants=llama-models.service
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/llama-server --models-preset %h/.config/llama.cpp/models.ini --models-max 1 --host 127.0.0.1 --port 8080
+# load-mode = none, in the presets, turns memory mapping off, which keeps 20 GB+
+# models in AMD GTT memory. Your user manager allows it (user@.service.d).
+LimitMEMLOCK=infinity
+# A clean restart if the Vulkan driver ever resets.
+Restart=on-failure
+RestartSec=3
+# The AMD GPU first, never a CPU software fallback.
+Environment=GGML_VK_VISIBLE_DEVICES=0
+
+[Install]
+WantedBy=default.target

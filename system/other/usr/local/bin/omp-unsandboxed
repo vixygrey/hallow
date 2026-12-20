@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# OMP without the sandbox: the deliberate way out, for what needs your keys,
+# such as signing, pushing and cloud commands (the sandbox decision).
+exec /usr/bin/omp "$@"

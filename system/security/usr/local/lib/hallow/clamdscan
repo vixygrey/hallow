@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# The weekly ClamAV scan for one user, run by hallow-clamdscan@USER.service: the
+# places in that user's home where malware usually lands, and the folders
+# anyone can write to. Only regular files go to clamd, so sockets and pipes are
+# never counted as errors, whatever their names. A finding fails the unit, and
+# so does a real error from find or clamdscan; the journal says which. A file
+# that vanishes between find and clamdscan, as temporary files can, still
+# counts as an error.
+set -euo pipefail
+
+user="${1:?usage: clamdscan USER}"
+entry="$(getent passwd "$user")" || {
+  printf 'clamdscan: no user named %s\n' "$user" >&2
+  exit 2
+}
+home="$(cut -d: -f6 <<<"$entry")"
+
+folders=(
+  # What browsers and tools fetched.
+  "$home/Downloads"
+  # On PATH, ahead of the system's programs.
+  "$home/.local/bin"
+  # Run at login: autostart entries and user services.
+  "$home/.config/autostart"
+  "$home/.config/systemd/user"
+  # Launcher entries, which can point anywhere.
+  "$home/.local/share/applications"
+  # Where sandboxed builds and OMP write their caches and state, a home for
+  # each project (the sandbox decision).
+  "$home/.local/share/sandbox/homes"
+  # Writable by anyone: the classic drop sites. /tmp and /dev/shm empty at each
+  # restart, so a weekly scan only sees what is there at the time.
+  /tmp
+  /var/tmp
+  /dev/shm
+)
+
+# A folder that doesn't exist holds nothing to scan, and find would fail on it.
+present=()
+for folder in "${folders[@]}"; do
+  if [[ -d "$folder" ]]; then
+    present+=("$folder")
+  fi
+done
+
+find "${present[@]}" -type f -print0 |
+  xargs -0 --no-run-if-empty clamdscan --multiscan --fdpass --infected --allmatch

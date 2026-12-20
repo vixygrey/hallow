@@ -1,8 +1,10 @@
 # The other circle: everything else a dev machine uses. One package per line, from the official Arch
 # or CachyOS repositories (the package-sources decision).
-# Podman arrives with the containers step, and OMP with the sandbox, not from
-# this list.
+# OMP is in the AUR list.
 
+# Podman's DNS between containers on one network, so a compose project's
+# containers find each other by name.
+aardvark-dns
 actionlint
 caligula
 dive
@@ -11,10 +13,14 @@ jpegoptim
 lazydocker
 nmap
 oxipng
+# Rootless Podman, beside Docker. Docker compatibility stays off, so docker is
+# always Docker and podman is always Podman.
+podman
+podman-compose
 rclone
 rsync
-# Trippy sends raw packets, so it runs with sudo until a system file grants
-# it that one capability.
+# Trippy sends raw packets: ./install, and a pacman hook in system/other/
+# after each upgrade, give it that one capability, so it never runs as root.
 trippy
 typos
 watchexec

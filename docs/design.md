@@ -28,6 +28,8 @@ How each kind of file goes in, as Ryoku 2.0.4's source and `ryoku owner` describ
 - **Vault:** `ryoku vault unwire`, once; Ryoku records the opt-out, and neither `ryoku update` nor `ryoku doctor` wires it again.
 - **Keyring:** `ryoku keyring set unlock-on-login`, which needs SDDM autologin off; `./install` stops if it's on.
 
+- **Install cooldowns** (developer circle): pnpm's and uv's settings are placed as on NixOS, and npm's two variables, `PNPM_HOME`, `UV_TOOL_BIN_DIR` and pnpm's folder on PATH go in `~/.config/environment.d/hallow-developer.conf`; Ryoku already sets `GOBIN`, `CARGO_INSTALL_ROOT` and `~/.local/bin` on PATH.
+
 #### What it costs
 
 - The keyring and the look talk to Ryoku's running desktop, so outside a Ryoku session `./install` leaves them for a run from the desktop, and says so.
@@ -78,9 +80,12 @@ Git is the only version control tool on the hosts, so the sandbox shows and prot
   - the project, read-write: the git repository holding the current directory, or the current directory outside one; your home itself is refused;
   - a home of its own for the project, read-write and kept between runs, for caches and the tools' state ([below](#a-home-per-project));
   - read-only, from your home: git's, mise's, pnpm's and uv's settings, and the tools mise, rustup, pnpm and uv installed (`~/.config/{git,mise,pnpm,uv}`, `~/.gitconfig`, `~/.local/share/mise`, `~/.rustup`, `~/.local/bin`, `~/.local/share/pnpm`);
-  - read-only, from the system: `/nix/store`, `/etc` (where Home Manager installs your packages), `/run/current-system`, `/bin`, `/usr`, `/sys` and, where it exists, `/lib64`, and the name-service and DNS sockets.
+  - read-only, from the system: `/etc`, `/bin`, `/usr`, `/sys`, the name-service and DNS sockets, and, where they exist, NixOS's `/nix/store` and `/run/current-system` (where Home Manager installs your packages) or CachyOS's `/sbin`, `/lib` and `/lib64`, which link into `/usr`; CachyOS's `/opt`, where some AUR apps live, stays hidden.
   - Nothing else: no `~/.ssh`, `~/.aws`, browser profiles, `~/.config/gh`, `~/.npmrc` or `~/.cargo/credentials.toml`, and no `$XDG_RUNTIME_DIR`, so no D-Bus, keyring, SSH agent or herdr socket.
 - **Plain `omp` is sandboxed**: the `other` circle's `omp` runs OMP in the sandbox, with its settings and state as [below](#omps-settings-and-state). `omp-unsandboxed` runs it without the sandbox, for what needs your keys: signing, pushing, cloud commands.
+- **On CachyOS**, `./install` places `pkgs/sandbox.sh` as `/usr/local/bin/sandbox` (developer circle), and the `omp` and `omp-unsandboxed` wrappers beside it (other circle), root-owned, so nothing running as you can swap them.
+  OMP itself is the AUR's `oh-my-pi-bin`, at `/usr/bin/omp`, which `/usr/local/bin` comes before on PATH; Ryoku's own OMP download stays off, since it would land in `~/.local/bin`, ahead of both.
+  `./install` writes `~/.omp/agent/config.yml` only where there's none, and places `models.yml`, `APPEND_SYSTEM.md` and the Estate theme like Hallow's other files.
 - **The network is shared**: OMP needs its models (llama-server on `127.0.0.1:8080`, and the cloud fallbacks) and installs need registries. Sandboxed code holds no credentials of yours to send; Hallow doesn't filter outbound traffic ([host-hardening](decisions/host-hardening.md)).
 - **The environment passes through**, so API keys you export (such as OMP's, from the keyring) reach the command; `SSH_AUTH_SOCK`, `DBUS_SESSION_BUS_ADDRESS`, `XDG_RUNTIME_DIR` and `HERDR_SOCKET_PATH` are removed, since what they point at isn't there.
 - **`dev.tty.legacy_tiocsti = 0`** on every host, so no process can push keystrokes into a terminal, and the sandbox can keep OMP's terminal.
@@ -149,7 +154,7 @@ llama-server stays as it is, with `LLAMA_SERVER_SLOTS_DEBUG` unset.
 - A tricked agent or a poisoned build can read and change the project, and use the network, but finds none of your keys, tokens or browser data, and can't ask the keyring or the SSH agent for them.
 - Commits made inside the sandbox aren't signed and can't be pushed: the signing key and agent aren't there. Sign, push and run cloud commands outside, or with `omp-unsandboxed`.
 - herdr's sidebar status and OMP skill don't work for sandboxed OMP: the herdr socket can launch commands outside the sandbox, so it stays hidden. `omp-unsandboxed` keeps them, without the protection.
-- A tool that reads config from your home that isn't on the list doesn't see it; adding a path to the list is a reviewed change to `pkgs/sandbox.nix`.
+- A tool that reads config from your home that isn't on the list doesn't see it; adding a path to the list is a reviewed change to `pkgs/sandbox.sh`.
 - A project's sandbox home keeps caches between runs, so a poisoned cache entry can reach a later sandboxed build of that project, but never your real home.
 - `sandbox --check` runs on a machine: CI's runners restrict the user namespaces bubblewrap needs, so it isn't part of `check-flake`.
 - A planted hook or changed git configuration is stopped, and the ways around that are reported when the command ends.
@@ -181,7 +186,8 @@ On NixOS, everything below lives in `modules/common.nix`, so every host gets it.
 
 ### On CachyOS
 
-`./install` places the same settings as files from `system/`, which mirrors the root of the file system, and lists each in `/var/lib/hallow/manifest`.
+`./install` places the same settings as files from `system/base/`, which mirrors the root of the file system, and lists each in `/var/lib/hallow/manifest`.
+A circle's own system files are in `system/<circle>/`, placed only on the hosts that turn it on; a file keeps its executable bit, and is owned by root.
 
 - `/etc/hallow/firewall.nft`, loaded by `/etc/systemd/system/hallow-firewall.service`: `table inet hallow`, the same default-deny inbound firewall, plus TCP and UDP port 53317 for LocalSend.
   It never flushes the ruleset, so Ryoku's `ryoku_kill_switch` table and the container runtimes' tables work beside it.
@@ -190,6 +196,31 @@ On NixOS, everything below lives in `modules/common.nix`, so every host gets it.
 - `/etc/systemd/journald.conf.d/99-hallow.conf` and `/etc/systemd/coredump.conf.d/99-hallow.conf`: the journal and coredump limits above.
 - To verify on a machine: `sudo nft list table inet hallow`, `systemctl status hallow-firewall.service`, `grep hallow /etc/default/limine`, `cat /proc/cmdline`, and the sysctl, `journalctl --disk-usage` and `coredumpctl list` checks below.
 - `./scripts/check-system` (CI's system job) parses the firewall with `nft`, verifies the unit, and checks every sysctl key exists in the kernel; `./scripts/check-install` checks what the installer writes and reloads.
+
+### ClamAV, on CachyOS
+
+The weekly scan the README describes comes with the `security` circle, so with the dev hosts, from the files in `system/security/`.
+
+- Arch's `clamav` package brings the daemon and its signature updates: `./install` enables `clamav-daemon.socket` and `clamav-freshclam.service`, which checks for new signatures every two hours, Arch's default, where NixOS checked hourly.
+- The scan is `hallow-clamdscan@<you>.service`, run by its timer at noon on Sundays, or at the next start if the machine was off, with the same folders and rules as on NixOS; the folder list is in `/usr/local/lib/hallow/clamdscan`.
+  A folder that doesn't exist is skipped, where NixOS created each one.
+- The daemon's socket waits for the first signatures, so on a new machine the first scan comes after freshclam has fetched them.
+- Read the last scan with `journalctl -u 'hallow-clamdscan@*' -n 50`.
+
+### Containers and Trippy, on CachyOS
+
+- **Docker**, with the `developer` circle: `docker`, `docker-buildx` and `docker-compose`, started by `docker.socket` when something first uses it, never at boot. You aren't in the `docker` group, so `docker` needs sudo, as on NixOS.
+- **Podman**, with the `other` circle: rootless `podman` and `podman-compose`, with `aardvark-dns` for names between containers. `/etc/containers/networks/podman.json` is the default network with DNS on, the file NixOS writes; rootless Podman keeps its own default network, which whether names resolve on is checked on `dev-laptop`.
+- **Trippy**: `./install`, and `/etc/pacman.d/hooks/hallow-trippy.hook` after each upgrade, give `/usr/bin/trip` the raw-socket capability (`cap_net_raw`), as NixOS's wrapper does, so it never runs as root. Like the wrapper, that lets anyone on the machine trace.
+
+### Local models, on CachyOS
+
+The `ai` circle's models work as on NixOS, from the files in `system/ai/`:
+
+- `/usr/local/bin/hallow-fetch-models` fetches each model into `~/models`, pinned to a revision of its Hugging Face repository; `llama-models.service` runs it at login, and `llama-server.service` serves the models on `127.0.0.1:8080`. Both are user units in `/etc/systemd/user/`, enabled for you.
+- `~/.config/llama.cpp/models.ini` is the presets with your home's path filled in; llama-server restarts when they change.
+- `/etc/systemd/system/user@.service.d/hallow-memlock.conf` lets your user manager give llama-server unlimited locked memory, from your next login.
+- A host's `HALLOW_GTT_GIB` (48 on both dev hosts) puts `ttm.pages_limit` and `ttm.page_pool_size` on Hallow's kernel line: how much RAM the GPU may map, a ceiling rather than a reservation.
 
 ### Deliberately not set
 

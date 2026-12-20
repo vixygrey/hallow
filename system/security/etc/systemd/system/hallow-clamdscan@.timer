@@ -1,0 +1,10 @@
+# Noon on Sundays; a machine that was off then scans when it next starts.
+[Unit]
+Description=Weekly ClamAV scan, for %i
+
+[Timer]
+OnCalendar=Sun *-*-* 12:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
