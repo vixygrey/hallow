@@ -41,7 +41,7 @@ The settings are the same on every host; on NixOS they live in `modules/common.n
 
 ## Consequences
 
-- Anything reachable from the LAN must be accepted in `system/etc/hallow/firewall.nft` (on NixOS, in `allowedTCPPorts` or `allowedUDPPorts`).
+- Anything reachable from the LAN must be accepted in `system/base/etc/hallow/firewall.nft` (on NixOS, in `allowedTCPPorts` or `allowedUDPPorts`).
 - Anything on the LAN can reach LocalSend's listener, which declines a transfer nobody accepts within a minute.
 - That Hallow's kernel line survives `ryoku update` and `ryoku doctor` is read from Ryoku's source and checked on `dev-laptop`, not yet on a machine.
 

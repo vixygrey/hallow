@@ -1,25 +1,67 @@
 # The files Hallow places outside your home, and the reloads they need.
 # Sourced by ./install.
 #
-# system/ mirrors the root of the file system: system/etc/sysctl.d/99-hallow.conf
-# is placed at /etc/sysctl.d/99-hallow.conf. Each file is written only when its
-# content differs, and /var/lib/hallow/manifest records every file placed, so a
-# later run removes one that Hallow no longer ships.
+# system/ holds a folder for every host (base) and one for each circle that
+# needs files of its own, and each mirrors the root of the file system:
+# system/base/etc/sysctl.d/99-hallow.conf is placed at
+# /etc/sysctl.d/99-hallow.conf on every host. A file is written only when its
+# content or its executable bit differs, root-owned, and /var/lib/hallow/manifest
+# records every file placed, so a later run removes one that Hallow no longer
+# ships, or that a host's circles no longer include.
 
 # The root the files are placed under. Tests point it at a scratch folder; on a
 # machine it is always the real root.
 HALLOW_SYSROOT="${HALLOW_SYSROOT:-}"
 HALLOW_MANIFEST="/var/lib/hallow/manifest"
 
-# The units Hallow ships that must be enabled.
-HALLOW_UNITS=(hallow-firewall.service)
+# circle_units CIRCLE: set UNITS to the units a folder of system/ needs enabled.
+circle_units() {
+  case "$1" in
+  base) UNITS=(hallow-firewall.service) ;;
+  *) UNITS=() ;;
+  esac
+}
 
-# shipped_files: set SHIPPED to the path each file under system/ is placed at,
-# sorted.
+# system_folders: set FOLDERS to the folders of system/ this host places: base,
+# then each of its circles that has one.
+system_folders() {
+  local circle
+  FOLDERS=(base)
+  for circle in "${HALLOW_CIRCLES[@]}"; do
+    if [[ -d "$HALLOW_ROOT/system/$circle" ]]; then
+      FOLDERS+=("$circle")
+    fi
+  done
+}
+
+# shipped_files: set SHIPPED to the path each file this host places is placed
+# at, sorted, and SOURCE[path] to the repository's file. A link in system/
+# places the file it points at. Two folders placing the same path stop the
+# install.
 shipped_files() {
-  local listing
-  listing="$(cd -- "$HALLOW_ROOT/system" && find . -type f | sed 's|^\.||' | LC_ALL=C sort)"
+  local folder listing path
+  declare -gA SOURCE=()
+  system_folders
+  for folder in "${FOLDERS[@]}"; do
+    listing="$(cd -- "$HALLOW_ROOT/system/$folder" && find . \( -type f -o -type l \) | sed 's|^\.||')"
+    while IFS= read -r path; do
+      [[ -n "$path" ]] || continue
+      if [[ -n "${SOURCE[$path]:-}" ]]; then
+        local first="${SOURCE[$path]#"$HALLOW_ROOT/system/"}"
+        die "system/$folder and system/${first%%/*} both place $path."
+      fi
+      SOURCE[$path]="$HALLOW_ROOT/system/$folder$path"
+    done <<<"$listing"
+  done
+  listing="$(printf '%s\n' "${!SOURCE[@]}" | LC_ALL=C sort)"
   mapfile -t SHIPPED <<<"$listing"
+}
+
+# same_file SOURCE TARGET: true when TARGET has SOURCE's content and executable
+# bit.
+same_file() {
+  cmp -s -- "$1" "$2" || return 1
+  if [[ -x "$1" ]]; then [[ -x "$2" ]]; else [[ ! -x "$2" ]]; fi
 }
 
 # plan_system: set PLAN_WRITE to the files under system/ that are missing or
@@ -36,7 +78,7 @@ plan_system() {
   shipped_files
   shipped=("${SHIPPED[@]}")
   for path in "${shipped[@]}"; do
-    cmp -s -- "$HALLOW_ROOT/system$path" "$HALLOW_SYSROOT$path" || PLAN_WRITE+=("$path")
+    same_file "${SOURCE[$path]}" "$HALLOW_SYSROOT$path" || PLAN_WRITE+=("$path")
   done
 
   MANIFEST=()
@@ -49,9 +91,12 @@ plan_system() {
   fi
   [[ "${MANIFEST[*]}" == "${shipped[*]}" ]] || PLAN_MANIFEST=1
 
-  local unit
-  for unit in "${HALLOW_UNITS[@]}"; do
-    systemctl is-enabled --quiet -- "$unit" 2>/dev/null || PLAN_ENABLE+=("$unit")
+  local folder unit
+  for folder in "${FOLDERS[@]}"; do
+    circle_units "$folder"
+    for unit in "${UNITS[@]}"; do
+      systemctl is-enabled --quiet -- "$unit" 2>/dev/null || PLAN_ENABLE+=("$unit")
+    done
   done
 }
 
@@ -70,10 +115,12 @@ read_manifest() {
 }
 
 apply_system() {
-  local path changed=()
+  local path mode changed=()
   for path in "${PLAN_WRITE[@]}"; do
     say "Writing $path"
-    sudo install -D -m 0644 -- "$HALLOW_ROOT/system$path" "$HALLOW_SYSROOT$path"
+    mode=0644
+    if [[ -x "${SOURCE[$path]}" ]]; then mode=0755; fi
+    sudo install -D -m "$mode" -- "${SOURCE[$path]}" "$HALLOW_SYSROOT$path"
     changed+=("$path")
   done
   for path in "${PLAN_REMOVE[@]}"; do

@@ -181,7 +181,8 @@ On NixOS, everything below lives in `modules/common.nix`, so every host gets it.
 
 ### On CachyOS
 
-`./install` places the same settings as files from `system/`, which mirrors the root of the file system, and lists each in `/var/lib/hallow/manifest`.
+`./install` places the same settings as files from `system/base/`, which mirrors the root of the file system, and lists each in `/var/lib/hallow/manifest`.
+A circle's own system files are in `system/<circle>/`, placed only on the hosts that turn it on; a file keeps its executable bit, and is owned by root.
 
 - `/etc/hallow/firewall.nft`, loaded by `/etc/systemd/system/hallow-firewall.service`: `table inet hallow`, the same default-deny inbound firewall, plus TCP and UDP port 53317 for LocalSend.
   It never flushes the ruleset, so Ryoku's `ryoku_kill_switch` table and the container runtimes' tables work beside it.

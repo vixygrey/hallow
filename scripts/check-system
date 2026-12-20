@@ -8,7 +8,7 @@
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$ROOT/system"
+cd "$ROOT/system/base"
 
 failures=0
 problem() {

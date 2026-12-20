@@ -161,6 +161,25 @@ INSTALL="$WORK/root/install"
 
 printf 'ID=cachyos\n' >"$WORK/os-release-cachyos"
 
+# dev_laptop_folders: the folders of system/ dev-laptop places: base and its
+# circles' own.
+dev_laptop_folders() {
+  local circles_text circle
+  circles_text="$(bash -c '. "$1" && printf "%s " "${HALLOW_CIRCLES[@]}"' _ "$ROOT/hosts/dev-laptop.conf")"
+  printf 'base\n'
+  for circle in $circles_text; do
+    if [[ -d "$ROOT/system/$circle" ]]; then printf '%s\n' "$circle"; fi
+  done
+}
+
+# dev_laptop_shipped: every path dev-laptop's folders of system/ place, sorted.
+dev_laptop_shipped() {
+  local folder
+  for folder in $(dev_laptop_folders); do
+    (cd "$ROOT/system/$folder" && find . \( -type f -o -type l \) | sed 's|^\.||')
+  done | LC_ALL=C sort
+}
+
 # The scratch root each case starts from: a machine that already matches its
 # host, with every system file placed and listed, and Hallow's line in
 # /etc/default/limine after Ryoku's.
@@ -170,8 +189,11 @@ HALLOW_LINE="$(bash -c '. "$1" && cmdline_line' _ "$ROOT/lib/kernel.sh")"
 matching_sysroot() {
   rm -rf "$SYSROOT"
   mkdir -p "$SYSROOT/etc/default" "$SYSROOT/var/lib/hallow"
-  cp -R "$ROOT/system/." "$SYSROOT/"
-  (cd "$ROOT/system" && find . -type f | sed 's|^\.||' | LC_ALL=C sort) >"$SYSROOT/var/lib/hallow/manifest"
+  local folder
+  for folder in $(dev_laptop_folders); do
+    cp -RL "$ROOT/system/$folder/." "$SYSROOT/"
+  done
+  dev_laptop_shipped >"$SYSROOT/var/lib/hallow/manifest"
   printf '%s\n%s\n' "$RYOKU_CMDLINE" "$HALLOW_LINE" >"$SYSROOT/etc/default/limine"
 }
 
@@ -231,9 +253,9 @@ expect_installed() {
   [[ "$logged" == "$1" ]] || fail "asked to install '$logged', expected '$1'"
 }
 
-# expect_same PATH: the scratch root's PATH matches the repository's system/PATH.
+# expect_same PATH FOLDER: the scratch root's PATH matches system/FOLDER/PATH.
 expect_same() {
-  cmp -s "$ROOT/system$1" "$SYSROOT$1" || fail "$1 isn't the file system/ ships"
+  cmp -s "$ROOT/system/$2$1" "$SYSROOT$1" || fail "$1 isn't the file system/$2 ships"
 }
 
 # dev_laptop_lists KIND: print every name dev-laptop's KIND lists name, where
@@ -394,9 +416,9 @@ limine-mkinitcpio"
 for path in /etc/hallow/firewall.nft /etc/systemd/system/hallow-firewall.service \
   /etc/sysctl.d/99-hallow.conf /etc/systemd/journald.conf.d/99-hallow.conf \
   /etc/systemd/coredump.conf.d/99-hallow.conf; do
-  expect_same "$path"
+  expect_same "$path" base
 done
-[[ "$(cat "$SYSROOT/var/lib/hallow/manifest")" == "$(cd "$ROOT/system" && find . -type f | sed 's|^\.||' | LC_ALL=C sort)" ]] ||
+[[ "$(cat "$SYSROOT/var/lib/hallow/manifest")" == "$(dev_laptop_shipped)" ]] ||
   fail "the manifest doesn't list exactly the files system/ ships"
 [[ "$(cat "$SYSROOT/etc/default/limine")" == "$RYOKU_CMDLINE"$'\n'"$HALLOW_LINE" ]] ||
   fail "/etc/default/limine isn't Ryoku's line followed by Hallow's"
@@ -406,7 +428,22 @@ printf 'kernel.dmesg_restrict = 0\n' >"$SYSROOT/etc/sysctl.d/99-hallow.conf"
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
 expect_output "  /etc/sysctl.d/99-hallow.conf"
 expect_installed "sysctl --system"
-expect_same /etc/sysctl.d/99-hallow.conf
+expect_same /etc/sysctl.d/99-hallow.conf base
+
+begin "a system file whose executable bit differs is placed again"
+chmod +x "$SYSROOT/etc/sysctl.d/99-hallow.conf"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "  /etc/sysctl.d/99-hallow.conf"
+[[ ! -x "$SYSROOT/etc/sysctl.d/99-hallow.conf" ]] || fail "/etc/sysctl.d/99-hallow.conf is still executable"
+
+begin "two folders of system/ placing the same path stop it"
+copy_root "$WORK/broken-system"
+mkdir -p "$WORK/broken-system/system/terminal/etc/sysctl.d"
+cp "$ROOT/system/base/etc/sysctl.d/99-hallow.conf" "$WORK/broken-system/system/terminal/etc/sysctl.d/"
+INSTALL="$WORK/broken-system/install"
+run_install 1 -- --dry-run
+expect_output "ERROR: system/terminal and system/base both place /etc/sysctl.d/99-hallow.conf."
+INSTALL="$WORK/root/install"
 
 begin "a changed firewall is reloaded while it runs"
 printf '# old\n' >"$SYSROOT/etc/hallow/firewall.nft"
