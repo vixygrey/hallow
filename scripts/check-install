@@ -139,7 +139,11 @@ exec "$@"
 EOF
 cat >"$STUBS/id" <<'EOF'
 #!/usr/bin/env bash
-printf '%s\n' "${STUB_UID:-1000}"
+if [[ "$*" == -un ]]; then
+  printf 'grey\n'
+else
+  printf '%s\n' "${STUB_UID:-1000}"
+fi
 EOF
 cat >"$STUBS/uname" <<'EOF'
 #!/usr/bin/env bash
@@ -406,12 +410,16 @@ bare_sysroot
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_ENABLED=0 STUB_ACTIVE=0 -- --yes
 expect_output "System files to write"
 expect_output "  /etc/hallow/firewall.nft"
-expect_output "Units to enable and start (1):"
+expect_output "Units to enable and start (4):"
+expect_output "  hallow-clamdscan@grey.timer"
 expect_output "Set Hallow's kernel command line in /etc/default/limine"
 expect_installed "systemctl daemon-reload
 sysctl --system
 systemctl restart systemd-journald.service
 systemctl enable --now -- hallow-firewall.service
+systemctl enable --now -- clamav-daemon.socket
+systemctl enable --now -- clamav-freshclam.service
+systemctl enable --now -- hallow-clamdscan@grey.timer
 limine-mkinitcpio"
 for path in /etc/hallow/firewall.nft /etc/systemd/system/hallow-firewall.service \
   /etc/sysctl.d/99-hallow.conf /etc/systemd/journald.conf.d/99-hallow.conf \

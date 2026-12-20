@@ -195,6 +195,16 @@ A circle's own system files are in `system/<circle>/`, placed only on the hosts 
 - To verify on a machine: `sudo nft list table inet hallow`, `systemctl status hallow-firewall.service`, `grep hallow /etc/default/limine`, `cat /proc/cmdline`, and the sysctl, `journalctl --disk-usage` and `coredumpctl list` checks below.
 - `./scripts/check-system` (CI's system job) parses the firewall with `nft`, verifies the unit, and checks every sysctl key exists in the kernel; `./scripts/check-install` checks what the installer writes and reloads.
 
+### ClamAV, on CachyOS
+
+The weekly scan the README describes comes with the `security` circle, so with the dev hosts, from the files in `system/security/`.
+
+- Arch's `clamav` package brings the daemon and its signature updates: `./install` enables `clamav-daemon.socket` and `clamav-freshclam.service`, which checks for new signatures every two hours, Arch's default, where NixOS checked hourly.
+- The scan is `hallow-clamdscan@<you>.service`, run by its timer at noon on Sundays, or at the next start if the machine was off, with the same folders and rules as on NixOS; the folder list is in `/usr/local/lib/hallow/clamdscan`.
+  A folder that doesn't exist is skipped, where NixOS created each one.
+- The daemon's socket waits for the first signatures, so on a new machine the first scan comes after freshclam has fetched them.
+- Read the last scan with `journalctl -u 'hallow-clamdscan@*' -n 50`.
+
 ### Deliberately not set
 
 - No `security.apparmor.enable`, `security.lockKernelModules`, `security.protectKernelImage`, `security.forcePageTableIsolation`, `security.allowSimultaneousMultithreading`, or auditd: they risk breaking GPU module loading, games, or suspend on daily-driver machines, or cost more than they return.

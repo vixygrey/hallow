@@ -1,0 +1,13 @@
+# The weekly ClamAV scan of where malware lands, for the user the instance
+# names: hallow-clamdscan@USER.service. ./install enables its timer for you.
+[Unit]
+Description=ClamAV scan of where malware lands, for %i
+Documentation=man:clamdscan(1)
+Requires=clamav-daemon.socket
+After=clamav-daemon.socket clamav-freshclam.service
+Wants=clamav-freshclam.service
+
+[Service]
+Type=oneshot
+Slice=system-clamav.slice
+ExecStart=/usr/local/lib/hallow/clamdscan %i

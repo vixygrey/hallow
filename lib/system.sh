@@ -18,6 +18,9 @@ HALLOW_MANIFEST="/var/lib/hallow/manifest"
 circle_units() {
   case "$1" in
   base) UNITS=(hallow-firewall.service) ;;
+  # The daemon starts when the scan first connects, once freshclam has fetched
+  # its signatures; the scan's timer is yours.
+  security) UNITS=(clamav-daemon.socket clamav-freshclam.service "hallow-clamdscan@$(id -un).timer") ;;
   *) UNITS=() ;;
   esac
 }
@@ -157,12 +160,13 @@ reload_for() {
       firewall=1
       ;;
     /etc/hallow/firewall.nft) firewall=1 ;;
+    /etc/systemd/system/*) units=1 ;;
     /etc/sysctl.d/*) sysctl=1 ;;
     /etc/systemd/journald.conf.d/*) journald=1 ;;
     # systemd-coredump reads its settings at each crash, so nothing reloads.
     /etc/systemd/coredump.conf.d/*) ;;
     # Commands run afresh each time.
-    /usr/local/bin/*) ;;
+    /usr/local/bin/* | /usr/local/lib/hallow/*) ;;
     *) die "Hallow doesn't know what reloads after $path changes." ;;
     esac
   done
