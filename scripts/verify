@@ -16,7 +16,8 @@ require pnpm
 require shellcheck
 
 ./scripts/format-shell --check
-find scripts -type f -perm -u+x -print0 | xargs -0 shellcheck
+find scripts system -type f -perm -u+x -print0 | xargs -0 shellcheck
+shellcheck pkgs/sandbox.sh
 # ./install sources lib/, so ShellCheck follows those files from it.
 shellcheck -x install
 ./scripts/check-install

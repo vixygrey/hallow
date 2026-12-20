@@ -153,7 +153,7 @@ copy_root() {
   mkdir -p "$1"
   mkdir -p "$1/docs"
   cp -R "$ROOT/install" "$ROOT/lib" "$ROOT/hosts" "$ROOT/packages" "$ROOT/pkgbuilds" "$ROOT/system" \
-    "$ROOT/ryoku" "$ROOT/dotfiles" "$ROOT/theme" "$1/"
+    "$ROOT/ryoku" "$ROOT/dotfiles" "$ROOT/theme" "$ROOT/pkgs" "$1/"
   cp "$ROOT/docs/helix-guide.md" "$1/docs/"
 }
 copy_root "$WORK/root"
@@ -418,6 +418,10 @@ for path in /etc/hallow/firewall.nft /etc/systemd/system/hallow-firewall.service
   /etc/systemd/coredump.conf.d/99-hallow.conf; do
   expect_same "$path" base
 done
+for path in /usr/local/bin/sandbox /usr/local/bin/omp /usr/local/bin/omp-unsandboxed; do
+  [[ -x "$SYSROOT$path" ]] || fail "$path isn't placed executable"
+done
+cmp -s "$ROOT/pkgs/sandbox.sh" "$SYSROOT/usr/local/bin/sandbox" || fail "/usr/local/bin/sandbox isn't pkgs/sandbox.sh"
 [[ "$(cat "$SYSROOT/var/lib/hallow/manifest")" == "$(dev_laptop_shipped)" ]] ||
   fail "the manifest doesn't list exactly the files system/ ships"
 [[ "$(cat "$SYSROOT/etc/default/limine")" == "$RYOKU_CMDLINE"$'\n'"$HALLOW_LINE" ]] ||
@@ -513,6 +517,16 @@ grep -qx 'LS_COLORS=di=38;2;169;155;216:\*.md=38;2;244;182;194' "$HOMEDIR/.confi
   fail "the rice's env layer isn't your entries with Hallow's editor"
 [[ "$(jq -c '.layers.apps' "$HOMEDIR/.config/ryoku/rices/estate/rice.json")" == '{"browser":"zen-browser","editor":"kitty -e hx"}' ]] ||
   fail "the rice's apps layer isn't your apps with Hallow's editor"
+
+begin "OMP's config.yml is written once, and then left alone"
+rm "$HOMEDIR/.omp/agent/config.yml"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "  ~/.omp/agent/config.yml"
+expect_home_same .omp/agent/config.yml dotfiles/.omp/agent/config.yml
+printf 'theme: mine\n' >"$HOMEDIR/.omp/agent/config.yml"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "Nothing to change"
+grep -qx 'theme: mine' "$HOMEDIR/.omp/agent/config.yml" || fail "your config.yml was replaced"
 
 begin "gaming gets no file from a circle it leaves off"
 run_install 0 STUB_HOSTNAME=gaming -- --dry-run

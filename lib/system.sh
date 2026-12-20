@@ -161,6 +161,8 @@ reload_for() {
     /etc/systemd/journald.conf.d/*) journald=1 ;;
     # systemd-coredump reads its settings at each crash, so nothing reloads.
     /etc/systemd/coredump.conf.d/*) ;;
+    # Commands run afresh each time.
+    /usr/local/bin/*) ;;
     *) die "Hallow doesn't know what reloads after $path changes." ;;
     esac
   done

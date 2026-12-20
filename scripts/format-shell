@@ -22,11 +22,14 @@ require_shfmt() {
   fi
 }
 
-# Every shell file: the scripts, ./install and the files it sources.
+# Every shell file: the scripts, ./install and the files it sources, the
+# commands ./install places from system/, and the sandbox they link to.
 scripts() {
   find "$ROOT/scripts" -type f -perm -u+x -print0
   printf '%s\0' "$ROOT/install"
   find "$ROOT/lib" -type f -name '*.sh' -print0
+  find "$ROOT/system" -type f -perm -u+x -print0
+  printf '%s\0' "$ROOT/pkgs/sandbox.sh"
 }
 
 require_shfmt

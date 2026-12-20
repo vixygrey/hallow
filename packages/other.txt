@@ -1,7 +1,7 @@
 # The other circle: everything else a dev machine uses. One package per line, from the official Arch
 # or CachyOS repositories (the package-sources decision).
-# Podman arrives with the containers step, and OMP with the sandbox, not from
-# this list.
+# Podman arrives with the containers step, not from this list. OMP is in the
+# AUR list.
 
 actionlint
 caligula

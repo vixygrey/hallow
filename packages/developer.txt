@@ -6,6 +6,8 @@
 ast-grep
 bacon
 biome
+# The sandbox runs commands in it (the sandbox decision).
+bubblewrap
 d2
 eslint
 # GitHub's CLI. Ryoku's "Git tools" choice also installs it; Hallow needs it

@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # sandbox: run a command in bubblewrap, seeing only the project, a home kept
 # for that project, and a read-only allowlist of the settings and tools it needs
 # (the sandbox decision).
@@ -102,14 +103,19 @@ args=(
   --proc /proc
   --dev /dev
   --tmpfs /tmp
-  --ro-bind /nix/store /nix/store
+  # The installed programs: NixOS's store and system profile, or, on CachyOS,
+  # /usr, which /bin, /sbin, /lib and /lib64 link into. /opt, where some AUR
+  # apps live, stays hidden.
+  --ro-bind-try /nix/store /nix/store
+  --ro-bind-try /run/current-system /run/current-system
   --ro-bind /etc /etc
-  --ro-bind /run/current-system /run/current-system
   # /bin/sh and /usr/bin/env, which scripts' first lines name, and /sys, which
   # build tools read to count CPUs. None of them holds anything of yours.
   --ro-bind /bin /bin
   --ro-bind /usr /usr
   --ro-bind /sys /sys
+  --ro-bind-try /sbin /sbin
+  --ro-bind-try /lib /lib
   --ro-bind-try /lib64 /lib64
   # Name lookups and DNS, as the host resolves them.
   --ro-bind-try /run/nscd /run/nscd

@@ -6,3 +6,7 @@
 
 # A Dockerfile linter.
 hadolint-bin
+# OMP, the coding agent: its release binary at /usr/bin/omp, pinned by sha256 in
+# the PKGBUILD, which also runs it once to write shell completions. Hallow's
+# /usr/local/bin/omp runs it in the sandbox (the sandbox decision).
+oh-my-pi-bin

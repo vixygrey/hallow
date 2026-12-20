@@ -2,6 +2,7 @@
 # for that project, and a read-only allowlist of settings and tools (the sandbox decision).
 # writeShellApplication puts its tools on PATH and shellchecks it.
 {
+  lib,
   writeShellApplication,
   bubblewrap,
   git,
@@ -20,5 +21,7 @@ writeShellApplication {
     gnugrep
     util-linux # flock
   ];
-  text = builtins.readFile ./sandbox.sh;
+  # The file starts with its own shebang, for CachyOS, where ./install places it
+  # as it is; writeShellApplication writes its own.
+  text = lib.removePrefix "#!/usr/bin/env bash\n" (builtins.readFile ./sandbox.sh);
 }

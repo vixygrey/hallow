@@ -34,6 +34,16 @@ HALLOW_USER_FILES=(
   "|Desktop/helix-guide.md|docs/helix-guide.md"
   "other|.config/lazydocker/config.yml|dotfiles/.config/lazydocker/config.yml"
   "other|.config/trippy/trippy.toml|dotfiles/.config/trippy/trippy.toml"
+  "other|.omp/agent/APPEND_SYSTEM.md|dotfiles/.omp/agent/APPEND_SYSTEM.md"
+  "other|.omp/agent/models.yml|dotfiles/.omp/agent/models.yml"
+  "other|.omp/agent/themes/estate.json|dotfiles/.omp/agent/themes/estate.json"
+)
+# circle|where in your home|the repository's file, for files placed once, only
+# where nothing is, and then yours: Hallow never compares or replaces them.
+# OMP's /settings, /model and theme picker write its config.yml, which starts
+# from Hallow's model roles, fallbacks and Estate theme, with its setup wizard off.
+HALLOW_USER_SEEDS=(
+  "other|.omp/agent/config.yml|dotfiles/.omp/agent/config.yml"
 )
 # Generated from the files above when ./install runs.
 HALLOW_THEME_DIR=".local/share/ryoku/themes/estate"
@@ -132,6 +142,16 @@ plan_desktop() {
   PLAN_VAULT=0
   PLAN_KEYRING=0
   PLAN_LOOK=0
+  PLAN_USER_SEED=()
+
+  local entry circle seed source
+  for entry in "${HALLOW_USER_SEEDS[@]}"; do
+    IFS='|' read -r circle seed source <<<"$entry"
+    in_circles "$circle" || continue
+    if [[ ! -e "$HALLOW_HOME/$seed" && ! -L "$HALLOW_HOME/$seed" ]]; then
+      PLAN_USER_SEED+=("$entry")
+    fi
+  done
 
   stage_desktop
   staged_paths
@@ -223,7 +243,12 @@ check_no_autologin() {
 }
 
 apply_user_files() {
-  local path changed=()
+  local path changed=() entry circle source
+  for entry in "${PLAN_USER_SEED[@]}"; do
+    IFS='|' read -r circle path source <<<"$entry"
+    say "Writing ~/$path, which is yours from now on"
+    install -D -m 0600 -- "$HALLOW_ROOT/$source" "$HALLOW_HOME/$path"
+  done
   if ((HALLOW_LSCOLORS_LATE)); then
     need vivid "It is in the terminal circle's packages, which ./install has just installed."
     stage_lscolors

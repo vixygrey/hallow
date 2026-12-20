@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# OMP in the sandbox (the sandbox decision): it sees the project and, read-only,
+# its global settings in ~/.omp/agent, and none of your keys, tokens or browser
+# data. It sits ahead of the AUR's /usr/bin/omp on PATH. The sandbox comes with
+# the developer circle, which every host with this one turns on.
+exec /usr/local/bin/sandbox -- /usr/bin/omp "$@"
