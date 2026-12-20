@@ -50,7 +50,21 @@ Then apply it:
 ```
 
 It asks once, and asks for your password where it uses sudo or Ryoku asks for an administrator.
-When it ends with "Host dev-laptop is set up.", reboot, so the kernel line, the user manager's memory limit and the environment variables take effect.
+When it ends with "Host dev-laptop is set up.", check the kernel command line the next boot will use, before rebooting:
+
+```sh
+grep -n -A1 hallow /etc/default/limine           # the mark, then Hallow's KERNEL_CMDLINE line
+limine-entry-tool --get-cmdline linux-cachyos    # root= and the others, then quiet splash, Hallow's parameters
+```
+
+The second command prints the parameters `limine-entry-tool` builds the boot entry from.
+They must hold `root=` and your disk's other parameters, and no `"` or `#`.
+If they don't, don't reboot: post the output on #347.
+
+Then reboot, so the kernel line, the user manager's memory limit and the environment variables take effect.
+
+If the boot stops in an emergency shell, press `E` on the CachyOS entry in Limine's menu, delete Hallow's parameters from its `cmdline:` line, and press `F10` to boot once without them.
+Then delete the mark and the line after it from `/etc/default/limine`, run `sudo limine-mkinitcpio`, and post what the emergency shell printed on #347.
 
 After the reboot, sign in and run it again; it should change nothing:
 
@@ -82,10 +96,10 @@ Send a file to the laptop with LocalSend from another device, and check it asks 
 ### Ryoku leaves Hallow's settings alone
 
 ```sh
-grep hallow /etc/default/limine           # Hallow's line, once
+grep -A1 hallow /etc/default/limine      # Hallow's mark and line, once
 ryoku doctor
 ryoku update
-grep hallow /etc/default/limine           # still there, once
+grep -A1 hallow /etc/default/limine      # still there, once
 ./install --dry-run                       # still nothing to change
 ```
 
