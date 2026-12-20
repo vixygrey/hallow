@@ -1,0 +1,18 @@
+# Fetch Hallow's local models into ~/models, whatever is missing, at login.
+[Unit]
+Description=Fetch Hallow's local models into ~/models
+
+[Service]
+# exec, not oneshot: the unit counts as started once the fetch is running, so
+# enabling it never waits for a download. It reads active (exited) once every
+# model is present.
+Type=exec
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/hallow-fetch-models
+Environment=HF_HUB_DISABLE_TELEMETRY=1
+# Offline at login: try again in a minute.
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=default.target

@@ -52,6 +52,13 @@ HALLOW_USER_SEEDS=(
 HALLOW_THEME_DIR=".local/share/ryoku/themes/estate"
 HALLOW_LSCOLORS=".config/environment.d/hallow.conf"
 
+# circle|unit: user units in /etc/systemd/user/ (system/<circle>/) that are
+# enabled and started for you.
+HALLOW_USER_UNITS=(
+  "ai|llama-models.service"
+  "ai|llama-server.service"
+)
+
 # Helix is the editor: the Estate rice sets EDITOR and VISUAL, and the editor
 # Ryoku's launcher opens.
 HALLOW_EDITOR="hx"
@@ -91,6 +98,14 @@ stage_desktop() {
     "$HALLOW_ROOT/theme/palette.json" >"$files/$HALLOW_THEME_DIR/scheme.json" ||
     die "cannot make the Estate colour theme from theme/palette.json."
   printf '{"label": "Estate", "provider": "local"}\n' >"$files/$HALLOW_THEME_DIR/meta.json"
+
+  # llama-server's presets, with the models' folder filled in.
+  if in_circles ai; then
+    mkdir -p -- "$files/.config/llama.cpp"
+    sed "s|@modelsDir@|$HALLOW_HOME/models|g" "$HALLOW_ROOT/dotfiles/.config/llama.cpp/models.ini" \
+      >"$files/.config/llama.cpp/models.ini" ||
+      die "cannot fill in llama-server's presets."
+  fi
 
   # LS_COLORS needs vivid, which a fresh machine gets from the packages step.
   HALLOW_LSCOLORS_LATE=0
@@ -146,6 +161,7 @@ plan_desktop() {
   PLAN_KEYRING=0
   PLAN_LOOK=0
   PLAN_USER_SEED=()
+  PLAN_USER_ENABLE=()
 
   local entry circle seed source
   for entry in "${HALLOW_USER_SEEDS[@]}"; do
@@ -196,6 +212,13 @@ plan_desktop() {
   else
     PLAN_LOOK=1
   fi
+
+  local unit
+  for entry in "${HALLOW_USER_UNITS[@]}"; do
+    IFS='|' read -r circle unit <<<"$entry"
+    in_circles "$circle" || continue
+    systemctl --user is-enabled --quiet -- "$unit" 2>/dev/null || PLAN_USER_ENABLE+=("$unit")
+  done
 
   HALLOW_SESSION=0
   if systemctl --user is-active --quiet ryoku-session.target 2>/dev/null; then
@@ -272,17 +295,24 @@ apply_user_files() {
     printf '%s\n' "${STAGED[@]}" >"$HALLOW_HOME/$HALLOW_USER_MANIFEST"
   fi
   user_reload_for "${changed[@]}"
+
+  local unit
+  for unit in "${PLAN_USER_ENABLE[@]}"; do
+    say "Enabling and starting your $unit"
+    systemctl --user enable --now -- "$unit"
+  done
 }
 
 # user_reload_for PATH...: run what each changed or removed path in your home
 # needs, once.
 user_reload_for() {
-  local materialize=0 bat=0 environment=0 path
+  local materialize=0 bat=0 environment=0 presets=0 path
   for path in "$@"; do
     case "$path" in
     .config/ryoku/user_edits/*) materialize=1 ;;
     .config/bat/themes/*) bat=1 ;;
     .config/environment.d/*) environment=1 ;;
+    .config/llama.cpp/models.ini) presets=1 ;;
     *) ;;
     esac
   done
@@ -293,6 +323,10 @@ user_reload_for() {
   if ((bat)); then
     say "Rebuilding bat's theme cache"
     bat cache --build >/dev/null
+  fi
+  if ((presets)); then
+    say "Restarting llama-server with its new presets"
+    systemctl --user try-restart llama-server.service
   fi
   if ((environment)); then
     say "The variables in ~/.config/environment.d change at your next login."

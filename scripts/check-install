@@ -74,11 +74,14 @@ EOF
 cat >"$STUBS/systemctl" <<'EOF'
 #!/usr/bin/env bash
 # systemctl: is-enabled answers from STUB_ENABLED and is-active from
-# STUB_ACTIVE (1: yes), or with --user from STUB_SESSION, whether a Ryoku
-# session runs; everything else is recorded.
+# STUB_ACTIVE (1: yes), or with --user from STUB_USER_ENABLED and from
+# STUB_SESSION, whether a Ryoku session runs; everything else is recorded.
 if [[ "$1" == --user ]]; then
-  [[ "$2" == is-active ]] || exit 64
-  [[ "${STUB_SESSION:-1}" == 1 ]]
+  case "$2" in
+  is-active) [[ "${STUB_SESSION:-1}" == 1 ]] ;;
+  is-enabled) [[ "${STUB_USER_ENABLED:-1}" == 1 ]] ;;
+  *) printf 'systemctl %s\n' "$*" >>"$STUB_LOG" ;;
+  esac
   exit
 fi
 case "$1" in
@@ -196,7 +199,7 @@ dev_laptop_shipped() {
 # /etc/default/limine after Ryoku's.
 SYSROOT="$WORK/sysroot"
 RYOKU_CMDLINE='KERNEL_CMDLINE[default]+=" quiet splash"'
-HALLOW_LINE="$(bash -c '. "$1" && cmdline_line' _ "$ROOT/lib/kernel.sh")"
+HALLOW_LINE="$(bash -c '. "$1" && . "$2" && cmdline_line' _ "$ROOT/lib/kernel.sh" "$ROOT/hosts/dev-laptop.conf")"
 matching_sysroot() {
   rm -rf "$SYSROOT"
   mkdir -p "$SYSROOT/etc/default" "$SYSROOT/var/lib/hallow"
@@ -422,6 +425,7 @@ expect_output "  /usr/bin/trip cap_net_raw=p"
 expect_output "  hallow-clamdscan@grey.timer"
 expect_output "Set Hallow's kernel command line in /etc/default/limine"
 expect_installed "systemctl daemon-reload
+systemctl --user daemon-reload
 sysctl --system
 systemctl restart systemd-journald.service
 systemctl enable --now -- hallow-firewall.service
@@ -484,7 +488,7 @@ if grep -q 98-hallow-old "$SYSROOT/var/lib/hallow/manifest"; then
 fi
 
 begin "an old kernel line of Hallow's is replaced, once"
-printf '%s\n%s\n%s\n' 'KERNEL_CMDLINE[default]+=" slab_nomerge" # hallow: ./install manages this line (the host-hardening decision)' \
+printf '%s\n%s\n%s\n' 'KERNEL_CMDLINE[default]+=" slab_nomerge" # hallow: ./install manages this line' \
   "$RYOKU_CMDLINE" "$HALLOW_LINE" >"$SYSROOT/etc/default/limine"
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
 expect_installed "limine-mkinitcpio"
@@ -515,6 +519,7 @@ expect_output "Unlock the keyring at login"
 expect_output "Apply the Estate look"
 expect_installed 'ryoku materialize
 bat cache --build
+systemctl --user try-restart llama-server.service
 ryoku vault unwire
 ryoku keyring set unlock-on-login
 ryoku-hub matugen set {"templates":{"yazi":false}}
@@ -547,6 +552,22 @@ printf 'theme: mine\n' >"$HOMEDIR/.omp/agent/config.yml"
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
 expect_output "Nothing to change"
 grep -qx 'theme: mine' "$HOMEDIR/.omp/agent/config.yml" || fail "your config.yml was replaced"
+
+begin "the local models' units are enabled for you, and llama-server restarts for new presets"
+printf 'old\n' >"$HOMEDIR/.config/llama.cpp/models.ini"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_USER_ENABLED=0 -- --yes
+expect_output "Your units to enable and start (2):"
+expect_installed "systemctl --user try-restart llama-server.service
+systemctl --user enable --now -- llama-models.service
+systemctl --user enable --now -- llama-server.service"
+grep -qxF "model = $HOMEDIR/models/inkling-2-mini/Inkling-2-Mini-UD-Q4_K_XL.gguf" "$HOMEDIR/.config/llama.cpp/models.ini" ||
+  fail "models.ini doesn't name the models in your home"
+
+begin "the dev hosts' GTT limit is on Hallow's kernel line"
+grep -qF "ttm.pages_limit=12582912 ttm.page_pool_size=12582912" <<<"$HALLOW_LINE" ||
+  fail "dev-laptop's kernel line lacks its 48 GiB GTT limit: $HALLOW_LINE"
+run_install 0 STUB_HOSTNAME=gaming -- --dry-run
+expect_output "Set Hallow's kernel command line"
 
 begin "gaming gets no file from a circle it leaves off"
 run_install 0 STUB_HOSTNAME=gaming -- --dry-run

@@ -17,13 +17,16 @@ resolve_host() {
   HALLOW_HOST="$host"
 }
 
-# load_host: read hosts/$HALLOW_HOST.conf into HALLOW_CIRCLES, and stop unless
-# every circle it names has a package list.
+# load_host: read hosts/$HALLOW_HOST.conf into HALLOW_CIRCLES and
+# HALLOW_GTT_GIB, and stop unless every circle it names has a package list.
 load_host() {
   HALLOW_CIRCLES=()
+  HALLOW_GTT_GIB=""
   # shellcheck source=/dev/null
   . "$HALLOW_ROOT/hosts/$HALLOW_HOST.conf"
   ((${#HALLOW_CIRCLES[@]} > 0)) || die "hosts/$HALLOW_HOST.conf turns on no circles."
+  [[ -z "$HALLOW_GTT_GIB" || "$HALLOW_GTT_GIB" =~ ^[1-9][0-9]*$ ]] ||
+    die "hosts/$HALLOW_HOST.conf sets HALLOW_GTT_GIB to '$HALLOW_GTT_GIB', which isn't a whole number of GiB."
   local circle
   for circle in "${HALLOW_CIRCLES[@]}"; do
     [[ -f "$HALLOW_ROOT/packages/$circle.txt" ]] ||

@@ -180,7 +180,7 @@ apply_system() {
 
 # reload_for PATH...: run the reload each changed or removed path needs, once.
 reload_for() {
-  local units=0 sysctl=0 journald=0 firewall=0 path
+  local units=0 user_units=0 sysctl=0 journald=0 firewall=0 path
   for path in "$@"; do
     case "$path" in
     /etc/systemd/system/hallow-firewall.service)
@@ -189,6 +189,7 @@ reload_for() {
       ;;
     /etc/hallow/firewall.nft) firewall=1 ;;
     /etc/systemd/system/*) units=1 ;;
+    /etc/systemd/user/*) user_units=1 ;;
     /etc/sysctl.d/*) sysctl=1 ;;
     /etc/systemd/journald.conf.d/*) journald=1 ;;
     # systemd-coredump reads its settings at each crash, so nothing reloads.
@@ -203,6 +204,11 @@ reload_for() {
   done
   if ((units)); then
     sudo systemctl daemon-reload
+  fi
+  # Your own user manager reads the user units; another user's reads them at
+  # their next login.
+  if ((user_units)); then
+    systemctl --user daemon-reload
   fi
   if ((sysctl)); then
     say "Applying the sysctl settings"

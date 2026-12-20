@@ -213,6 +213,15 @@ The weekly scan the README describes comes with the `security` circle, so with t
 - **Podman**, with the `other` circle: rootless `podman` and `podman-compose`, with `aardvark-dns` for names between containers. `/etc/containers/networks/podman.json` is the default network with DNS on, the file NixOS writes; rootless Podman keeps its own default network, which whether names resolve on is checked on `dev-laptop`.
 - **Trippy**: `./install`, and `/etc/pacman.d/hooks/hallow-trippy.hook` after each upgrade, give `/usr/bin/trip` the raw-socket capability (`cap_net_raw`), as NixOS's wrapper does, so it never runs as root. Like the wrapper, that lets anyone on the machine trace.
 
+### Local models, on CachyOS
+
+The `ai` circle's models work as on NixOS, from the files in `system/ai/`:
+
+- `/usr/local/bin/hallow-fetch-models` fetches each model into `~/models`, pinned to a revision of its Hugging Face repository; `llama-models.service` runs it at login, and `llama-server.service` serves the models on `127.0.0.1:8080`. Both are user units in `/etc/systemd/user/`, enabled for you.
+- `~/.config/llama.cpp/models.ini` is the presets with your home's path filled in; llama-server restarts when they change.
+- `/etc/systemd/system/user@.service.d/hallow-memlock.conf` lets your user manager give llama-server unlimited locked memory, from your next login.
+- A host's `HALLOW_GTT_GIB` (48 on both dev hosts) puts `ttm.pages_limit` and `ttm.page_pool_size` on Hallow's kernel line: how much RAM the GPU may map, a ceiling rather than a reservation.
+
 ### Deliberately not set
 
 - No `security.apparmor.enable`, `security.lockKernelModules`, `security.protectKernelImage`, `security.forcePageTableIsolation`, `security.allowSimultaneousMultithreading`, or auditd: they risk breaking GPU module loading, games, or suspend on daily-driver machines, or cost more than they return.

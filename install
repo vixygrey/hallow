@@ -78,7 +78,7 @@ main() {
     ${#PLAN_WRITE[@]} + ${#PLAN_REMOVE[@]} + PLAN_MANIFEST + ${#PLAN_ENABLE[@]} + \
     ${#PLAN_CAPS[@]} + PLAN_CMDLINE + \
     ${#PLAN_USER_WRITE[@]} + ${#PLAN_USER_REMOVE[@]} + PLAN_USER_MANIFEST + \
-    ${#PLAN_USER_SEED[@]} + PLAN_VAULT + PLAN_KEYRING + PLAN_LOOK))
+    ${#PLAN_USER_SEED[@]} + ${#PLAN_USER_ENABLE[@]} + PLAN_VAULT + PLAN_KEYRING + PLAN_LOOK))
   if ((waiting)); then
     say "Not inside a Ryoku session, so the keyring and the Estate look wait:" \
       "run ./install again from your Ryoku desktop to finish them."
@@ -184,6 +184,10 @@ show_plan() {
       seed="${seed#*|}"
       say "  ~/${seed%%|*}"
     done
+  fi
+  if ((${#PLAN_USER_ENABLE[@]} > 0)); then
+    say "Your units to enable and start (${#PLAN_USER_ENABLE[@]}):"
+    printf '  %s\n' "${PLAN_USER_ENABLE[@]}"
   fi
   if ((PLAN_VAULT)); then
     say "Unwire Ryoku's vault from the coding agents (ryoku vault unwire)."
