@@ -192,7 +192,8 @@ A circle's own system files are in `system/<circle>/`, placed only on the hosts 
 - `/etc/hallow/firewall.nft`, loaded by `/etc/systemd/system/hallow-firewall.service`: `table inet hallow`, the same default-deny inbound firewall, plus TCP and UDP port 53317 for LocalSend.
   It never flushes the ruleset, so Ryoku's `ryoku_kill_switch` table and the container runtimes' tables work beside it.
 - `/etc/sysctl.d/99-hallow.conf`: the sysctl settings above, and `dev.tty.legacy_tiocsti = 0` (the [sandbox](#sandbox)).
-- A line of `/etc/default/limine` ending in `# hallow: ./install manages this line`, with the kernel parameters above; `./install` runs `limine-mkinitcpio` when it changes.
+- A `KERNEL_CMDLINE[default]+=` line of `/etc/default/limine` with the kernel parameters above, after the comment line `# hallow: ./install manages the next line`; `./install` runs `limine-mkinitcpio` when it changes.
+  The mark has a line of its own because `limine-entry-tool` reads no comment at the end of a line, and copies one onto the kernel command line, where the initramfs stops reading at its `#`, before `root=` (#357).
 - `/etc/systemd/journald.conf.d/99-hallow.conf` and `/etc/systemd/coredump.conf.d/99-hallow.conf`: the journal and coredump limits above.
 - To verify on a machine: `sudo nft list table inet hallow`, `systemctl status hallow-firewall.service`, `grep hallow /etc/default/limine`, `cat /proc/cmdline`, and the sysctl, `journalctl --disk-usage` and `coredumpctl list` checks below.
 - `./scripts/check-system` (CI's system job) parses the firewall with `nft`, verifies the unit, and checks every sysctl key exists in the kernel; `./scripts/check-install` checks what the installer writes and reloads.

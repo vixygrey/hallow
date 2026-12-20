@@ -198,7 +198,10 @@ dev_laptop_shipped() {
 # host, with every system file placed and listed, and Hallow's line in
 # /etc/default/limine after Ryoku's.
 SYSROOT="$WORK/sysroot"
-RYOKU_CMDLINE='KERNEL_CMDLINE[default]+=" quiet splash"'
+# The lines Ryoku's CachyOS installer writes: the machine's own parameters, then
+# its "quiet splash" line.
+RYOKU_CMDLINE='KERNEL_CMDLINE[default]="cryptdevice=UUID=0f1e:root root=/dev/mapper/root rw"
+KERNEL_CMDLINE[default]+=" quiet splash"'
 HALLOW_LINE="$(bash -c '. "$1" && . "$2" && cmdline_line' _ "$ROOT/lib/kernel.sh" "$ROOT/hosts/dev-laptop.conf")"
 matching_sysroot() {
   rm -rf "$SYSROOT"
@@ -209,6 +212,57 @@ matching_sysroot() {
   done
   dev_laptop_shipped >"$SYSROOT/var/lib/hallow/manifest"
   printf '%s\n%s\n' "$RYOKU_CMDLINE" "$HALLOW_LINE" >"$SYSROOT/etc/default/limine"
+}
+
+# boot_words FILE: print, one to a line, the words of the kernel command line
+# the initramfs reads from the boot entry built from FILE (#357).
+# limine-entry-tool skips lines that start with "#", strips quotes only from a
+# value they surround, and puts a += line's value before what is already set
+# (ConfigReader.java); mkinitcpio's parse_cmdline stops at the first word that
+# starts with "#" (init_functions).
+boot_words() {
+  local line value cmdline="" set=0
+  while IFS= read -r line; do
+    line="${line#"${line%%[![:space:]]*}"}"
+    [[ -n "$line" && "$line" != '#'* ]] || continue
+    case "$line" in
+    'KERNEL_CMDLINE[default]+='*) value="${line#*+=}" ;;
+    'KERNEL_CMDLINE[default]='*) value="${line#*=}" ;;
+    *) continue ;;
+    esac
+    value="${value#"${value%%[![:space:]]*}"}"
+    value="${value%"${value##*[![:space:]]}"}"
+    if [[ "$value" == '"'*'"' ]]; then
+      value="${value:1:${#value}-2}"
+    fi
+    if [[ "$line" == *'+='* ]] && ((set)); then
+      cmdline="$value $cmdline"
+    else
+      cmdline="$value"
+    fi
+    set=1
+  done <"$1"
+  local word words
+  read -ra words <<<"$cmdline"
+  for word in "${words[@]}"; do
+    [[ "$word" != '#'* ]] || break
+    printf '%s\n' "$word"
+  done
+}
+
+# expect_boot_words: fail unless the initramfs would read the machine's own
+# parameters, Ryoku's and Hallow's, each as a word of its own.
+expect_boot_words() {
+  local words want
+  words="$(boot_words "$SYSROOT/etc/default/limine")"
+  for want in cryptdevice=UUID=0f1e:root root=/dev/mapper/root rw quiet splash \
+    slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1 vsyscall=none \
+    ttm.pages_limit=12582912 ttm.page_pool_size=12582912; do
+    grep -qxF -- "$want" <<<"$words" || fail "the initramfs wouldn't read $want from the boot entry"
+  done
+  if grep -qF '"' <<<"$words"; then
+    fail "the boot entry's kernel command line holds a quote"
+  fi
 }
 
 # bare_sysroot: a machine Hallow has never touched.
@@ -447,7 +501,8 @@ cmp -s "$ROOT/pkgs/sandbox.sh" "$SYSROOT/usr/local/bin/sandbox" || fail "/usr/lo
 [[ "$(cat "$SYSROOT/var/lib/hallow/manifest")" == "$(dev_laptop_shipped)" ]] ||
   fail "the manifest doesn't list exactly the files system/ ships"
 [[ "$(cat "$SYSROOT/etc/default/limine")" == "$RYOKU_CMDLINE"$'\n'"$HALLOW_LINE" ]] ||
-  fail "/etc/default/limine isn't Ryoku's line followed by Hallow's"
+  fail "/etc/default/limine isn't Ryoku's lines followed by Hallow's"
+expect_boot_words
 
 begin "a changed system file is rewritten, and only its reload runs"
 printf 'kernel.dmesg_restrict = 0\n' >"$SYSROOT/etc/sysctl.d/99-hallow.conf"
@@ -488,12 +543,22 @@ if grep -q 98-hallow-old "$SYSROOT/var/lib/hallow/manifest"; then
 fi
 
 begin "an old kernel line of Hallow's is replaced, once"
-printf '%s\n%s\n%s\n' 'KERNEL_CMDLINE[default]+=" slab_nomerge" # hallow: ./install manages this line' \
+printf '%s\n%s\n%s\n%s\n' '# hallow: ./install manages the next line' 'KERNEL_CMDLINE[default]+=" slab_nomerge"' \
   "$RYOKU_CMDLINE" "$HALLOW_LINE" >"$SYSROOT/etc/default/limine"
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
 expect_installed "limine-mkinitcpio"
 [[ "$(cat "$SYSROOT/etc/default/limine")" == "$RYOKU_CMDLINE"$'\n'"$HALLOW_LINE" ]] ||
-  fail "/etc/default/limine isn't Ryoku's line followed by Hallow's, once"
+  fail "/etc/default/limine isn't Ryoku's lines followed by Hallow's, once"
+expect_boot_words
+
+begin "a line after Hallow's mark that sets no kernel command line stays"
+printf '%s\n%s\n%s\n' "$RYOKU_CMDLINE" '# hallow: ./install manages the next line' 'TIMEOUT=5' \
+  >"$SYSROOT/etc/default/limine"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_installed "limine-mkinitcpio"
+[[ "$(cat "$SYSROOT/etc/default/limine")" == "$RYOKU_CMDLINE"$'\n'"TIMEOUT=5"$'\n'"$HALLOW_LINE" ]] ||
+  fail "/etc/default/limine lost TIMEOUT=5, or doesn't end with Hallow's mark and line"
+expect_boot_words
 
 begin "it refuses a machine without /etc/default/limine"
 rm "$SYSROOT/etc/default/limine"
