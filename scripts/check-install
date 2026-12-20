@@ -514,6 +514,8 @@ ryoku-hub starship set estate
 ryoku-hub starship palette fixed
 ryoku-shell theme estate'
 expect_home_same .config/kitty/user.conf dotfiles/.config/kitty/kitty.conf
+expect_home_same .config/pnpm/config.yaml dotfiles/.config/pnpm/config.yaml
+expect_home_same .config/environment.d/hallow-developer.conf ryoku/environment.d/hallow-developer.conf
 expect_home_same .config/ryoku/user_edits/pip/pip.conf ryoku/pip/pip.conf
 expect_home_same .config/starship/layouts/estate.toml dotfiles/.config/starship.toml
 expect_home_same .config/fastfetch/config.jsonc dotfiles/.config/fastfetch/config.jsonc

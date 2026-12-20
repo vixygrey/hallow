@@ -32,6 +32,9 @@ HALLOW_USER_FILES=(
   "|.config/vivid/themes/estate.yml|dotfiles/.config/vivid/themes/estate.yml"
   "|.config/yazi/theme.toml|dotfiles/.config/yazi/theme.toml"
   "|Desktop/helix-guide.md|docs/helix-guide.md"
+  "developer|.config/environment.d/hallow-developer.conf|ryoku/environment.d/hallow-developer.conf"
+  "developer|.config/pnpm/config.yaml|dotfiles/.config/pnpm/config.yaml"
+  "developer|.config/uv/uv.toml|dotfiles/.config/uv/uv.toml"
   "other|.config/lazydocker/config.yml|dotfiles/.config/lazydocker/config.yml"
   "other|.config/trippy/trippy.toml|dotfiles/.config/trippy/trippy.toml"
   "other|.omp/agent/APPEND_SYSTEM.md|dotfiles/.omp/agent/APPEND_SYSTEM.md"
@@ -292,7 +295,7 @@ user_reload_for() {
     bat cache --build >/dev/null
   fi
   if ((environment)); then
-    say "LS_COLORS changes at your next login."
+    say "The variables in ~/.config/environment.d change at your next login."
   fi
 }
 

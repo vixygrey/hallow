@@ -28,6 +28,8 @@ How each kind of file goes in, as Ryoku 2.0.4's source and `ryoku owner` describ
 - **Vault:** `ryoku vault unwire`, once; Ryoku records the opt-out, and neither `ryoku update` nor `ryoku doctor` wires it again.
 - **Keyring:** `ryoku keyring set unlock-on-login`, which needs SDDM autologin off; `./install` stops if it's on.
 
+- **Install cooldowns** (developer circle): pnpm's and uv's settings are placed as on NixOS, and npm's two variables, `PNPM_HOME`, `UV_TOOL_BIN_DIR` and pnpm's folder on PATH go in `~/.config/environment.d/hallow-developer.conf`; Ryoku already sets `GOBIN`, `CARGO_INSTALL_ROOT` and `~/.local/bin` on PATH.
+
 #### What it costs
 
 - The keyring and the look talk to Ryoku's running desktop, so outside a Ryoku session `./install` leaves them for a run from the desktop, and says so.
