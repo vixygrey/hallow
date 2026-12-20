@@ -22,6 +22,7 @@ preflight() {
   pacman -Q ryoku-desktop >/dev/null 2>&1 ||
     die "Ryoku is not installed (pacman has no ryoku-desktop package)." \
       "Install the machine from Ryoku's CachyOS ISO first, then run ./install."
+  need jq "Ryoku's ryoku-desktop package depends on it: sudo pacman -S jq"
 
   check_no_pending_updates
 }

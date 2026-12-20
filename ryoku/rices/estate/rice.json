@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "slug": "estate",
+  "name": "Estate",
+  "author": "vixygrey",
+  "blurb": "Wine, blossom and crimson. Nothing enters uninvited.",
+  "color": {
+    "mode": "fixed",
+    "themeApps": true
+  },
+  "assets": {
+    "fastfetchStyle": "fastfetch.jsonc"
+  },
+  "look": {
+    "shell": {
+      "fontFamily": "Linux Libertine",
+      "terminalFontFamily": "JetBrainsMono Nerd Font",
+      "fontSize": 11
+    },
+    "hypr": {
+      "appearance": {
+        "borderFollowsPalette": true,
+        "borderSize": 2,
+        "rounding": 6,
+        "gapsIn": 4,
+        "gapsOut": 8
+      }
+    }
+  },
+  "layers": {
+    "input": {
+      "naturalScroll": false,
+      "tapToClick": false,
+      "tapAndDrag": false,
+      "clickfinger": true,
+      "middleEmulation": false,
+      "disableWhileTyping": true,
+      "touchScrollFactor": 1
+    }
+  }
+}

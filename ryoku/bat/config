@@ -1,0 +1,5 @@
+# bat's settings, which ./install places. The Estate theme is the file beside
+# this one, in themes/; ./install rebuilds bat's cache when it changes.
+--theme="Estate"
+--style="numbers,changes,header,grid"
+--italic-text=always
