@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Exercise ./install without a CachyOS machine: each case runs it against
 # stand-ins for pacman, makepkg, yay, rustup, systemctl, sysctl,
-# limine-mkinitcpio, checkupdates, sudo, id and uname on PATH, and a scratch
-# folder as the root it places system files under. It checks what the
-# installer printed, its exit code, what it asked the stand-ins to do, and the
-# files it left.
+# limine-mkinitcpio, checkupdates, sudo, id, uname, vivid, bat, ryoku,
+# ryoku-hub and ryoku-shell on PATH, a scratch folder as the root it places
+# system files under, and another as your home. It checks what the installer
+# printed, its exit code, what it asked the stand-ins to do, and the files it
+# left.
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -73,14 +74,51 @@ EOF
 cat >"$STUBS/systemctl" <<'EOF'
 #!/usr/bin/env bash
 # systemctl: is-enabled answers from STUB_ENABLED and is-active from
-# STUB_ACTIVE (1: yes); everything else is recorded.
+# STUB_ACTIVE (1: yes), or with --user from STUB_SESSION, whether a Ryoku
+# session runs; everything else is recorded.
+if [[ "$1" == --user ]]; then
+  [[ "$2" == is-active ]] || exit 64
+  [[ "${STUB_SESSION:-1}" == 1 ]]
+  exit
+fi
 case "$1" in
 is-enabled) [[ "${STUB_ENABLED:-1}" == 1 ]] ;;
 is-active) [[ "${STUB_ACTIVE:-1}" == 1 ]] ;;
 *) printf 'systemctl %s\n' "$*" >>"$STUB_LOG" ;;
 esac
 EOF
-for recorded in sysctl limine-mkinitcpio; do
+cat >"$STUBS/vivid" <<'EOF'
+#!/usr/bin/env bash
+printf 'di=38;2;169;155;216:*.md=38;2;244;182;194\n'
+EOF
+cat >"$STUBS/ryoku" <<'EOF'
+#!/usr/bin/env bash
+# ryoku: records its arguments, and leaves what vault unwire and keyring set
+# leave on a machine.
+printf 'ryoku %s\n' "$*" >>"$STUB_LOG"
+case "$*" in
+"vault unwire")
+  mkdir -p "$HOME/.local/state/ryoku"
+  : >"$HOME/.local/state/ryoku/vault-unwired"
+  ;;
+"keyring set "*)
+  mkdir -p "$HOME/.config/ryoku"
+  printf '{"mode": "%s"}\n' "$3" >"$HOME/.config/ryoku/keyring.json"
+  ;;
+esac
+EOF
+cat >"$STUBS/ryoku-hub" <<'EOF'
+#!/usr/bin/env bash
+# ryoku-hub: records its arguments; rice apply copies the rice's Fastfetch
+# config into place unless STUB_RICE_FASTFETCH is 0, as Ryoku does when the
+# copy works.
+printf 'ryoku-hub %s\n' "$*" >>"$STUB_LOG"
+if [[ "$1 $2" == "rice apply" && "${STUB_RICE_FASTFETCH:-1}" == 1 ]]; then
+  mkdir -p "$HOME/.config/fastfetch"
+  cp "$HOME/.config/ryoku/rices/$3/fastfetch.jsonc" "$HOME/.config/fastfetch/config.jsonc"
+fi
+EOF
+for recorded in sysctl limine-mkinitcpio bat ryoku-shell; do
   cat >"$STUBS/$recorded" <<'EOF'
 #!/usr/bin/env bash
 printf '%s %s\n' "$(basename -- "$0")" "$*" | sed 's/ $//' >>"$STUB_LOG"
@@ -113,7 +151,10 @@ chmod +x "$STUBS"/*
 # break a copy of its own.
 copy_root() {
   mkdir -p "$1"
-  cp -R "$ROOT/install" "$ROOT/lib" "$ROOT/hosts" "$ROOT/packages" "$ROOT/pkgbuilds" "$ROOT/system" "$1/"
+  mkdir -p "$1/docs"
+  cp -R "$ROOT/install" "$ROOT/lib" "$ROOT/hosts" "$ROOT/packages" "$ROOT/pkgbuilds" "$ROOT/system" \
+    "$ROOT/ryoku" "$ROOT/dotfiles" "$ROOT/theme" "$1/"
+  cp "$ROOT/docs/helix-guide.md" "$1/docs/"
 }
 copy_root "$WORK/root"
 INSTALL="$WORK/root/install"
@@ -159,7 +200,7 @@ run_install() {
   : >"$WORK/pacman.log"
   local status=0
   OUTPUT="$(env PATH="$STUBS:$PATH" STUB_LOG="$WORK/pacman.log" \
-    HALLOW_OS_RELEASE="$WORK/os-release-cachyos" HALLOW_SYSROOT="$SYSROOT" "${env_args[@]}" \
+    HALLOW_OS_RELEASE="$WORK/os-release-cachyos" HALLOW_SYSROOT="$SYSROOT" HOME="$HOMEDIR" "${env_args[@]}" \
     "$INSTALL" "$@" 2>&1 </dev/null)" || status=$?
   if [[ "$status" != "$expected" ]]; then
     fail "exited $status, expected $expected"
@@ -170,6 +211,8 @@ begin() {
   case_number=$((case_number + 1))
   CASE="$1"
   matching_sysroot
+  rm -rf "$HOMEDIR"
+  cp -R "$WORK/home-matching" "$HOMEDIR"
 }
 
 fail() {
@@ -224,6 +267,25 @@ own_versions() {
       printf '%s=%s ' "$pkgname" "${epoch:+$epoch:}$pkgver-$pkgrel"
     )
   done
+}
+
+# The home each case starts from: one ./install has already set up, inside a
+# Ryoku session, on a machine with every package.
+HOMEDIR="$WORK/home"
+CASE="setting up a matching home"
+OUTPUT=""
+matching_sysroot
+mkdir -p "$HOMEDIR"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+if ((failures)); then
+  printf 'Cannot set up the home the cases start from.\n' >&2
+  exit 1
+fi
+cp -R "$HOMEDIR" "$WORK/home-matching"
+
+# expect_home_same PATH SOURCE: your home's PATH is the repository's SOURCE.
+expect_home_same() {
+  cmp -s "$ROOT/$2" "$HOMEDIR/$1" || fail "your home's $1 isn't $2"
 }
 
 begin "a dry run shows the plan and installs nothing"
@@ -379,6 +441,96 @@ begin "it refuses a manifest line that isn't an absolute path"
 printf '../etc/passwd\n' >>"$SYSROOT/var/lib/hallow/manifest"
 run_install 1 -- --dry-run
 expect_output "is not a path Hallow placed."
+
+begin "a home Hallow never touched gets every file, the vault unwired, the keyring and the look"
+rm -rf "$HOMEDIR"
+mkdir -p "$HOMEDIR/.config/ryoku"
+printf '%s\n' '{"desktop": {"env": [{"key": "FOO", "value": "1"}, {"key": "EDITOR", "value": "nvim"}], "apps": {"browser": "zen-browser"}}}' \
+  >"$HOMEDIR/.config/ryoku/desktop.json"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "Files to write in your home"
+expect_output "  ~/.config/kitty/user.conf"
+expect_output "  ~/.config/lazydocker/config.yml"
+expect_output "Unwire Ryoku's vault"
+expect_output "Unlock the keyring at login"
+expect_output "Apply the Estate look"
+expect_installed 'ryoku materialize
+bat cache --build
+ryoku vault unwire
+ryoku keyring set unlock-on-login
+ryoku-hub matugen set {"templates":{"yazi":false}}
+ryoku-hub rice apply estate input env apps
+ryoku-hub fastfetch palette fixed
+ryoku-hub starship set estate
+ryoku-hub starship palette fixed
+ryoku-shell theme estate'
+expect_home_same .config/kitty/user.conf dotfiles/.config/kitty/kitty.conf
+expect_home_same .config/ryoku/user_edits/pip/pip.conf ryoku/pip/pip.conf
+expect_home_same .config/starship/layouts/estate.toml dotfiles/.config/starship.toml
+expect_home_same .config/fastfetch/config.jsonc dotfiles/.config/fastfetch/config.jsonc
+[[ "$(jq -r .dark.mPrimary "$HOMEDIR/.local/share/ryoku/themes/estate/scheme.json")" == "$(jq -r .colors.lilac "$ROOT/theme/palette.json")" ]] ||
+  fail "the Estate colour theme's primary isn't the palette's lilac"
+grep -qx 'LS_COLORS=di=38;2;169;155;216:\*.md=38;2;244;182;194' "$HOMEDIR/.config/environment.d/hallow.conf" ||
+  fail "environment.d/hallow.conf doesn't set vivid's LS_COLORS"
+[[ "$(jq -c '.layers.env' "$HOMEDIR/.config/ryoku/rices/estate/rice.json")" == '[{"key":"FOO","value":"1"},{"key":"EDITOR","value":"hx"},{"key":"VISUAL","value":"hx"}]' ]] ||
+  fail "the rice's env layer isn't your entries with Hallow's editor"
+[[ "$(jq -c '.layers.apps' "$HOMEDIR/.config/ryoku/rices/estate/rice.json")" == '{"browser":"zen-browser","editor":"kitty -e hx"}' ]] ||
+  fail "the rice's apps layer isn't your apps with Hallow's editor"
+
+begin "gaming gets no file from a circle it leaves off"
+run_install 0 STUB_HOSTNAME=gaming -- --dry-run
+expect_output "  ~/.config/lazydocker/config.yml"
+grep -qF "Files in your home Hallow no longer ships" <<<"$OUTPUT" || fail "gaming keeps dev-laptop's lazydocker config"
+
+begin "outside a Ryoku session, the keyring and the look wait"
+rm -rf "$HOMEDIR/.local/state/hallow/look" "$HOMEDIR/.config/ryoku/keyring.json"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_SESSION=0 -- --yes
+expect_output "Not inside a Ryoku session"
+expect_output "Nothing else to change"
+expect_installed ""
+
+begin "a changed fork of Ryoku's file is rewritten and laid by materialize"
+printf 'break-system-packages = true\n' >"$HOMEDIR/.config/ryoku/user_edits/pip/pip.conf"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "  ~/.config/ryoku/user_edits/pip/pip.conf"
+expect_installed "ryoku materialize"
+expect_home_same .config/ryoku/user_edits/pip/pip.conf ryoku/pip/pip.conf
+
+begin "a file in your home Hallow placed and no longer ships is removed"
+printf 'old\n' >"$HOMEDIR/.config/hallow-old.conf"
+printf '.config/hallow-old.conf\n' >>"$HOMEDIR/.local/state/hallow/manifest"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "  ~/.config/hallow-old.conf"
+[[ ! -e "$HOMEDIR/.config/hallow-old.conf" ]] || fail "the file Hallow no longer ships is still there"
+
+begin "a change made in Ryoku's Hub stays until the look's inputs change"
+printf '%s\n' '{"desktop": {"env": []}}' >"$HOMEDIR/.config/ryoku/desktop.json"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "Nothing to change"
+expect_installed ""
+
+begin "a changed input applies the look again"
+printf 'editor=nvim\n' >"$HOMEDIR/.local/state/hallow/look/settings"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "Apply the Estate look"
+expect_output "Applying the Estate look"
+
+begin "it stops when the rice didn't install Hallow's Fastfetch config"
+rm -rf "$HOMEDIR/.local/state/hallow/look" "$HOMEDIR/.config/fastfetch"
+run_install 1 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_RICE_FASTFETCH=0 -- --yes
+expect_output "ERROR: the Estate rice did not install Hallow's Fastfetch config"
+
+begin "it refuses to set the keyring while SDDM signs you in automatically"
+rm "$HOMEDIR/.config/ryoku/keyring.json"
+mkdir -p "$SYSROOT/etc/sddm.conf.d"
+printf '[Autologin]\nUser=grey\nSession=hyprland\n' >"$SYSROOT/etc/sddm.conf.d/autologin.conf"
+run_install 1 -- --dry-run
+expect_output "ERROR: SDDM signs you in automatically"
+
+begin "it refuses a home manifest line outside your home"
+printf '/etc/passwd\n' >>"$HOMEDIR/.local/state/hallow/manifest"
+run_install 1 -- --dry-run
+expect_output "is not a path Hallow placed in your home."
 
 begin "a list with something that isn't a package name stops it"
 copy_root "$WORK/broken-list"
