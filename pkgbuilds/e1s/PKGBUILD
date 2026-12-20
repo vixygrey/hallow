@@ -1,0 +1,38 @@
+# Hallow's own package for e1s: the AUR's e1s is flagged out of date and
+# still ships 1.0.36 (the package-sources decision).
+
+pkgname=e1s
+pkgver=2.1.0
+pkgrel=1
+pkgdesc='Terminal UI for managing AWS ECS resources'
+arch=(x86_64)
+url='https://github.com/keidarcy/e1s'
+license=(MIT)
+depends=(glibc)
+makedepends=(go)
+# No -debug package: nothing serves its symbols, and debuginfod covers only the
+# official repositories.
+options=(!debug)
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('6a538490725d87d0bc6855c28b4fb414edb617d17a2fca616163b3fc6681bf09')
+
+build() {
+  cd "$pkgname-$pkgver"
+  export CGO_CPPFLAGS="$CPPFLAGS"
+  export CGO_CFLAGS="$CFLAGS"
+  export CGO_CXXFLAGS="$CXXFLAGS"
+  export CGO_LDFLAGS="$LDFLAGS"
+  export GOFLAGS='-buildmode=pie -trimpath -mod=readonly -modcacherw'
+  go build -ldflags '-linkmode=external' -o e1s ./cmd/e1s
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  go test ./internal/...
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 e1s "$pkgdir/usr/bin/e1s"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

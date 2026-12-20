@@ -28,11 +28,13 @@ confirm() {
   [[ "$answer" == [yY] || "$answer" == [yY][eE][sS] ]]
 }
 
-# read_list FILE: print each package name in FILE, one per line. A # starts a
-# comment, blank lines are skipped, and anything that isn't a package name
-# stops the install with the file and line.
+# read_list FILE: set LIST to the package names in FILE. A # starts a comment,
+# blank lines are skipped, and anything that isn't a package name stops the
+# install with the file and line. It sets a variable rather than printing, so
+# that it runs in the installer's own shell and die stops the install.
 read_list() {
   local file="$1" line number=0
+  LIST=()
   [[ -r "$file" ]] || die "cannot read $file"
   while IFS= read -r line || [[ -n "$line" ]]; do
     number=$((number + 1))
@@ -42,6 +44,6 @@ read_list() {
     [[ -n "$line" ]] || continue
     [[ "$line" =~ ^[a-z0-9@_+][a-z0-9@._+-]*$ ]] ||
       die "$file:$number: '$line' is not a package name."
-    printf '%s\n' "$line"
+    LIST+=("$line")
   done <"$file"
 }

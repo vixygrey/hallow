@@ -1,0 +1,12 @@
+# The cloud circle's AUR packages, installed by name with yay. Each is here
+# because the official and CachyOS repositories lack it, its AUR package is
+# maintained and not flagged out of date, and its PKGBUILD was read in the pull
+# request that added it (the package-sources decision). An AUR package that a
+# listed one depends on is listed too.
+
+# The Session Manager plugin for aws ssm start-session.
+aws-session-manager-plugin
+# Granted's assume command, for switching AWS roles.
+granted-bin
+# A terminal explorer for S3.
+stu-bin

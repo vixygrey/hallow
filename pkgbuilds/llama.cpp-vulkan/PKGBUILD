@@ -1,0 +1,80 @@
+# Hallow's own package for llama.cpp with the Vulkan backend: the official
+# repositories don't have it, and the AUR has only a -git package that builds
+# whatever upstream's main holds (the package-sources decision).
+#
+# The Vulkan backend compiles its shaders with Shaderc, which llama.cpp's build
+# would download itself. The four sources below are the ones its
+# ggml/src/ggml-vulkan/cmake/shaderc/sources.json names, with the same sha256s,
+# so makepkg fetches and checks them and the build downloads nothing.
+# Llama Chat, the server's web UI, is left out: llama.cpp builds it with npm or
+# downloads it unpinned, and Hallow uses the server's API.
+
+pkgname=llama.cpp-vulkan
+pkgver=1.2.0
+pkgrel=1
+_commit=7b923e60af99239b876f33c192b736623ab573cf
+_shaderc=b64fd42c4a2a9d501c47aca5d3571f7673a5e9cc
+_glslang=e1b562a8bed273a02f30b59b66a5d499793cede5
+_spirv_tools=ef96ed763b43b59b33b31b362f09a02b729fa1c9
+_spirv_headers=04fd3caa1e8267e4d95c806cad901181728e1006
+pkgdesc='LLM inference in C/C++, with the Vulkan backend'
+arch=(x86_64)
+url='https://github.com/ggml-org/llama.cpp'
+license=(MIT)
+depends=(gcc-libs glibc openssl vulkan-icd-loader)
+makedepends=(cmake python vulkan-headers)
+provides=(llama.cpp)
+conflicts=(llama.cpp ggml libggml)
+# No -debug package: nothing serves its symbols, and debuginfod covers only the
+# official repositories.
+options=(!debug)
+source=(
+  "llama.cpp-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+  "shaderc-$_shaderc.tar.gz::https://codeload.github.com/google/shaderc/tar.gz/$_shaderc"
+  "glslang-$_glslang.tar.gz::https://codeload.github.com/KhronosGroup/glslang/tar.gz/$_glslang"
+  "SPIRV-Tools-$_spirv_tools.tar.gz::https://codeload.github.com/KhronosGroup/SPIRV-Tools/tar.gz/$_spirv_tools"
+  "SPIRV-Headers-$_spirv_headers.tar.gz::https://codeload.github.com/KhronosGroup/SPIRV-Headers/tar.gz/$_spirv_headers"
+)
+sha256sums=('37b7738ab4410424bc0534720c39b9cfd0157f2ee99f971b2428f512c386f895'
+            'b0f73c2f50df5f24e78fae6d04f1e95131c65ea3ea13fd8998a317a5d632a51f'
+            '907174a24713c6202c146f164bf81783f1fbc79c8cb821a30f18f159eb980312'
+            '82c62146083fd558735a3171cf97cfc47903ca7d368482e87f94bd44883c0f00'
+            '392f4801409aad9c4f1b77745f179952fd6264e4c8bd0fc1bc45dfa6807bf6d0')
+
+prepare() {
+  # Lay the Shaderc sources out as a Shaderc checkout, which is what
+  # GGML_VULKAN_SHADERC_SOURCE_DIR expects.
+  local third_party="$srcdir/shaderc-$_shaderc/third_party"
+  mkdir -p "$third_party"
+  ln -sfn "$srcdir/glslang-$_glslang" "$third_party/glslang"
+  ln -sfn "$srcdir/SPIRV-Tools-$_spirv_tools" "$third_party/spirv-tools"
+  ln -sfn "$srcdir/SPIRV-Headers-$_spirv_headers" "$third_party/spirv-headers"
+}
+
+build() {
+  cmake -B build -S "llama.cpp-$pkgver" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DBUILD_SHARED_LIBS=ON \
+    -DLLAMA_BUILD_IS_DEV=OFF \
+    -DLLAMA_BUILD_COMMIT="$_commit" \
+    -DLLAMA_BUILD_TESTS=OFF \
+    -DLLAMA_BUILD_EXAMPLES=OFF \
+    -DLLAMA_BUILD_SERVER=ON \
+    -DLLAMA_BUILD_UI=OFF \
+    -DLLAMA_USE_PREBUILT_UI=OFF \
+    -DLLAMA_OPENSSL=ON \
+    -DGGML_NATIVE=ON \
+    -DGGML_OPENMP=ON \
+    -DGGML_VULKAN=ON \
+    -DGGML_VULKAN_SHADERC_SOURCE_DIR="$srcdir/shaderc-$_shaderc" \
+    -DGGML_BUILD_TESTS=OFF \
+    -DGGML_BUILD_EXAMPLES=OFF \
+    -Wno-dev
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 "llama.cpp-$pkgver/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -55,7 +55,7 @@ main() {
   plan_packages
 
   show_plan
-  if ((${#PLAN_PACKAGES[@]} == 0)); then
+  if ((${#PLAN_PACKAGES[@]} + ${#PLAN_PKGBUILDS[@]} + ${#PLAN_AUR[@]} == 0)); then
     say "Nothing to change: this machine already matches host $HALLOW_HOST."
     return 0
   fi
@@ -78,6 +78,14 @@ show_plan() {
   if ((${#PLAN_PACKAGES[@]} > 0)); then
     say "Packages to install (${#PLAN_PACKAGES[@]}):"
     printf '  %s\n' "${PLAN_PACKAGES[@]}"
+  fi
+  if ((${#PLAN_PKGBUILDS[@]} > 0)); then
+    say "Hallow's own packages to build and install (${#PLAN_PKGBUILDS[@]}):"
+    printf '  %s\n' "${PLAN_PKGBUILDS[@]}"
+  fi
+  if ((${#PLAN_AUR[@]} > 0)); then
+    say "AUR packages to install (${#PLAN_AUR[@]}):"
+    printf '  %s\n' "${PLAN_AUR[@]}"
   fi
 }
 
