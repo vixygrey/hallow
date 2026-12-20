@@ -1,0 +1,36 @@
+# The developer circle: tools for writing and checking code. One package per line, from the official Arch
+# or CachyOS repositories (the package-sources decision).
+# Ryoku already installs Node.js and npm, pipx, mise and Rust. Rust comes as
+# Ryoku's rust package, which conflicts with rustup, so rustup isn't listed.
+# Docker arrives with the containers step, not from this list.
+
+ast-grep
+bacon
+biome
+d2
+eslint
+# GitHub's CLI. Ryoku's "Git tools" choice also installs it; Hallow needs it
+# whichever way that choice went.
+github-cli
+git-delta
+gitleaks
+gitlogue
+go-yq
+hyperfine
+just
+mermaid-cli
+mkcert
+pnpm
+pre-commit
+prettier
+ruff
+serpl
+shellcheck
+shfmt
+tokei
+typescript
+# For testing what Chrome users see; Zen stays the default browser. From
+# CachyOS's repositories.
+ungoogled-chromium-bin
+uv
+xh

@@ -103,9 +103,12 @@ expect_installed() {
   [[ "$logged" == "$1" ]] || fail "pacman was asked for '$logged', expected '$1'"
 }
 
+# all_packages: every package dev-laptop's lists name.
 all_packages() {
-  local list
-  for list in base terminal desktop; do
+  local list circles_text circles
+  circles_text="$(bash -c '. "$1" && printf "%s " "${HALLOW_CIRCLES[@]}"' _ "$ROOT/hosts/dev-laptop.conf")"
+  read -ra circles <<<"$circles_text"
+  for list in base "${circles[@]}"; do
     grep -vE '^[[:space:]]*(#|$)' "$ROOT/packages/$list.txt"
   done | tr '\n' ' '
 }
@@ -113,7 +116,7 @@ all_packages() {
 begin "a dry run shows the plan and installs nothing"
 run_install 0 STUB_INSTALLED="helix" -- --dry-run
 expect_output "Host: dev-laptop"
-expect_output "Circles: terminal desktop"
+expect_output "Circles: terminal desktop developer cloud security ai other"
 expect_output "  ttf-linux-libertine"
 expect_output "Dry run: nothing was changed."
 expect_installed ""
