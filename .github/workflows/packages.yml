@@ -1,0 +1,79 @@
+name: Packages
+
+# The package lists and Hallow's own PKGBUILDs (the package-sources decision).
+# They run when either changes, and weekly, since the repositories and the AUR
+# change under them.
+on:
+  pull_request:
+    paths:
+      - packages/**
+      - pkgbuilds/**
+      - scripts/check-packages
+      - scripts/build-pkgbuild
+      - .github/workflows/packages.yml
+  push:
+    branches: [main]
+    paths:
+      - packages/**
+      - pkgbuilds/**
+      - scripts/check-packages
+      - scripts/build-pkgbuild
+      - .github/workflows/packages.yml
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    name: Package lists
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container: archlinux:base
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pacman -Syu --noconfirm --needed curl jq
+      - run: ./scripts/check-packages
+
+  list:
+    name: List the PKGBUILDs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      names: ${{ steps.list.outputs.names }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        run: |
+          names=$(find pkgbuilds -mindepth 2 -maxdepth 2 -name PKGBUILD -printf '%h\n' |
+            xargs -n1 basename | jq -Rnc '[inputs]')
+          printf 'names=%s\n' "$names" >>"$GITHUB_OUTPUT"
+
+  pkgbuilds:
+    name: Build ${{ matrix.name }}
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    container: archlinux:base-devel
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.list.outputs.names) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pacman -Syu --noconfirm namcap
+      - run: ./scripts/build-pkgbuild "$NAME"
+        env:
+          NAME: ${{ matrix.name }}

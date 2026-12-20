@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Build one of Hallow's own packages the way ./install does, and lint it.
+# CI's pkgbuilds job runs it as root in an Arch Linux container, which it
+# changes: it adds a user to build as, since makepkg refuses to run as root,
+# and installs the PKGBUILD's dependencies.
+#
+# Usage: scripts/build-pkgbuild NAME
+set -euo pipefail
+
+ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+name="${1:?usage: scripts/build-pkgbuild NAME}"
+[[ -f "$ROOT/pkgbuilds/$name/PKGBUILD" ]] || {
+  printf 'ERROR: pkgbuilds/%s/PKGBUILD does not exist.\n' "$name" >&2
+  exit 1
+}
+
+if ! id builder >/dev/null 2>&1; then
+  useradd --create-home builder
+  printf 'builder ALL=(root) NOPASSWD: /usr/bin/pacman\n' >/etc/sudoers.d/builder
+fi
+
+build="$(mktemp -d)"
+cp -R -- "$ROOT/pkgbuilds/$name/." "$build/"
+chown -R builder: "$build"
+cd "$build"
+
+# makepkg checks every source against the PKGBUILD's sha256s before it builds.
+sudo -u builder makepkg --syncdeps --noconfirm --cleanbuild
+
+# namcap's errors fail the build; its warnings are printed for review.
+lint="$(namcap PKGBUILD ./*.pkg.tar.zst)"
+printf '%s\n' "$lint"
+if grep -q ' E: ' <<<"$lint"; then
+  printf 'ERROR: namcap found errors in %s.\n' "$name" >&2
+  exit 1
+fi
