@@ -197,6 +197,14 @@ A circle's own system files are in `system/<circle>/`, placed only on the hosts 
 - `/etc/systemd/journald.conf.d/99-hallow.conf` and `/etc/systemd/coredump.conf.d/99-hallow.conf`: the journal and coredump limits above.
 - To verify on a machine: `sudo nft list table inet hallow`, `systemctl status hallow-firewall.service`, `grep hallow /etc/default/limine`, `cat /proc/cmdline`, and the sysctl, `journalctl --disk-usage` and `coredumpctl list` checks below.
 - `./scripts/check-system` (CI's system job) parses the firewall with `nft`, verifies the unit, and checks every sysctl key exists in the kernel; `./scripts/check-install` checks what the installer writes and reloads.
+- The firewall's input chain accepts loopback, established and related traffic, ICMPv6 except redirects, node information queries and ping, DHCPv6 replies, and the container bridges `docker0`, `podman0` and `cni-podman0`.
+  Ryoku's receiver asks before accepting each LocalSend transfer.
+  Stopping the unit removes only Hallow's table; Arch's `nftables.service`, which flushes every table when it stops, stays off.
+- CachyOS-Settings' `kernel.kptr_restrict = 2` and `kernel.unprivileged_userns_clone = 1` stay; the sandbox and rootless Podman need user namespaces.
+- `/etc/default/limine` is the only file `limine-entry-tool` reads the kernel line from. Ryoku rewrites only its own `quiet splash` line there, and rebuilds the boot entries with `limine-mkinitcpio`, as `./install` does.
+- The journal file sorts after CachyOS's `00-journal-size.conf`, so it replaces CachyOS's 50M; CachyOS's three-day coredump cleanup stays.
+- `./install` removes a file listed in the manifest that Hallow no longer ships, and runs only the reload a changed file needs.
+- Deliberately not set: AppArmor, locked kernel modules, a protected kernel image, auditd, KDE Connect's ports, and outbound filtering ([host-hardening](decisions/host-hardening.md)).
 
 ### ClamAV, on CachyOS
 
@@ -245,6 +253,23 @@ The `ai` circle's models work as on NixOS, from the files in `system/ai/`:
 - To verify on a machine: `sudo nft list ruleset`, `sysctl kernel.dmesg_restrict kernel.yama.ptrace_scope kernel.unprivileged_bpf_disabled net.core.bpf_jit_harden kernel.kexec_load_disabled`, `journalctl --disk-usage`, `coredumpctl list`.
 - `init_on_alloc`, `init_on_free` and `slab_nomerge` add a small allocation and memory cost; not benchmarked on these hosts.
 - The changes reach a machine with `nh os switch`, like everything else.
+
+## Package sources
+
+The [package-sources](decisions/package-sources.md) decision, in full.
+
+- Repository packages are listed one per line in `packages/<circle>.txt`, and installed with `pacman -S --needed`.
+- The installer never upgrades the system: it refuses to run while `checkupdates` reports pending updates, so no install is a partial upgrade.
+- AUR packages are installed only by name from `packages/aur/<circle>.txt`, each with a comment saying why, through `yay -S --aur --needed`.
+- A name joins an AUR list only when the official and CachyOS repositories lack it, its AUR package is maintained and not flagged out of date, and its PKGBUILD is read in the pull request that adds it.
+- An AUR package that a listed one depends on is listed too, in the same circle, so `yay` never pulls in an AUR package nobody read.
+- Anything else gets `pkgbuilds/<name>/PKGBUILD`, pinned to an upstream release by sha256 and listed in `packages/pkgbuilds/<circle>.txt`.
+  `makepkg` builds it as the user, never as root, and the installer rebuilds it whenever the installed version isn't the one the PKGBUILD builds.
+- A PKGBUILD of Hallow's own downloads nothing during its build: every source it needs is in its `source` array, with a sha256.
+- Nothing is installed by a download script, `curl | sh`, Flatpak, or Ryoku's download-only apps.
+- An unfree package carries a comment in its list saying why it is there.
+- CI's Packages workflow fails a repository name that neither the official repositories nor CachyOS's have, an AUR name that is missing, orphaned, flagged out of date, in the repositories, or depends on an unlisted AUR package, and a PKGBUILD that doesn't build, whose sha256 doesn't match, or that `namcap` finds errors in.
+  It runs when a list or a PKGBUILD changes, and weekly.
 
 ## Flake inputs
 

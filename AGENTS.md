@@ -207,9 +207,11 @@ pnpm install --frozen-lockfile
 ./scripts/verify
 ./scripts/check-flake   # requires Nix on x86_64 Linux; evaluates every host, checks palette.json
 ./scripts/check-gildframe   # requires git, jq and rustup; builds Gildframe, checks palette.json
+hedgewitch tend   # decision records and requirement areas, with the Hedgewitch release CI pins
 ```
 
 `./scripts/verify` runs shfmt, ShellCheck, Prettier, `./scripts/check-install` (which runs the CachyOS installer #347 is building against stand-in commands), and the palette check, then `./scripts/check-flake`, which evaluates every host and checks that `theme/palette.json` is still Gildframe's output for `estate.kdl`.
+`hedgewitch tend` checks the decision records and requirement areas against Muniment's formats (Muniment's [ci](https://github.com/vixygrey/muniment/blob/main/docs/decisions/ci.md)); CI's `Checks` job runs it after `./scripts/verify`.
 CI's `palette` job runs `./scripts/check-gildframe`, the same palette check without Nix, at the Gildframe commit `theme/gildframe.rev` pins.
 The flake evaluation needs Nix on x86_64 Linux; elsewhere `verify` says it skipped it (set `HALLOW_REQUIRE_NIX=1` to make that an error), and CI's `nix` job runs it.
 CI's system job runs `./scripts/check-system`, which needs nft and systemd, on the files the installer places in `/etc`.
