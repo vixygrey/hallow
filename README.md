@@ -6,6 +6,8 @@ Hallow consecrates a **NixOS** machine.
 It is a Nix flake: the Noctalia desktop shell on Hyprland, dressed in Estate, with your shell, your sigils (configuration files) and the applications you choose.
 Nothing changes until you build it, and `nh os switch` shows you what will change first.
 
+> **Status: working.** CI evaluates every host on each pull request, but nothing builds a host in CI, so a change is only proven on a machine by `nh os switch`.
+
 One flake, three hosts, shared modules:
 
 | Host          | What it gets                                                                                                                                                                                               |

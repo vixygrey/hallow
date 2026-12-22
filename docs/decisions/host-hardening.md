@@ -1,6 +1,5 @@
 ---
 status: accepted
-date: 2026-12-20
 area: hosts
 scope: repo
 ---
@@ -34,7 +33,7 @@ The settings are the same on every host: in `modules/common.nix` on NixOS, and f
 
 ## History
 
-- 2026-12-15: decided as ADR-0008; [its last text](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0008-host-hardening.md).
+- 2026-12-15: first recorded, from [ADR-0008](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0008-host-hardening.md) (#278).
 - 2026-12-15: decided as ADR-0011 (no OpenSnitch); [its last text](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0011-no-opensnitch.md).
 - 2026-12-19: moved from ADR-0008 and ADR-0011 to this topic file, with its detail in [design.md](../design.md).
 - 2026-12-20: rewritten in #347 for CachyOS and Ryoku: Hallow's own firewall table, the files the installer places, and LocalSend's port; [the last text](https://github.com/vixygrey/hallow/blob/80fe14c6135f6a9ef5ca665e030606ab97d5611a/docs/decisions/host-hardening.md).
