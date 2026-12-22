@@ -28,7 +28,7 @@ jobs:
       # Decision records and requirement areas, checked against Muniment's formats by a
       # pinned Hedgewitch release (Muniment's ci.md). The base is checked on pull requests.
       - name: Check decision records and requirement areas with hedgewitch tend
-        uses: vixygrey/hedgewitch@41758709eea31f9d0e9cf3f355d69e60810f9b4c # v0.4.1
+        uses: vixygrey/hedgewitch@5705966be19afe39f4d010b7019aa8952e240ace # v0.5.0
         with:
           base: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
 
