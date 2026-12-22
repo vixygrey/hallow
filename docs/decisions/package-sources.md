@@ -12,7 +12,7 @@ The cost is PKGBUILDs to keep, and unreviewed updates to listed AUR packages.
 
 ## Decision
 
-[design.md](../design.md#package-sources) holds the lists, the review rules, and what CI checks.
+[design/package-sources.md](../design/package-sources.md#package-sources) holds the lists, the review rules, and what CI checks.
 
 - An AUR name is listed only when neither repository has it, it is maintained, and its PKGBUILD is read in the pull request; its AUR dependencies are listed too.
 - Hallow's PKGBUILDs download nothing while building, and build as the user.
@@ -34,4 +34,4 @@ The cost is PKGBUILDs to keep, and unreviewed updates to listed AUR packages.
 ## History
 
 - 2026-12-19: first recorded, for the move to Ryoku on CachyOS, governing the CachyOS installer while [flake-lock](flake-lock.md) and [unfree-packages](unfree-packages.md) govern the flake until the cut-over retires it (#347).
-- 2026-12-21: trimmed to Muniment's limits with the same decision, the detail moved to [design.md](../design.md#package-sources), and the official-only and signed-repository options joined (#359); [the last text](https://github.com/vixygrey/hallow/blob/bd78fe134bd8e7ab79654b96c29aa088e9825ffd/docs/decisions/package-sources.md).
+- 2026-12-21: trimmed to Muniment's limits with the same decision, the detail moved to [design.md](../design/package-sources.md#package-sources), and the official-only and signed-repository options joined (#359); [the last text](https://github.com/vixygrey/hallow/blob/bd78fe134bd8e7ab79654b96c29aa088e9825ffd/docs/decisions/package-sources.md).
