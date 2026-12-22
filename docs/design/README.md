@@ -8,13 +8,13 @@ Design that isn't built yet opens with `> **Target design, not built:** #N.`, na
 
 <!-- tend:design -->
 
-| Design                                | Status |
-| :------------------------------------ | :----- |
-| [Desktop](desktop.md)                 | built  |
-| [Flake inputs](flake-inputs.md)       | built  |
-| [Host hardening](host-hardening.md)   | built  |
-| [Package sources](package-sources.md) | built  |
-| [Palette](palette.md)                 | built  |
-| [Sandbox](sandbox.md)                 | built  |
+| Design | Status |
+| :--- | :--- |
+| [Desktop](desktop.md) | built |
+| [Flake inputs](flake-inputs.md) | built |
+| [Host hardening](host-hardening.md) | built |
+| [Package sources](package-sources.md) | built |
+| [Palette](palette.md) | built |
+| [Sandbox](sandbox.md) | built |
 
 <!-- /tend:design -->
