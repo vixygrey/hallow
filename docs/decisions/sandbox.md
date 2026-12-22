@@ -1,6 +1,5 @@
 ---
 status: accepted
-date: 2026-12-20
 area: sandbox
 scope: repo
 ---
@@ -29,7 +28,7 @@ Git run outside while the sandbox is running can still run something planted; th
 
 ## History
 
-- 2026-12-15: decided as ADR-0010; [its last text](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0010-sandbox.md).
+- 2026-12-15: first recorded, from [ADR-0010](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0010-sandbox.md) (#286).
 - 2026-12-16: decided as ADR-0013; [its last text](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0013-sandbox-metadata-homes-sockets.md).
 - 2026-12-17: decided as ADR-0015 (git alone, which removed jj from the sandbox); [its last text](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0015-git-alone.md).
 - 2026-12-19: moved from ADR-0010, ADR-0013 and ADR-0015 to this topic file, with its detail in [design.md](../design.md).

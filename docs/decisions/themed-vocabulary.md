@@ -1,6 +1,5 @@
 ---
 status: accepted
-date: 2026-12-14
 area: voice
 scope: repo
 ---
@@ -30,5 +29,5 @@ A new themed word needs a row in the Vocabulary table before it is used.
 
 ## History
 
-- 2026-12-14: decided as ADR-0002; [its last text](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0002-plain-meaning-beside-the-theme.md).
+- 2026-12-14: first recorded, from [ADR-0002](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0002-plain-meaning-beside-the-theme.md) (#230).
 - 2026-12-19: moved from ADR-0002 to this topic file, with its detail in [design.md](../design.md).

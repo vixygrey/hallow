@@ -1,6 +1,5 @@
 ---
 status: accepted
-date: 2026-12-19
 area: packages
 scope: repo
 ---
@@ -34,6 +33,5 @@ The cost is PKGBUILDs to keep, and unreviewed updates to listed AUR packages.
 
 ## History
 
-- 2026-12-19: decided in #347, for the move to Ryoku on CachyOS.
-  It governs the CachyOS installer; [flake-lock](flake-lock.md) and [unfree-packages](unfree-packages.md) govern the flake until the cut-over retires it.
+- 2026-12-19: first recorded, for the move to Ryoku on CachyOS, governing the CachyOS installer while [flake-lock](flake-lock.md) and [unfree-packages](unfree-packages.md) govern the flake until the cut-over retires it (#347).
 - 2026-12-21: trimmed to Muniment's limits with the same decision, the detail moved to [design.md](../design.md#package-sources), and the official-only and signed-repository options joined (#359); [the last text](https://github.com/vixygrey/hallow/blob/bd78fe134bd8e7ab79654b96c29aa088e9825ffd/docs/decisions/package-sources.md).
