@@ -350,7 +350,7 @@ It also runs `./scripts/check-install`, which tests the CachyOS installer being 
 On x86_64 Linux with Nix, it also evaluates every host with `./scripts/check-flake`, and checks that `theme/palette.json` is still what Gildframe's `paint json` prints for the Estate palette; elsewhere CI does that for you.
 
 After a change to the sandbox, run `./scripts/check-sandbox` on a dev machine.
-It tries each way around the sandbox that [design.md](docs/design.md#what-it-guards-against) lists, in throwaway repositories, and checks that ordinary git and OMP work still runs.
+It tries each way around the sandbox that [design/sandbox.md](docs/design/sandbox.md#what-it-guards-against) lists, in throwaway repositories, and checks that ordinary git and OMP work still runs.
 CI can't run it, because its runners restrict the user namespaces bubblewrap needs.
 
 ## What was checked, and what wasn't

@@ -13,7 +13,7 @@ The cost is no egress filtering, trusted container bridges, and LocalSend's port
 ## Decision
 
 The settings are the same on every host: in `modules/common.nix` on NixOS, and files `./install` places on CachyOS.
-[design.md](../design.md#host-hardening) lists each, with its check.
+[design/host-hardening.md](../design/host-hardening.md#host-hardening) lists each, with its check.
 
 - `table inet hallow` drops inbound traffic by default and accepts LocalSend's port 53317; it never flushes the ruleset, so other tables, such as Ryoku's, work beside it.
 - `./install` records each file it places in `/var/lib/hallow/manifest`.
@@ -35,6 +35,6 @@ The settings are the same on every host: in `modules/common.nix` on NixOS, and f
 
 - 2026-12-15: first recorded, from [ADR-0008](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0008-host-hardening.md) (#278).
 - 2026-12-15: decided as ADR-0011 (no OpenSnitch); [its last text](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0011-no-opensnitch.md).
-- 2026-12-19: moved from ADR-0008 and ADR-0011 to this topic file, with its detail in [design.md](../design.md).
+- 2026-12-19: moved from ADR-0008 and ADR-0011 to this topic file, with its detail in [design.md](../design/README.md).
 - 2026-12-20: rewritten in #347 for CachyOS and Ryoku: Hallow's own firewall table, the files the installer places, and LocalSend's port; [the last text](https://github.com/vixygrey/hallow/blob/80fe14c6135f6a9ef5ca665e030606ab97d5611a/docs/decisions/host-hardening.md).
-- 2026-12-21: trimmed to Muniment's limits with the same decision, the detail moved to [design.md](../design.md#host-hardening), and OpenSnitch joined to the other skipped protections (#359); [the last text](https://github.com/vixygrey/hallow/blob/bd78fe134bd8e7ab79654b96c29aa088e9825ffd/docs/decisions/host-hardening.md).
+- 2026-12-21: trimmed to Muniment's limits with the same decision, the detail moved to [design.md](../design/host-hardening.md#host-hardening), and OpenSnitch joined to the other skipped protections (#359); [the last text](https://github.com/vixygrey/hallow/blob/bd78fe134bd8e7ab79654b96c29aa088e9825ffd/docs/decisions/host-hardening.md).

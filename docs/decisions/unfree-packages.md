@@ -28,4 +28,4 @@ Adding an unfree package to a module fails evaluation until its name is in `hall
 ## History
 
 - 2026-12-14: first recorded, from [ADR-0004](https://github.com/vixygrey/hallow/blob/19a098a90da6614dac76b2b60c8a5886fb422e0a/docs/decisions/0004-unfree-packages-by-name.md) (#230).
-- 2026-12-19: moved from ADR-0004 to this topic file, with its detail in [design.md](../design.md).
+- 2026-12-19: moved from ADR-0004 to this topic file, with its detail in [design.md](../design/README.md).
