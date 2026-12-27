@@ -27,10 +27,6 @@ indent_size = 2
 [Makefile]
 indent_style = tab
 
-# Nix
-[*.nix]
-indent_size = 2
-
 # Hallow's scripts and ./install have no extension; shfmt formats them with 2 spaces.
 [{scripts/*,install}]
 indent_size = 2

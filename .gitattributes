@@ -17,7 +17,6 @@
 *.pdf binary
 
 # Hallow
-# GitHub collapses the lockfiles in pull request diffs and leaves them out of the
+# GitHub collapses the lockfile in pull request diffs and leaves it out of the
 # language statistics.
 pnpm-lock.yaml linguist-generated=true
-flake.lock linguist-generated=true

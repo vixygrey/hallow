@@ -5,28 +5,29 @@ People should start with the [README](README.md), [CONTRIBUTING.md](CONTRIBUTING
 
 ## What this project is
 
-Hallow is a Nix flake that sets up a NixOS machine: the Noctalia desktop shell on Hyprland, dressed in the Estate theme, with the shell, configuration files, and applications its hosts choose.
-It defines three hosts (`gaming`, `dev-desktop`, and `dev-laptop`) from shared modules, with applications grouped into circles that each host turns on or off.
+Hallow sets up CachyOS machines with `./install`: Hallow's packages, system files, and configuration files over Ryoku's desktop, dressed in the Estate theme.
+It defines three hosts (`gaming`, `dev-desktop`, and `dev-laptop`) in `hosts/<host>.conf`, with applications grouped into circles that each host turns on or off.
 
 **Current status: working.**
-CI's `nix` job evaluates every host on each pull request, and its `palette` job builds Gildframe to check `theme/palette.json`, but nothing builds a host in CI, so a change is only proven on a machine by `nh os switch`.
+`./install` has set up `dev-laptop` once, and the desktop it builds on moves from Ryoku to CachyOS's Hyprland and Noctalia edition in #375.
+CI runs `./install` against stand-in commands, checks the system files in an Arch Linux container, and builds Gildframe to check `theme/palette.json`, but nothing installs a host in CI, so a change is only proven on a machine by `./install`.
 
 ## Read before you change anything
 
-| If you are changing...                                                                      | Read first                                                                                                                                    |
-| :------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------- |
-| Anything                                                                                    | The index in [docs/decisions/](docs/decisions/)                                                                                               |
-| A design choice                                                                             | The relevant record in [docs/decisions/](docs/decisions/)                                                                                     |
-| Any user-facing text, script output, or wording a model reads                               | [themed-vocabulary](docs/decisions/themed-vocabulary.md), the [Theme rules](#theme-rules) below, and [CONVENTIONS.md](CONVENTIONS.md)         |
-| A file placed in your home, or the desktop (Ryoku, Hyprland, Noctalia, the greeter, GTK)    | [desktop](docs/decisions/desktop.md) and "Who owns what" in the [README](README.md)                                                           |
-| Which packages a host installs                                                              | [unfree-packages](docs/decisions/unfree-packages.md) and [Hallow's own rules](#hallows-own-rules) below                                       |
-| The CachyOS installer's package lists in `packages/`, or `pkgbuilds/`                       | [package-sources](docs/decisions/package-sources.md)                                                                                          |
-| How pull requests land, or CI's `commits` job                                               | Muniment's [landing](https://github.com/vixygrey/muniment/blob/main/docs/decisions/landing.md) and [flake-lock](docs/decisions/flake-lock.md) |
-| The version control tool, or the hooks that scan for secrets                                | Muniment's [version-control](https://github.com/vixygrey/muniment/blob/main/docs/decisions/version-control.md)                                |
-| The firewall, kernel hardening, journal and coredump limits, or the files in `system/base/` | [host-hardening](docs/decisions/host-hardening.md)                                                                                            |
-| `theme/palette.json`, the Estate colours, or the Gildframe pin (`theme/gildframe.rev`)      | [palette](docs/decisions/palette.md)                                                                                                          |
-| The `sandbox` command, the `omp` wrapper, or what sandboxed code can see                    | [sandbox](docs/decisions/sandbox.md) and [design/sandbox.md](docs/design/sandbox.md#sandbox)                                                  |
-| `flake.lock`, a flake input, or how updates reach machines                                  | [flake-lock](docs/decisions/flake-lock.md)                                                                                                    |
+| If you are changing...                                                                      | Read first                                                                                                                                          |
+| :------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anything                                                                                    | The index in [docs/decisions/](docs/decisions/)                                                                                                     |
+| A design choice                                                                             | The relevant record in [docs/decisions/](docs/decisions/)                                                                                           |
+| Any user-facing text, script output, or wording a model reads                               | [themed-vocabulary](docs/decisions/themed-vocabulary.md), the [Theme rules](#theme-rules) below, and [CONVENTIONS.md](CONVENTIONS.md)               |
+| A file placed in your home, or the desktop (Ryoku, Hyprland, Noctalia, the greeter, GTK)    | [desktop](docs/decisions/desktop.md) and "Who owns what" in the [README](README.md)                                                                 |
+| Which packages a host installs                                                              | [package-sources](docs/decisions/package-sources.md) and [Hallow's own rules](#hallows-own-rules) below                                             |
+| The CachyOS installer's package lists in `packages/`, or `pkgbuilds/`                       | [package-sources](docs/decisions/package-sources.md)                                                                                                |
+| How pull requests land, or CI's `commits` job                                               | Muniment's [landing](https://github.com/vixygrey/muniment/blob/main/docs/decisions/landing.md) and [gildframe-pin](docs/decisions/gildframe-pin.md) |
+| The version control tool, or the hooks that scan for secrets                                | Muniment's [version-control](https://github.com/vixygrey/muniment/blob/main/docs/decisions/version-control.md)                                      |
+| The firewall, kernel hardening, journal and coredump limits, or the files in `system/base/` | [host-hardening](docs/decisions/host-hardening.md)                                                                                                  |
+| `theme/palette.json`, or the Estate colours                                                 | [palette](docs/decisions/palette.md)                                                                                                                |
+| The `sandbox` command, the `omp` wrapper, or what sandboxed code can see                    | [sandbox](docs/decisions/sandbox.md) and [design/sandbox.md](docs/design/sandbox.md#sandbox)                                                        |
+| `theme/gildframe.rev`, or the workflow that moves it                                        | [gildframe-pin](docs/decisions/gildframe-pin.md)                                                                                                    |
 
 Add a row whenever a decision record governs a specific area of the code.
 
@@ -55,16 +56,15 @@ When you change a source document, update every derived document **in the same c
 Hallow is a room in the estate, the shared theme across [vixygrey](https://github.com/vixygrey)'s repositories; each repository is a room in it.
 Where the theme may and may not appear is set once for every room, in the [Theme rules](https://github.com/vixygrey/muniment/blob/main/.assets/BRAND.md#theme-rules) of the estate's master guide.
 Follow them, and change them in the master guide, never with a copy here.
-Hallow adds one stricter rule of its own, in [themed-vocabulary](docs/decisions/themed-vocabulary.md): machine-facing text (Nix option names, file paths, commands, and `ERROR:` prefixes) never changes for the theme.
+Hallow adds one stricter rule of its own, in [themed-vocabulary](docs/decisions/themed-vocabulary.md): machine-facing text (option and variable names, file paths, commands, and `ERROR:` prefixes) never changes for the theme.
 
 ## Hallow's own rules
 
-- **Preview before switching.** Document `nh os switch`, which shows what will change first, never a path that switches unseen.
-- **Each desktop file goes in Ryoku's way for its kind** ([desktop](docs/decisions/desktop.md)). On CachyOS, Ryoku owns the desktop and `~/.config/ryoku`: check a file's kind with `ryoku owner` before placing it, and never write `hypr/user.lua` or `zsh/user.zsh`. On the NixOS hosts, until the cut-over, Home Manager writes every desktop file, and Noctalia's app templates stay off.
+- **Preview before changing a machine.** Document `./install --dry-run`, which shows what will change first, never a path that changes a machine unseen.
+- **Each desktop file goes in Ryoku's way for its kind** ([desktop](docs/decisions/desktop.md)). On CachyOS, Ryoku owns the desktop and `~/.config/ryoku`: check a file's kind with `ryoku owner` before placing it, and never write `hypr/user.lua` or `zsh/user.zsh`.
 - **Every sigil uses the Estate palette** in `theme/palette.json`, which `./scripts/check-palette` enforces. That file is generated from Gildframe's `palettes/estate.kdl`, the single Estate palette, by `gildframe paint json`; never edit it by hand, and change a colour in `estate.kdl` first ([palette](docs/decisions/palette.md)).
-- **Prefer nixpkgs.** An app nixpkgs lacks gets a small derivation in `pkgs/`, pinned to an upstream release by sha256 and reviewable on its own.
-- **Unfree packages only by name**, through `hallow.unfree` ([unfree-packages](docs/decisions/unfree-packages.md)).
-- **Keep every host evaluating.** `./scripts/check-flake` (CI's `nix` job) must pass.
+- **Packages from the first source that has them** ([package-sources](docs/decisions/package-sources.md)): the Arch repositories, CachyOS's, a reviewed AUR list, or a small PKGBUILD in `pkgbuilds/`, pinned to an upstream release by sha256 and reviewable on its own. An unfree package's list entry says why it is there.
+- **Keep the installer passing.** `./scripts/verify`, which runs `./install` against stand-in commands, must pass.
 
 ## Do it right the first time
 
@@ -129,7 +129,7 @@ Never skip them with `--no-verify`.
 - Every change lands through a pull request, without squashing, so each atomic commit reaches `main` intact (Muniment's [landing](https://github.com/vixygrey/muniment/blob/main/docs/decisions/landing.md)).
   It lands as a merge commit of a branch that is up to date with `main`, as [Pull requests](#pull-requests) describes.
 - Every commit a person makes is signed with a key on their GitHub account.
-  The one exception is the lock update workflow's commit, which can't be signed, so `main`'s ruleset doesn't require signatures and review checks them instead ([flake-lock](docs/decisions/flake-lock.md)).
+  The one exception is the Gildframe pin workflow's commit, which can't be signed, so `main`'s ruleset doesn't require signatures and review checks them instead ([gildframe-pin](docs/decisions/gildframe-pin.md)).
 - Unfinished capabilities stay unwired from user-facing surfaces (not enabled on any host or offered as an option) until they are done.
 
 ### Issue before code
@@ -142,7 +142,7 @@ Every change, including documentation, starts with a GitHub issue.
 4. **Link everything back:** commits reference the issue in a `Refs: #N` footer, and the pull request closes it with `Closes #N`.
 
 If you cannot create or find an issue, stop and ask a human to create one. Do not start the work without it.
-The exceptions are Dependabot's update pull requests and the lock update workflow's (`build/flake-lock`), which describe themselves.
+The exceptions are Dependabot's update pull requests and the Gildframe pin workflow's (`build/gildframe-pin`), which describe themselves.
 
 ### Atomic commits
 
@@ -174,7 +174,7 @@ Earlier commits put the issue number in the summary, such as `(#148)`; new commi
 ### Pull requests
 
 - **Title:** a Conventional Commit summary.
-- **Body:** `Closes #N`; what changed and why; the decision records affected; how it was verified (checks, `nh os switch` on a host, manual checks); any follow-up issues opened. The pull request template has a heading for each.
+- **Body:** `Closes #N`; what changed and why; the decision records affected; how it was verified (checks, `./install` on a host, manual checks); any follow-up issues opened. The pull request template has a heading for each.
 - **Size:** small enough to review in one sitting.
 - **Land** with GitHub's **Create a merge commit** button, the only merge method the repository allows:
   1. Rebase the branch on the current `main`, so the merge commit holds the same files CI tested.
@@ -205,15 +205,13 @@ Say what the command will do and wait for a yes; approval for one command never 
 mise trust && mise install   # once: Node, pnpm, and shfmt at the versions mise.toml pins
 pnpm install --frozen-lockfile
 ./scripts/verify
-./scripts/check-flake   # requires Nix on x86_64 Linux; evaluates every host, checks palette.json
-./scripts/check-gildframe   # requires git, jq and rustup; builds Gildframe, checks palette.json
+./scripts/check-gildframe   # requires git and rustup; builds Gildframe, checks palette.json
 hedgewitch tend   # decision records and requirement areas, with the Hedgewitch release CI pins
 ```
 
-`./scripts/verify` runs shfmt, ShellCheck, Prettier, `./scripts/check-install` (which runs the CachyOS installer #347 is building against stand-in commands), and the palette check, then `./scripts/check-flake`, which evaluates every host and checks that `theme/palette.json` is still Gildframe's output for `estate.kdl`.
+`./scripts/verify` runs shfmt, ShellCheck, Prettier, `./scripts/check-install` (which runs `./install` against stand-in commands), and `./scripts/check-palette`, which holds every sigil to `theme/palette.json`.
 `hedgewitch tend` checks the decision records and requirement areas against Muniment's formats (Muniment's [ci](https://github.com/vixygrey/muniment/blob/main/docs/decisions/ci.md)); CI's `Checks` job runs it after `./scripts/verify`.
-CI's `palette` job runs `./scripts/check-gildframe`, the same palette check without Nix, at the Gildframe commit `theme/gildframe.rev` pins.
-The flake evaluation needs Nix on x86_64 Linux; elsewhere `verify` says it skipped it (set `HALLOW_REQUIRE_NIX=1` to make that an error), and CI's `nix` job runs it.
+CI's `palette` job runs `./scripts/check-gildframe`, which builds Gildframe at the commit `theme/gildframe.rev` pins and checks that `theme/palette.json` is still its output for `estate.kdl`.
 CI's system job runs `./scripts/check-system`, which needs nft and systemd, on the files the installer places in `/etc`.
 A change to the sandbox must also pass `./scripts/check-sandbox` on a dev machine before it lands ([sandbox](docs/decisions/sandbox.md)); CI can't run it.
 Run `./scripts/verify` before every pull request; CI runs the same script on every pull request and every push to `main`.

@@ -3,7 +3,6 @@ pnpm-lock.yaml
 .venv/
 **/__pycache__/
 *.pyc
-*.nix
 *.toml
 *.kdl
 *.conf
@@ -11,7 +10,6 @@ pnpm-lock.yaml
 *.tmTheme
 *.png
 *.svg
-flake.lock
 # hedgewitch tend --index writes the decisions and design indexes and checks them.
 docs/decisions/README.md
 docs/design/README.md

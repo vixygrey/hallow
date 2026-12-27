@@ -1,9 +1,10 @@
-name: Update flake.lock
+name: Update the Gildframe pin
 
-# Inputs change only through a pull request that changes flake.lock
-# (the flake-lock decision), so this opens one twice a week, or updates the one already open.
+# The Gildframe pin moves only through a pull request that changes
+# theme/gildframe.rev (the gildframe-pin decision), so this opens one twice a
+# week, or updates the one already open.
 # GitHub doesn't start workflows on a pull request this workflow's token opens,
-# so close and reopen it to run CI. Its commit is unsigned (the flake-lock decision).
+# so close and reopen it to run CI. Its commit is unsigned (the gildframe-pin decision).
 # Opening the pull request needs the repository setting "Allow GitHub Actions
 # to create and approve pull requests" (Settings → Actions → General).
 on:
@@ -17,25 +18,23 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: flake-update
+  group: gildframe-pin
   cancel-in-progress: false
 
 jobs:
   update:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       # create-pull-request pushes the branch with the checkout's credentials.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-      - run: ./scripts/update-lock "$RUNNER_TEMP/pull-request-body.md"
+      - run: ./scripts/update-gildframe "$RUNNER_TEMP/pull-request-body.md"
       - uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
         with:
-          branch: build/flake-lock
+          branch: build/gildframe-pin
           delete-branch: true
           add-paths: |
-            flake.lock
             theme/gildframe.rev
-          commit-message: "build(nix): update flake.lock"
-          title: "build(nix): update flake.lock"
+          commit-message: "build(theme): move the Gildframe pin"
+          title: "build(theme): move the Gildframe pin"
           body-path: ${{ runner.temp }}/pull-request-body.md

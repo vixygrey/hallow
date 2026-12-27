@@ -163,13 +163,13 @@ Select a few lines and type `|sort` to sort them.
 
 ## Where your settings live
 
-Hallow draws Helix's config and the Estate theme from the flake:
+Hallow places Helix's config and the Estate theme with `./install`:
 
 - `dotfiles/.config/helix/config.toml` becomes `~/.config/helix/config.toml`.
 - `dotfiles/.config/helix/themes/estate.toml` becomes `~/.config/helix/themes/estate.toml`.
 
-Home Manager makes those files read-only.
-To change a setting for good, edit it in the flake and rebuild with `nh os switch`.
+`./install` puts Hallow's copies back whenever you run it, so a change made in those files lasts only until then.
+To change a setting for good, edit it in the Hallow repository and run `./install`.
 To try one first, use `:set` or `:theme` in Helix.
 
 ## Coming from Vim
