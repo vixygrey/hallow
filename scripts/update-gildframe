@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Move theme/gildframe.rev to the newest commit on Gildframe's main, and write
+# the body of the pin update's pull request to the file named by the first
+# argument (the gildframe-pin decision). .github/workflows/gildframe-pin.yml
+# runs it; it changes only theme/gildframe.rev.
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+  printf 'ERROR: usage: %s BODY_FILE\n' "$0" >&2
+  exit 2
+fi
+body="$1"
+
+ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+old="$(<theme/gildframe.rev)"
+new="$(git ls-remote https://github.com/vixygrey/gildframe.git refs/heads/main | cut -f1)"
+if [[ ! "$new" =~ ^[0-9a-f]{40}$ ]]; then
+  printf "ERROR: cannot read the commit at Gildframe's main.\n" >&2
+  exit 1
+fi
+
+if [[ "$new" == "$old" ]]; then
+  printf 'The Gildframe pin is already current.\n'
+  : >"$body"
+  exit 0
+fi
+printf '%s\n' "$new" >theme/gildframe.rev
+
+cat >"$body" <<EOF
+Moves the Gildframe pin in \`theme/gildframe.rev\` to the newest commit on Gildframe's \`main\` ([gildframe-pin](docs/decisions/gildframe-pin.md)), opened by \`.github/workflows/gildframe-pin.yml\`.
+
+**To run CI, close and reopen this pull request.** GitHub doesn't start workflows on a pull request the workflow's own token opens, and this commit is unsigned ([gildframe-pin](docs/decisions/gildframe-pin.md)).
+
+If the \`palette\` job fails, Gildframe's \`estate.kdl\` changed: generate \`theme/palette.json\` again with \`gildframe paint json\` at the new commit, and commit it on this branch ([palette](docs/decisions/palette.md)).
+
+What changed in Gildframe: https://github.com/vixygrey/gildframe/compare/$old...$new
+EOF

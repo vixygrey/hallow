@@ -1,291 +1,91 @@
-<img src=".assets/hallow-masthead.jpeg" alt="hallow, consecrated ground: a NixOS machine, consecrated in one flake. Five candles burn on a Gothic stone altar marked with a crimson pentagram, under a crescent moon and falling petals." width="100%">
+<img src=".assets/hallow-masthead.jpeg" alt="hallow, consecrated ground: a Ryoku on NixOS machine, consecrated in one flake. Five candles burn on a Gothic stone altar marked with a crimson pentagram, under a crescent moon and falling petals." width="100%">
 
 # 🕯️ Hallow
 
-Hallow consecrates a **NixOS** machine.
-It is a Nix flake: the Noctalia desktop shell on Hyprland, dressed in Estate, with your shell, your sigils (configuration files) and the applications you choose.
-Nothing changes until you build it, and `nh os switch` shows you what will change first.
+Hallow consecrates a **CachyOS** machine.
+`./install` adds Hallow's packages, system files and sigils (configuration files) over Ryoku's desktop, dressed in Estate, with the applications your host chooses.
+Nothing changes until you run it, and `./install --dry-run` shows you what will change first.
 
-> **Status: working.** CI evaluates every host on each pull request, but nothing builds a host in CI, so a change is only proven on a machine by `nh os switch`.
+> **Status: working.** `./install` has set up `dev-laptop` once, and the desktop it builds on moves from Ryoku to CachyOS's own Hyprland and Noctalia edition in #375.
+> Until that lands, [docs/dev-laptop-reinstall.md](docs/dev-laptop-reinstall.md) is the only guide to running it.
+> CI runs `./install` against stand-in commands, but nothing installs a host in CI, so a change is only proven on a machine.
 
-One flake, three hosts, shared modules:
+Three hosts, each a file in `hosts/`:
 
-| Host          | What it gets                                                                                                                                                                                               |
-| :------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gaming`      | Noctalia on Hyprland, Estate, Steam (with a gamescope session at login), gamemode, MangoHud, Heroic, Proton-GE, and the CachyOS kernel with the LAVD scheduler                                             |
-| `dev-desktop` | The Framework Desktop (Ryzen AI Max 300): Noctalia on Hyprland, Estate, every circle, direnv with nix-direnv, Framework firmware updates, and up to 48 GiB of RAM for the GPU (`hallow.circles.ai.gttGiB`) |
-| `dev-laptop`  | The Framework Laptop 13 (Ryzen AI 300): the same as `dev-desktop`, plus Framework's laptop fixes (suspend, fingerprint reader, brightness sensor, power profiles)                                          |
-
-nixpkgs and Home Manager follow NixOS 26.11, and Noctalia, its greeter and Hyprland come from nixpkgs ([desktop](docs/decisions/desktop.md)).
+| Host          | What it gets                                                                                             |
+| :------------ | :------------------------------------------------------------------------------------------------------- |
+| `gaming`      | The `terminal`, `desktop` and `gaming` circles                                                           |
+| `dev-desktop` | The Framework Desktop (Ryzen AI Max 300): every circle but `gaming`, and up to 48 GiB of RAM for the GPU |
+| `dev-laptop`  | The Framework Laptop 13 (Ryzen AI 300): the same as `dev-desktop`                                        |
 
 ## The circles
 
-The applications come in circles, one toggle each (`hallow.circles.<name>.enable`), set per host in `hosts/<host>/default.nix`.
-`terminal` and `desktop` are on every host; the rest are on the two dev machines.
+The applications come in circles, which a host turns on in `hosts/<host>.conf` (`HALLOW_CIRCLES`).
+Each circle's packages are listed in `packages/<circle>.txt`, its AUR packages in `packages/aur/<circle>.txt`, and the ones Hallow builds itself in `packages/pkgbuilds/<circle>.txt` ([package-sources](docs/decisions/package-sources.md)).
 
-| Circle      | What it summons                                                                                                                                                                                                                                                                               |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `terminal`  | Helix (your editor), vivid, ouch, Atuin, glow, eilmeldung, aria2, duf, Harlequin, aerc, ncdu, lnav, Nerdlog, jless, bandwhich, tealdeer (`tldr`), procs, nix-tree, nix-du, systemctl-tui, termscp                                                                                             |
-| `desktop`   | LibreOffice, Bitwarden                                                                                                                                                                                                                                                                        |
-| `developer` | uv, xh, mkcert, pnpm, Prettier, ESLint, stylelint, Ruff, ShellCheck, shfmt, pre-commit, gitleaks, ast-grep, serpl, Biome, bacon, delta, gh, Posting, d2, mermaid-cli, gitlogue, yq, TypeScript, rustup, ungoogled-chromium, `sandbox` (runs untrusted builds where they see only the project) |
-| `cloud`     | AWS CLI v2, Granted, AWS CDK CLI, Session Manager plugin, stu (S3), e1s (ECS)                                                                                                                                                                                                                 |
-| `security`  | Trivy, Gitleaks, ssh-audit, age, libfido2 (`fido2-token`), libsecret (`secret-tool`)                                                                                                                                                                                                          |
-| `ai`        | llama.cpp with Vulkan, serving Mistral Small 3.2 and Inkling 2 Mini on `127.0.0.1:8080`; the Hugging Face CLI (`hf`)                                                                                                                                                                          |
-| `other`     | rootless Podman and podman-compose, OMP (sandboxed; `omp-unsandboxed` outside), rsync, rclone, watchexec, Trippy, doggo, nmap, Lazydocker, dive, hadolint, actionlint, typos, oxipng, jpegoptim, caligula                                                                                     |
+| Circle      | What it summons                                                                                                                                                                                                                                                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `terminal`  | vivid, ouch, Atuin, glow, eilmeldung, aria2, duf, aerc, ncdu, lnav, Nerdlog, jless, bandwhich, tealdeer (`tldr`), procs, systemctl-tui, termscp                                                                                                                                                                                         |
+| `desktop`   | LibreOffice, Bitwarden                                                                                                                                                                                                                                                                                                                  |
+| `developer` | uv, xh, mkcert, pnpm, Prettier, ESLint, stylelint, Ruff, ShellCheck, shfmt, pre-commit, gitleaks, ast-grep, serpl, Biome, bacon, delta, gh, Posting, d2, mermaid-cli, gitlogue, yq, TypeScript, rustup, hyperfine, just, tokei, Docker, Quickemu, ungoogled-chromium, `sandbox` (runs untrusted builds where they see only the project) |
+| `cloud`     | AWS CLI v2, Granted, AWS CDK CLI, Session Manager plugin, stu (S3), e1s (ECS)                                                                                                                                                                                                                                                           |
+| `security`  | Trivy, gitleaks, ssh-audit, age, libfido2 (`fido2-token`), ClamAV                                                                                                                                                                                                                                                                       |
+| `ai`        | llama.cpp with Vulkan, serving Mistral Small 3.2 and Inkling 2 Mini on `127.0.0.1:8080`; the Hugging Face CLI (`hf`)                                                                                                                                                                                                                    |
+| `gaming`    | Heroic, ProtonUp-Qt, Proton-GE                                                                                                                                                                                                                                                                                                          |
+| `other`     | rootless Podman and podman-compose, OMP (sandboxed; `omp-unsandboxed` outside), rsync, rclone, watchexec, Trippy, doggo, nmap, Lazydocker, dive, hadolint, actionlint, typos, oxipng, jpegoptim, caligula                                                                                                                               |
 
-Every host also gets Starship, Fastfetch, yazi, bat, eza, fzf, zoxide, mise and kitty (`home/common.nix`), and Nautilus, mpv and pavucontrol (`modules/desktop.nix`), so the circles leave those out.
-Everything comes from nixpkgs. `pkgs/` holds only Hallow's own `sandbox` and the Gildframe build that checks the palette.
-Only Steam is unfree, and it is allowed by name through `hallow.unfree`.
+Every host also gets Helix, your editor, and Linux Libertine, the Estate serif (`packages/base.txt`).
+Ryoku already installs the everyday tools, such as eza, bat, fzf, zoxide, ripgrep, fd, btop, yazi, Fastfetch, Starship, kitty and mise, so the circles leave those out; each list's comments say what Ryoku covers.
 
 Accounts, vaults, cloud credentials and keys stay your own work: Hallow installs the tools and draws their sigils, nothing more.
 
 ## Who owns what
 
-- **Hyprland** is the compositor on every host, and **Noctalia** is the desktop shell on top of it: bar, launcher, control center, notifications, wallpaper, lock screen, idle and clipboard history ([desktop](docs/decisions/desktop.md)). **Noctalia Greeter** is the login screen.
-- **Home Manager writes every desktop file**: `~/.config/hypr/hyprland.lua`, Noctalia's `config.toml` and its Estate palette, the GTK settings, and every sigil. Nothing else writes those files, so a change reaches the machine at the next switch.
-  - **Hyprland's config** starts from Hyprland's own example, with Noctalia's recommended settings, Estate's window look and touchpad, and a comment beside each change from the example. Super+Space opens Noctalia's launcher, Super+S its control center, and Super+Shift+S the scratchpad.
-  - **Noctalia's settings panel** still works, but a change made there lasts only until the next switch replaces `config.toml`; make lasting changes in `home/desktop.nix`. Noctalia checks the settings at build time, so a setting a Noctalia update renamed stops the switch, not the desktop.
-- **Every colour comes from `theme/palette.json`.** Noctalia, the greeter, Hyprland's borders, GTK's colours and Zen's stylesheets are generated from it in Nix. Hallow's hand-drawn Estate sigils for kitty, Fastfetch, Starship, btop, yazi, bat, Helix, vivid (`LS_COLORS`), Lazydocker, Trippy and OMP draw from it too. Fastfetch shows a compact NixOS logo in Estate colours beside six icon-and-label rows: OS, kernel, uptime, CPU, memory and disk. Qt apps follow the GTK theme. Noctalia's own app theming is off, so it never writes into these files.
-- **Network and system hardening** is in `modules/common.nix`, so every host gets it: a default-deny inbound firewall on nftables with the container bridges trusted, the kernel and sysctl hardening set, and journald and coredump caps ([host-hardening](docs/decisions/host-hardening.md)).
-- **Your own settings** go in `~/.zshrc.local`, which Home Manager never touches.
+- **Ryoku owns the desktop** and `~/.config/ryoku`; Hallow places only what Ryoku's own mechanisms don't cover, each file the way Ryoku takes it for its kind ([desktop](docs/decisions/desktop.md), [design/desktop.md](docs/design/desktop.md)).
+- **Every colour comes from `theme/palette.json`** ([palette](docs/decisions/palette.md)). The Estate colours become a Ryoku colour theme, and the Estate rice carries the fonts, the window look and Hallow's Fastfetch readout. Hallow's hand-drawn Estate sigils for kitty, Starship, btop, yazi, bat, Helix, vivid (`LS_COLORS`), Lazydocker, Trippy and OMP draw from it too.
+- **Network and system hardening** comes from the files in `system/base/`, so every host gets it: a default-deny inbound firewall in Hallow's own nftables table, with the container bridges trusted and LocalSend's port open, the kernel and sysctl hardening set, and journald and coredump caps ([host-hardening](docs/decisions/host-hardening.md)).
+- **`./install` keeps lists** of the files it placed, in `/var/lib/hallow/manifest` and `~/.local/state/hallow/manifest`, and removes one Hallow stops shipping.
+- **Your own shell settings** go in `~/.config/zsh/user.zsh`, Ryoku's file for them, which Hallow never writes.
 
 ## Layout
 
 ```
-flake.nix                 hosts and inputs; set your login name here (`user`)
-theme/palette.json        Estate's colours, generated from Gildframe's estate.kdl
-estate/palette.nix        the palette, read into Nix
-modules/common.nix        nix, boot, locale, audio, your user, Home Manager wiring, `nh`
-modules/desktop.nix       Hyprland, Noctalia Greeter, the keyring, fonts, and desktop services and apps
-modules/estate.nix        the console colours
-modules/gaming.nix        CachyOS kernel and cache, scx_lavd, AMD graphics, Steam and friends
-modules/dev.nix           what both dev machines get: circles, Docker, VM tools, fwupd
-modules/circles/          one module per circle, each with its own toggle
-pkgs/                     the apps nixpkgs lacks, pinned by sha256
-home/common.nix           zsh, kitty, Starship, Fastfetch, yazi, btop, bat, fzf, zoxide and mise
-home/desktop.nix          Hyprland's config, Noctalia and its Estate palette, GTK, Qt and the cursor
-home/zen.nix              Zen, as the default browser, and its Estate stylesheets
+install                   the installer: ./install --dry-run, then ./install
+lib/                      the installer's parts: checks, hosts, packages, system files, kernel line, desktop
+hosts/<host>.conf         each host's circles and GPU memory limit
+packages/                 each circle's package lists: repositories, AUR, and Hallow's own builds
+pkgbuilds/                Hallow's own PKGBUILDs, pinned to an upstream release by sha256
+system/                   the system files, by circle, as they land under /
 dotfiles/                 the sigils, as the files each tool reads
+ryoku/                    the files Hallow gives Ryoku: the Estate rice, and forks of Ryoku's own files
+pkgs/sandbox.sh           the sandbox command
+theme/palette.json        Estate's colours, generated from Gildframe's estate.kdl
+theme/gildframe.rev       the Gildframe commit that checks them
 docs/helix-guide.md       a Helix reference, also placed on your Desktop
-hosts/<host>/             each host's imports and hardware
 scripts/                  ./scripts/verify and the checks it runs
 ```
 
-## Installing on a new machine
+## Installing and updating
 
-Run these on the machine you are installing, in order.
-Where a command differs by host, each host has its own.
+[docs/dev-laptop-reinstall.md](docs/dev-laptop-reinstall.md) is the guide for now: install CachyOS, clone Hallow, read the plan with `./install --dry-run`, then run `./install`.
+#375 rewrites it for CachyOS's Hyprland and Noctalia edition.
 
-1. Install NixOS 26.11 from the ISO, as usual, and log in as the user you created.
-   Note the `system.stateVersion` the installer wrote, which step 5 needs:
-
-   ```sh
-   grep -n stateVersion /etc/nixos/configuration.nix
-   ```
-
-2. Open a shell with git in it, and run steps 3 to 6 inside it.
-   A fresh NixOS has no git, and the clone and the first build both need it.
-   Hallow installs git itself, so you need this shell only this once.
-
-   ```sh
-   nix-shell -p git
-   ```
-
-3. Clone Hallow to `~/nixos-config`, the path Hallow's configuration expects:
-
-   ```sh
-   git clone https://github.com/vixygrey/hallow ~/nixos-config
-   cd ~/nixos-config
-   ```
-
-4. Replace the placeholder hardware file with the one the installer wrote, for the host you are installing.
-   `gaming`:
-
-   ```sh
-   cp /etc/nixos/hardware-configuration.nix hosts/gaming/hardware-configuration.nix
-   ```
-
-   `dev-desktop`:
-
-   ```sh
-   cp /etc/nixos/hardware-configuration.nix hosts/dev-desktop/hardware-configuration.nix
-   ```
-
-   `dev-laptop`:
-
-   ```sh
-   cp /etc/nixos/hardware-configuration.nix hosts/dev-laptop/hardware-configuration.nix
-   ```
-
-5. Set your login name, and check the state version.
-   `user` in `flake.nix` is the account Hallow sets up: your desktop, shell and sigils go to it.
-   It ships as the maintainer's, `grey`, so set it to yours:
-
-   ```sh
-   sed -i "s/user = \"grey\";/user = \"$(whoami)\";/" flake.nix
-   grep -n 'user = ' flake.nix
-   ```
-
-   The `grep` should print your login name.
-   Then compare each host's `system.stateVersion` with the installer's:
-
-   ```sh
-   grep -n stateVersion hosts/*/default.nix /etc/nixos/configuration.nix
-   ```
-
-   Your host's value must match the installer's.
-   It is not the NixOS version you run, and it never changes.
-   If it differs, set your host's to the installer's in `hosts/<host>/default.nix`.
-
-6. Build and switch.
-   The clone brings `flake.lock`, which pins every input to the versions CI checked ([flake-lock](docs/decisions/flake-lock.md)), so the build has nothing to lock.
-   `gaming` (the extra flags let this first build download the CachyOS kernel instead of compiling it; later builds read the cache from the config):
-
-   ```sh
-   sudo nixos-rebuild switch --flake .#gaming \
-     --option extra-substituters https://cache.lantian.pub/lantian \
-     --option extra-trusted-public-keys lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=
-   ```
-
-   `dev-desktop`:
-
-   ```sh
-   sudo nixos-rebuild switch --flake .#dev-desktop
-   ```
-
-   `dev-laptop`:
-
-   ```sh
-   sudo nixos-rebuild switch --flake .#dev-laptop
-   ```
-
-   `warning: Git tree '…' is dirty` is expected: it is your hardware file and login name, which you commit after the first boot.
-   If the build stops with `executing "git": No such file or directory`, it ran outside the step 2 shell: run `nix-shell -p git` again, then `cd ~/nixos-config`, and repeat this step.
-
-7. Leave the git shell and reboot.
-   The first switch changes the hostname, kernel options and hardware support, and some of that takes effect only at boot.
-
-   ```sh
-   exit
-   sudo reboot
-   ```
-
-If Home Manager finds a file of yours where it wants to place a sigil, it moves yours aside with a `.pre-hm` suffix rather than overwriting it.
-
-## After the first boot
-
-1. At the login screen, pick **Hyprland** for the desktop, or **Steam** for a SteamOS-like session on the gaming rig.
-
-2. Check that Home Manager finished setting up your account:
-
-   ```sh
-   systemctl status home-manager-$USER.service
-   ```
-
-   It should say `active (exited)`.
-   If it says `failed`, read why with `journalctl -b -u home-manager-$USER.service`.
-
-3. Check that Noctalia started with the desktop:
-
-   ```sh
-   systemctl --user status noctalia
-   ```
-
-   It should say `active (running)`.
-   If it says `failed`, read why with `journalctl --user -u noctalia`.
-
-4. On the dev machines, check that the GPU memory limit took effect.
-   This should print two lines, `ttm.pages_limit=…` and `ttm.page_pool_size=…`:
-
-   ```sh
-   tr ' ' '\n' < /proc/cmdline | grep ttm
-   ```
-
-   The local models download in the background after the first switch, about 34 GB.
-   Follow it with the command below (Ctrl+C stops following, not the download).
-   `systemctl --user status llama-models` says `active (running)` while it downloads and `active (exited)` once every model is present; until then, a request for a model still downloading fails.
-
-   ```sh
-   journalctl --user -fu llama-models
-   ```
-
-5. Commit this machine's files: its hardware file, and your login name if you changed it.
-   If git asks who you are, set `git config --global user.name` and `git config --global user.email` first.
-
-   ```sh
-   cd ~/nixos-config
-   git add hosts/$(hostname)/hardware-configuration.nix flake.nix
-   git commit -m "chore($(hostname)): add this machine's hardware and user"
-   ```
-
-   The commit stays on this machine; push it to a fork of your own if you want it kept elsewhere.
-
-6. From now on, use `nh os switch`, never `nixos-rebuild`.
-   It picks the host by its hostname, shows what will change, and asks before switching:
-
-   ```sh
-   nh os switch        # scry first: shows what changes, then asks before switching
-   ```
-
-   Newer packages and every input arrive through Hallow's `flake.nix` and `flake.lock`, updated by a reviewed pull request and taken with `git pull --rebase` below ([flake-lock](docs/decisions/flake-lock.md)).
-   A workflow opens that pull request at 05:00 Central on Sundays and Wednesdays; it lands once CI passes and, when it moves Noctalia, after a switch on `dev-laptop` ([flake-lock](docs/decisions/flake-lock.md)).
-   Don't run `nix flake update` on a machine: it rewrites the lock, and the next pull would conflict.
-
-   If an update breaks something, pick the previous generation from the boot menu.
-
-   To take Hallow's own changes, rebase your machine's commit from step 5 onto them, so your `user` line comes along:
-
-   ```sh
-   git status          # commit or put away anything else first
-   git pull --rebase
-   grep -n 'user = ' flake.nix   # still your login name
-   ```
-
-   If the rebase stops on a conflict in `flake.nix`, keep your `user` line and Hallow's other changes, then `git add flake.nix && git rebase --continue`.
-   Never discard your `flake.nix` to get a pull through: a `user` that isn't your account would make the switch create that account without a password, and NixOS would remove yours, with its password, in every generation.
-   Hallow checks for this before each switch (#293): if `user` has no password and another account does, the switch stops with `ERROR: flake.nix sets user = ...` and changes nothing.
-   The check sees only whether a password is set, not whether you know it.
-   A second check stops a switch whose disks this machine doesn't have, such as one built with the placeholder `hardware-configuration.nix` (#301).
-   If `nh os switch` stops with `insufficient permission for adding an object to repository database .git/objects`, an earlier build ran Nix as root in the clone and wrote `flake.lock`, as installs from before the lock was committed could.
-   Give the clone's files back to yourself, then run it again:
-
-   ```sh
-   sudo chown -R "$(id -un):$(id -gn)" ~/nixos-config
-   ```
-
-7. Optional: the sign-ins and choices in [Things to decide](#things-to-decide) below, such as OMP's cloud fallbacks and the `docker` group.
-
-## Moving a machine off Ryoku
-
-Hallow ran the Ryoku desktop before the [desktop](docs/decisions/desktop.md) decision.
-On a machine installed then, pull and switch as usual, then reboot, so the new login screen starts:
+To take Hallow's later changes, pull, scry first, then apply:
 
 ```sh
-cd ~/nixos-config
 git pull --rebase
-nh os switch --ask
-sudo reboot
+./install --dry-run   # scry first: shows what changes, and changes nothing
+./install             # shows the plan again, and asks before changing anything
 ```
 
-Where Ryoku had left a file at a path Home Manager now writes, such as `~/.config/kitty/kitty.conf` or `~/.config/starship.toml`, Home Manager moves Ryoku's copy aside with a `.pre-hm` suffix.
-If the switch stops because that `.pre-hm` file already exists, move the old one away and switch again.
-List them after the switch, and delete them once the desktop works:
-
-```sh
-find ~/.config -name '*.pre-hm'
-```
-
-Ryoku's own folders stay until you remove them; nothing uses them any more:
-
-```sh
-rm -rf ~/.config/ryoku ~/.config/qylock ~/.config/quickshell ~/.local/share/ryoku ~/.local/state/ryoku ~/.cache/ryoku
-```
+`./install` never upgrades the system, and refuses to run while updates are pending: update with `sudo pacman -Syu` and `ryoku update` first, and reboot if the kernel changed.
+If an update breaks something, CachyOS's snapshots, in Limine's boot menu, take you back.
 
 ## Keeping secrets
 
 Code that runs as you, such as a poisoned package or a tricked coding agent, can read every file you can, and send it anywhere.
 Hallow never creates, reads or writes your keys and tokens, but it sets each machine up so they needn't sit in plain files (#286).
-Every host runs GNOME Keyring, unlocked by your login password, which encrypts what it holds at rest and, on NixOS 26.11, includes an SSH agent; the first time in a session, it may ask for its password.
+GNOME Keyring encrypts what it holds at rest, and `./install` sets it to unlock with your login password.
 
 **SSH keys.** Best is a key that lives on a hardware security key (FIDO2), so a copied key file is useless without the device, your PIN and a touch:
 
@@ -295,8 +95,7 @@ fido2-token -S /dev/hidraw0                      # set its PIN once, if it has n
 ssh-keygen -t ed25519-sk -O resident -O verify-required -C "$(id -un)@$(hostname)"
 ```
 
-Without one, use an ed25519 key with a passphrase, and add it to the keyring's agent once a session with `ssh-add`, so you type the passphrase once.
-`echo "$SSH_AUTH_SOCK"` should print a path ending in `gcr/ssh`: Hallow points every login shell at the agent (#297).
+Without one, use an ed25519 key with a passphrase, and add it to an SSH agent once a session with `ssh-add`, so you type the passphrase once.
 Either kind of key can also sign your commits, as AGENTS.md describes; a security key asks for a touch each time it signs.
 
 **AWS.** Sign in through IAM Identity Center (SSO), so sessions expire on their own, and keep no long-lived access keys in `~/.aws/credentials`:
@@ -312,42 +111,36 @@ assume my-profile          # Granted: signs in when needed, then sets the sessio
 
 - `gh auth login` keeps GitHub's token in the keyring. For scripts, use a fine-grained token, limited to the repositories it needs, with an expiry.
 - On registries such as npm, use granular tokens, read-only unless the token publishes, with an expiry.
-- For API keys a tool reads from the environment, such as OMP's, store each once in the keyring, and read it in `~/.zshrc.local` instead of writing it there:
+- For API keys a tool reads from the environment, such as OMP's, store each once in the keyring, and read it in `~/.config/zsh/user.zsh` instead of writing it there:
 
   ```sh
   secret-tool store --label="Anthropic API key" service anthropic       # paste the key at the prompt
-  echo 'export ANTHROPIC_API_KEY="$(secret-tool lookup service anthropic)"' >> ~/.zshrc.local
+  echo 'export ANTHROPIC_API_KEY="$(secret-tool lookup service anthropic)"' >> ~/.config/zsh/user.zsh
   ```
 
   The file then holds no secret, and the key stays encrypted at rest. Code running as you while the keyring is unlocked can still ask for it, so this narrows the risk rather than ending it.
 
 ## Things to decide
 
-- **Docker** runs on the dev machines, started when something first uses it. It needs `sudo` unless you join the `docker` group (see the comment in `modules/dev.nix` for why that's off by default).
-- **ungoogled-chromium** is on the dev machines for testing what Chrome users see, without Google's background calls. Zen stays the default browser, and a policy stops Chromium asking to replace it. It has no Web Store, so extensions install by hand (see ungoogled-chromium's FAQ).
-- **Zen wears Estate through stylesheets** (`userChrome.css` and `userContent.css`) that Hallow generates into the profile it declares, `~/.config/zen/default`.
-  They set Zen's internal CSS variables, which Zen can rename in an update without failing the build, so a Zen update that moves them shows as Zen's own colours coming back, not as an error.
-  Hallow writes Zen's `profiles.ini`, so a machine where Zen ran before this change opens a new, empty profile; the old one stays in `~/.config/zen` until you remove it.
-- **Fonts.** Noctalia, the greeter and GTK apps use Linux Libertine, the Estate serif; kitty uses JetBrainsMono Nerd Font.
-- **The idle lock.** Noctalia locks the screen after 10 minutes without input, and turns the monitors off a minute later. Noctalia ships both off; Hallow turns them on in `home/desktop.nix`.
-- **GPU memory on the dev machines.** Each sets `hallow.circles.ai.gttGiB = 48`, so the GPU may map up to 48 GiB of the 64 GB for local models. That's a ceiling, not a reservation. Memory the firmware sets aside as dedicated VRAM (the UMA frame buffer, set in the BIOS) comes out of the RAM Linux sees, before any of this applies. Keep it small and let the GTT limit do the work. Check after boot with `cat /proc/cmdline`.
-- **Local models** live in `~/models`, not the Nix store. At login the `llama-models` service fetches any that are missing (about 34 GB the first time; follow it with `journalctl --user -fu llama-models`). `llama-server` starts without waiting for that, and serves them on `127.0.0.1:8080` as they arrive, loading one at a time as requests name them. The models and their pinned revisions are in `modules/circles/ai.nix`, the presets in `dotfiles/.config/llama.cpp/models.ini`. llama.cpp comes from nixos-unstable, because 26.11's is too old for Inkling 2.
+- **Docker** runs on the dev machines, started when something first uses it. It needs `sudo` unless you join the `docker` group (see the comment in `packages/developer.txt` for why that's off by default).
+- **ungoogled-chromium** is on the dev machines for testing what Chrome users see, without Google's background calls. It has no Web Store, so extensions install by hand (see ungoogled-chromium's FAQ).
+- **GPU memory on the dev machines.** Each sets `HALLOW_GTT_GIB=48` in its `hosts/<host>.conf`, which puts `ttm.pages_limit` and `ttm.page_pool_size` on Hallow's kernel line, so the GPU may map up to 48 GiB of the 64 GB for local models. That's a ceiling, not a reservation. Memory the firmware sets aside as dedicated VRAM (the UMA frame buffer, set in the BIOS) comes out of the RAM Linux sees, before any of this applies. Keep it small and let the GTT limit do the work. Check after boot with `cat /proc/cmdline`.
+- **Local models** live in `~/models`. At login the `llama-models` service fetches any that are missing (about 34 GB the first time; follow it with `journalctl --user -fu llama-models`). `llama-server` starts without waiting for that, and serves them on `127.0.0.1:8080` as they arrive, loading one at a time as requests name them. The models and their pinned revisions are in `system/ai/usr/local/bin/hallow-fetch-models`, the presets in `dotfiles/.config/llama.cpp/models.ini`. llama.cpp comes from Hallow's own PKGBUILD, `pkgbuilds/llama.cpp-vulkan`, so it's new enough for Inkling 2.
 - **Docker and Podman** both run on the dev machines. Podman is rootless, with Docker compatibility off, so `docker` always means Docker and `podman` always means Podman.
-- **Package installs wait a week** on the dev machines (#286). pnpm, npm and uv refuse package versions published less than 7 days ago, so a poisoned release is usually caught and pulled before it reaches you, and none of them runs a package's own code while installing: pnpm blocks dependencies' build scripts (allow one by name with `allowBuilds` in a project's `pnpm-workspace.yaml`), npm runs no install scripts, and uv installs only prebuilt wheels. The cost is that an urgent fix needs a deliberate exception: for pnpm, the package under `minimumReleaseAgeExclude` in the project's `pnpm-workspace.yaml`; for npm, `--min-release-age=0` or `--ignore-scripts=false` on that one command; for uv, `--exclude-newer` on that command, or a project's own `no-build = false`. A project whose `mise.toml` pins an older pnpm or npm without these settings doesn't get them. pnpm always runs the version Hallow installs, never a downloaded one, which NixOS couldn't start: when a project pins another (as `pnpm init` does, with the newest release), pnpm prints a warning and carries on (#299). It doesn't offer `pnpm self-update` either: new versions arrive with Hallow's lock updates, like every other package (#305). pnpm's and uv's settings are Home Manager's files (`~/.config/pnpm/config.yaml` and `~/.config/uv/uv.toml`), so change them in `dotfiles/.config/`; npm's are environment variables, so `~/.npmrc` stays yours, for `npm login`.
-- **OMP runs in a sandbox** on the dev machines ([sandbox](docs/decisions/sandbox.md), [sandbox](docs/decisions/sandbox.md)). It sees the project it's started in, read-write, and, read-only, your global OMP settings and instructions (`config.yml`, `models.yml`, `APPEND_SYSTEM.md`, `AGENTS.md`, `themes`, `skills` and `extensions` in `~/.omp/agent`), and nothing else of yours: no `~/.ssh`, `~/.aws`, browser profiles, tokens, keyring or SSH agent, so a tricked agent has none of them to read or send. `sandbox COMMAND` does the same for anything else you don't trust, such as `sandbox pnpm install` in a new project. `sandbox --socket PATH COMMAND` also shows that one command one Unix socket of yours, and with it everything the socket's server offers; it refuses the sockets the sandbox always hides, such as the SSH agent's, the keyring's and Briarcrypt's. Each project gets a sandbox home of its own, in `~/.local/share/sandbox/homes`, so one project's caches never reach another's; a folder of repositories, such as `~/Projects`, counts as one project when you start there. Each home downloads its own caches, and nothing removes old ones: delete a project's folder there when you're done with it. The single home from before, `~/.local/share/sandbox/home`, is no longer used or scanned, so delete it too. Run `sandbox --check` once on each machine: it lists what the sandbox hides, and fails if any of it is visible. The cost: commits made inside aren't signed and can't be pushed. For those, and for cloud commands, run `omp-unsandboxed`, deliberately. git's own files are guarded, because a diff doesn't show them and git runs commands they name: inside, `.git/config` and `.git/hooks` are read-only, so adding a remote, setting an upstream or renaming a branch fails there (`git switch -c NAME --no-track origin/main` works). What can't be made read-only, such as a new repository in a subfolder, is compared when the command ends: `sandbox` names each change and exits 1, and changes nothing back. A tool that creates a repository on purpose is named too, and so is a change you make outside meanwhile. The report comes at the end, so until then don't run git in that project outside the sandbox; a prompt that shows git status runs git too. Any other agent CLI you install runs as you, with everything you can read, unless you start it with `sandbox`.
-- **Outbound traffic is open.** The firewall denies what comes in, not what goes out, and Hallow doesn't run OpenSnitch, a firewall that asks about each program's outbound connections: on NixOS its rules stop matching after most updates ([host-hardening](docs/decisions/host-hardening.md)). Code you run outside the sandbox can send anything you can read.
-- **ClamAV scans where malware usually lands, weekly, on the dev machines** (`hallow.clamav.enable`, #286), at noon on Sundays, or at the next start if the machine was off; `gaming` leaves it off. It covers `~/Downloads`; `~/.local/bin`, which is on PATH; what runs at login (`~/.config/autostart`, `~/.config/systemd/user`); launcher entries (`~/.local/share/applications`); the sandbox's homes, where untrusted builds write; and `/tmp`, `/var/tmp` and `/dev/shm`, which anyone can write to. `/tmp` and `/dev/shm` empty at each restart, so it only sees what's there at the time. It doesn't scan the rest of your home, such as a project's `node_modules`. The list is in `modules/clamav.nix`. It scans regular files only, so the sockets programs keep in `/tmp` aren't reported as errors (#298). It finds known malware by signature, updated hourly, and nothing it hasn't seen before. It reports to the journal and doesn't delete or move anything: read the last scan with `journalctl -u clamdscan -n 50`. A finding marks the scan failed, and so does a real error; the journal says which. The cost is memory: the daemon keeps every signature loaded, about 980 MB measured on `dev-laptop`, and briefly holds two copies while new ones load; `systemctl status clamav-daemon` shows it on your machine. Set `hallow.clamav.enable = false;` in a host's `default.nix` to turn it off.
-- **OMP runs on the local models**, falling back to GPT, then Claude, then Gemini, when llama-server can't answer. `~/.omp/agent/models.yml` and `APPEND_SYSTEM.md` are Home Manager's. `APPEND_SYSTEM.md` makes Mermaid OMP's diagram tool, rendered with `mmdc`. `config.yml` is written once, only if it doesn't exist yet, with the model roles, the fallbacks and the Estate theme. It makes OMP ask before each command it runs, while its edits to the project go ahead (`tools.approvalMode: write`); OMP's own default approves every tool call. It also turns off the tools Hallow doesn't use: Python and JavaScript eval, browser automation and the debugger. On a machine that already has `config.yml`, set these yourself with `omp-unsandboxed config set`: `tools.approvalMode write`, `eval.py false`, `eval.js false`, `browser.enabled false` and `debug.enabled false`. It also turns off OMP's first-run setup wizard, whose theme page would replace Estate (#322); `omp-unsandboxed setup` still opens it. After that it's OMP's, so later changes to `dotfiles/.omp/agent/config.yml` won't reach a machine that already has one. Sandboxed OMP can read it but not change it, so saving a choice in `/settings` or `/model` fails there: save it in `omp-unsandboxed`, and every project gets it. Sign-ins, prompt history and transcripts are kept per project, in its sandbox home; the ones from before stay in `~/.omp`, where only `omp-unsandboxed` uses them. Keep the credentials out of the repo:
+- **Package installs wait a week** on the dev machines (#286). pnpm, npm and uv refuse package versions published less than 7 days ago, so a poisoned release is usually caught and pulled before it reaches you, and none of them runs a package's own code while installing: pnpm blocks dependencies' build scripts (allow one by name with `allowBuilds` in a project's `pnpm-workspace.yaml`), npm runs no install scripts, and uv installs only prebuilt wheels. The cost is that an urgent fix needs a deliberate exception: for pnpm, the package under `minimumReleaseAgeExclude` in the project's `pnpm-workspace.yaml`; for npm, `--min-release-age=0` or `--ignore-scripts=false` on that one command; for uv, `--exclude-newer` on that command, or a project's own `no-build = false`. A project whose `mise.toml` pins an older pnpm or npm without these settings doesn't get them. pnpm always runs the version pacman installs, never a downloaded one: when a project pins another, pnpm prints a warning and carries on (#299), and it doesn't offer `pnpm self-update` (#305). pnpm's and uv's settings are Hallow's files (`~/.config/pnpm/config.yaml` and `~/.config/uv/uv.toml`), so change them in `dotfiles/.config/`; npm's are environment variables, in `~/.config/environment.d/hallow-developer.conf`, so `~/.npmrc` stays yours, for `npm login`. On `dev-laptop` under Ryoku, those variables reached systemd's user manager but not the terminal, so npm's two settings weren't in effect there; #375 settles where they go.
+- **OMP runs in a sandbox** on the dev machines ([sandbox](docs/decisions/sandbox.md)). It sees the project it's started in, read-write, and, read-only, your global OMP settings and instructions (`config.yml`, `models.yml`, `APPEND_SYSTEM.md`, `AGENTS.md`, `themes`, `skills` and `extensions` in `~/.omp/agent`), and nothing else of yours: no `~/.ssh`, `~/.aws`, browser profiles, tokens, keyring or SSH agent, so a tricked agent has none of them to read or send. `sandbox COMMAND` does the same for anything else you don't trust, such as `sandbox pnpm install` in a new project. `sandbox --socket PATH COMMAND` also shows that one command one Unix socket of yours, and with it everything the socket's server offers; it refuses the sockets the sandbox always hides, such as the SSH agent's, the keyring's and Briarcrypt's. Each project gets a sandbox home of its own, in `~/.local/share/sandbox/homes`, so one project's caches never reach another's; a folder of repositories, such as `~/Projects`, counts as one project when you start there. Each home downloads its own caches, and nothing removes old ones: delete a project's folder there when you're done with it. Run `sandbox --check` once on each machine: it lists what the sandbox hides, and fails if any of it is visible. The cost: commits made inside aren't signed and can't be pushed. For those, and for cloud commands, run `omp-unsandboxed`, deliberately. git's own files are guarded, because a diff doesn't show them and git runs commands they name: inside, `.git/config` and `.git/hooks` are read-only, so adding a remote, setting an upstream or renaming a branch fails there (`git switch -c NAME --no-track origin/main` works). What can't be made read-only, such as a new repository in a subfolder, is compared when the command ends: `sandbox` names each change and exits 1, and changes nothing back. A tool that creates a repository on purpose is named too, and so is a change you make outside meanwhile. The report comes at the end, so until then don't run git in that project outside the sandbox; a prompt that shows git status runs git too. Any other agent CLI you install runs as you, with everything you can read, unless you start it with `sandbox`. #376 changes this: agents will run with their own sandboxes, and `sandbox` stays for untrusted builds.
+- **Outbound traffic is open.** The firewall denies what comes in, not what goes out, and Hallow doesn't run OpenSnitch, a firewall that asks about each program's outbound connections, because it would ask for each one ([host-hardening](docs/decisions/host-hardening.md)). Code you run outside the sandbox can send anything you can read.
+- **ClamAV scans where malware usually lands, weekly, on the dev machines** (the `security` circle, #286), at noon on Sundays, or at the next start if the machine was off; `gaming` has none. It covers `~/Downloads`; `~/.local/bin`, which is on PATH; what runs at login (`~/.config/autostart`, `~/.config/systemd/user`); launcher entries (`~/.local/share/applications`); the sandbox's homes, where untrusted builds write; and `/tmp`, `/var/tmp` and `/dev/shm`, which anyone can write to. `/tmp` and `/dev/shm` empty at each restart, so it only sees what's there at the time. It doesn't scan the rest of your home, such as a project's `node_modules`. The list is in `system/security/usr/local/lib/hallow/clamdscan`. It scans regular files only, so the sockets programs keep in `/tmp` aren't reported as errors (#298). It finds known malware by signature, checked for updates every two hours, and nothing it hasn't seen before. It reports to the journal and doesn't delete or move anything: read the last scan with `journalctl -u 'hallow-clamdscan@*' -n 50`. A finding marks the scan failed, and so does a real error; the journal says which. The cost is memory: the daemon keeps every signature loaded, about 980 MB measured on `dev-laptop` when it ran NixOS, and briefly holds two copies while new ones load; `systemctl status clamav-daemon` shows it on your machine.
+- **OMP runs on the local models**, falling back to GPT, then Claude, then Gemini, when llama-server can't answer. `./install` places `~/.omp/agent/models.yml` and `APPEND_SYSTEM.md`. `APPEND_SYSTEM.md` makes Mermaid OMP's diagram tool, rendered with `mmdc`. `config.yml` is written once, only if it doesn't exist yet, with the model roles, the fallbacks and the Estate theme. It makes OMP ask before each command it runs, while its edits to the project go ahead (`tools.approvalMode: write`); OMP's own default approves every tool call. It also turns off the tools Hallow doesn't use: Python and JavaScript eval, browser automation and the debugger. On a machine that already has `config.yml`, set these yourself with `omp-unsandboxed config set`: `tools.approvalMode write`, `eval.py false`, `eval.js false`, `browser.enabled false` and `debug.enabled false`. It also turns off OMP's first-run setup wizard, whose theme page would replace Estate (#322); `omp-unsandboxed setup` still opens it. After that it's OMP's, so later changes to `dotfiles/.omp/agent/config.yml` won't reach a machine that already has one. Sandboxed OMP can read it but not change it, so saving a choice in `/settings` or `/model` fails there: save it in `omp-unsandboxed`, and every project gets it. Sign-ins, prompt history and transcripts are kept per project, in its sandbox home. Keep the credentials out of the repo:
   - ChatGPT: run `/login openai-codex` in OMP, once in each project where you want that fallback.
-  - Claude: keep the key in the keyring and read it in `~/.zshrc.local`, as [Keeping secrets](#keeping-secrets) shows, with `service anthropic` and `ANTHROPIC_API_KEY`. Don't also run `/login anthropic`, because a stored sign-in wins over the key.
+  - Claude: keep the key in the keyring and read it in `~/.config/zsh/user.zsh`, as [Keeping secrets](#keeping-secrets) shows, with `service anthropic` and `ANTHROPIC_API_KEY`. Don't also run `/login anthropic`, because a stored sign-in wins over the key.
   - Gemini: the same, with `service gemini` and `GEMINI_API_KEY`. On a machine that already has `config.yml`, add `google/gemini-4-neon` to `retry.fallbackChains.default` yourself.
 
 ## Divining the repository
 
 Install the tools pinned in [mise.toml](mise.toml) with `mise trust && mise install`, run `pnpm install`, then run `./scripts/verify`.
-It checks shell formatting and lint, Markdown and YAML formatting, and that every sigil draws from the Estate palette.
-It also runs `./scripts/check-install`, which tests the CachyOS installer being built in #347 against stand-in commands; nothing uses that installer yet.
-On x86_64 Linux with Nix, it also evaluates every host with `./scripts/check-flake`, and checks that `theme/palette.json` is still what Gildframe's `paint json` prints for the Estate palette; elsewhere CI does that for you.
+It checks shell formatting and lint, Markdown and YAML formatting, and that every sigil draws from the Estate palette, and runs `./scripts/check-install`, which tests `./install` against stand-in commands.
+`./scripts/check-gildframe` checks that `theme/palette.json` is still what Gildframe's `paint json` prints for the Estate palette; it needs git and rustup, and CI runs it for you.
 
 After a change to the sandbox, run `./scripts/check-sandbox` on a dev machine.
 It tries each way around the sandbox that [design/sandbox.md](docs/design/sandbox.md#what-it-guards-against) lists, in throwaway repositories, and checks that ordinary git and OMP work still runs.
@@ -355,21 +148,20 @@ CI can't run it, because its runners restrict the user namespaces bubblewrap nee
 
 ## What was checked, and what wasn't
 
-CI evaluates every host against nixos-26.11, Home Manager release-26.11 and the locked nix-cachyos-kernel, with no build.
-It runs `nix flake check`, then evaluates each host's system derivation the way `nixos-rebuild` does, so an unfree package missing from `hallow.unfree`, a broken or insecure package, and a failed NixOS assertion all fail CI.
-That second step evaluates every package each host installs, so it takes longer than `nix flake check` alone.
+On every pull request, CI runs `./scripts/verify`, checks the system files with `nft` and systemd in an Arch Linux container, and builds Gildframe to check the palette.
+Its Packages workflow checks that every listed package exists in its repository or the AUR, and builds each of Hallow's PKGBUILDs from its pinned sha256, when a list changes and weekly.
 
 Not checked:
 
-- **A full build.** Your first `nixos-rebuild` is the real test.
-- **Hardware:** booting, running games, and that Noctalia starts on first login. If it doesn't, check `journalctl --user -u noctalia`.
-- **Noctalia's settings check**, which runs only in a build, so CI doesn't catch a setting Noctalia rejects.
+- **A real install.** `./install` has run on `dev-laptop` once; [docs/dev-laptop-reinstall.md](docs/dev-laptop-reinstall.md) lists what that run checks.
+- **Hardware:** booting with Hallow's kernel line, suspend, and running games.
 
 ## Documents
 
 - [AGENTS.md](AGENTS.md): how work is done in this repository, for agents and people: version control, checks, and Hallow's rules.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute, in short.
 - [docs/decisions/](docs/decisions/): the decision records, one per design decision, with the reasons and the alternatives.
+- [docs/design/](docs/design/README.md): the detail each decision record points to.
 - [CONVENTIONS.md](CONVENTIONS.md): Hallow's voice and vocabulary.
 - [.assets/BRAND.md](.assets/BRAND.md): Hallow's room, glyph, and motif on the estate.
 - [docs/helix-guide.md](docs/helix-guide.md): a Helix reference for working on the machine.

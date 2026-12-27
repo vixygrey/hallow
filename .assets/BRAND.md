@@ -52,4 +52,4 @@ Don't copy them here, so they can't drift.
 ## Voice
 
 - Follow the master guide's Voice section, and the estate's [Theme rules](https://github.com/vixygrey/muniment/blob/main/.assets/BRAND.md#theme-rules) for where the theme may appear.
-- Hallow's own voice and vocabulary (circles, sigils, vestments) live in [CONVENTIONS.md](../CONVENTIONS.md). Nix options, paths and commands never change for the theme.
+- Hallow's own voice and vocabulary (circles, sigils, vestments) live in [CONVENTIONS.md](../CONVENTIONS.md). Option names, paths and commands never change for the theme.

@@ -103,11 +103,8 @@ args=(
   --proc /proc
   --dev /dev
   --tmpfs /tmp
-  # The installed programs: NixOS's store and system profile, or, on CachyOS,
-  # /usr, which /bin, /sbin, /lib and /lib64 link into. /opt, where some AUR
-  # apps live, stays hidden.
-  --ro-bind-try /nix/store /nix/store
-  --ro-bind-try /run/current-system /run/current-system
+  # The installed programs: /usr, which /bin, /sbin, /lib and /lib64 link
+  # into. /opt, where some AUR apps live, stays hidden.
   --ro-bind /etc /etc
   # /bin/sh and /usr/bin/env, which scripts' first lines name, and /sys, which
   # build tools read to count CPUs. None of them holds anything of yours.

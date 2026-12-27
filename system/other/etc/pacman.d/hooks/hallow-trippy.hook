@@ -1,5 +1,5 @@
 # Trippy traces with raw sockets. Give its binary exactly that capability after
-# each install or upgrade, as NixOS's wrapper does, so it never runs as root.
+# each install or upgrade, so it never runs as root.
 # ./install grants it too, for a Trippy installed before this hook was placed.
 [Trigger]
 Operation = Install

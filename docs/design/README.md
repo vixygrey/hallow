@@ -1,6 +1,6 @@
 # Design
 
-How Hallow's hosts, desktop, sandbox, and flake inputs are set up, in detail.
+How Hallow's hosts, desktop, sandbox, palette, and packages are set up, in detail.
 The [decision records](../decisions/README.md) say what was chosen and why; these pages are the reference they point to.
 Each names its record.
 
@@ -11,7 +11,7 @@ Design that isn't built yet opens with `> **Target design, not built:** #N.`, na
 | Design | Status |
 | :--- | :--- |
 | [Desktop](desktop.md) | built |
-| [Flake inputs](flake-inputs.md) | built |
+| [Gildframe pin](gildframe-pin.md) | built |
 | [Host hardening](host-hardening.md) | built |
 | [Package sources](package-sources.md) | built |
 | [Palette](palette.md) | built |

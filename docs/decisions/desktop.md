@@ -12,7 +12,7 @@ The cost is depending on Ryoku's commands and `user_edits`, and a Hub change to 
 
 ## Decision
 
-[design/desktop.md](../design/desktop.md#desktop) holds how each kind of file reaches the machine, read from Ryoku 2.0.4's source; the NixOS hosts keep Noctalia until the cut-over in #347.
+[design/desktop.md](../design/desktop.md#desktop) holds how each kind of file reaches the machine, read from Ryoku 2.0.4's source.
 
 - Each file goes in the way `ryoku owner` reports for its kind: a fork in `user_edits/`, `kitty/user.conf`, the Estate rice for seeds Ryoku hands over once, or a plain copy.
 - The Estate rice adds Helix as your editor without replacing your Hub choices.
@@ -35,3 +35,4 @@ The cost is depending on Ryoku's commands and `user_edits`, and a Hub change to 
 - 2026-12-19: moved from ADR-0018 to this topic file, with its detail in [design.md](../design/README.md).
 - 2026-12-20: rewritten in #347 for Ryoku 2.x on CachyOS; [the last text](https://github.com/vixygrey/hallow/blob/80fe14c6135f6a9ef5ca665e030606ab97d5611a/docs/decisions/desktop.md).
 - 2026-12-21: trimmed to Muniment's limits with the same decision: Noctalia and Ryoku on NixOS become one option, and the check before adding a file is `ryoku owner` in the first rule (#359); [the last text](https://github.com/vixygrey/hallow/blob/bd78fe134bd8e7ab79654b96c29aa088e9825ffd/docs/decisions/desktop.md).
+- 2026-12-27: the NixOS hosts' Noctalia goes from the decision, because no machine runs NixOS and the flake is gone (#374); [the old text](https://github.com/vixygrey/hallow/blob/c17fb34d037d3f3b4bfbd61a25fba2083bf6c482/docs/decisions/desktop.md).

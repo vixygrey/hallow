@@ -2,7 +2,7 @@
 # Check that theme/palette.json is still Gildframe's output for its estate.kdl,
 # at the Gildframe commit theme/gildframe.rev pins (the palette decision): fetch
 # Gildframe at that commit, build it, and run `gildframe paint json --check`.
-# Needs git, jq and rustup, which installs the Rust release Gildframe's
+# Needs git and rustup, which installs the Rust release Gildframe's
 # rust-toolchain.toml names. Builds are kept in ~/.cache/hallow/gildframe, one
 # for each commit. CI's palette job runs it.
 set -euo pipefail
@@ -17,14 +17,6 @@ die() {
 
 rev="$(<theme/gildframe.rev)"
 [[ "$rev" =~ ^[0-9a-f]{40}$ ]] || die "theme/gildframe.rev doesn't hold a full Gildframe commit hash."
-
-# Until the cut-over in #347, flake.lock pins Gildframe for the nix job too, and
-# both must check the same commit.
-if [[ -e flake.lock ]]; then
-  locked="$(jq -r '.nodes.gildframe.locked.rev' flake.lock)"
-  [[ "$locked" == "$rev" ]] ||
-    die "flake.lock pins Gildframe at $locked, but theme/gildframe.rev at $rev; they must agree."
-fi
 
 src="${XDG_CACHE_HOME:-$HOME/.cache}/hallow/gildframe/$rev"
 # .fetched marks a complete checkout, so one that was interrupted starts again.

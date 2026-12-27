@@ -16,7 +16,7 @@ Git is the only version control tool on the hosts, so the sandbox shows and prot
   - the project, read-write: the git repository holding the current directory, or the current directory outside one; your home itself is refused;
   - a home of its own for the project, read-write and kept between runs, for caches and the tools' state ([below](#a-home-per-project));
   - read-only, from your home: git's, mise's, pnpm's and uv's settings, and the tools mise, rustup, pnpm and uv installed (`~/.config/{git,mise,pnpm,uv}`, `~/.gitconfig`, `~/.local/share/mise`, `~/.rustup`, `~/.local/bin`, `~/.local/share/pnpm`);
-  - read-only, from the system: `/etc`, `/bin`, `/usr`, `/sys`, the name-service and DNS sockets, and, where they exist, NixOS's `/nix/store` and `/run/current-system` (where Home Manager installs your packages) or CachyOS's `/sbin`, `/lib` and `/lib64`, which link into `/usr`; CachyOS's `/opt`, where some AUR apps live, stays hidden.
+  - read-only, from the system: `/etc`, `/bin`, `/usr`, `/sys`, the name-service and DNS sockets, and `/sbin`, `/lib` and `/lib64`, which link into `/usr`; CachyOS's `/opt`, where some AUR apps live, stays hidden.
   - Nothing else: no `~/.ssh`, `~/.aws`, browser profiles, `~/.config/gh`, `~/.npmrc` or `~/.cargo/credentials.toml`, and no `$XDG_RUNTIME_DIR`, so no D-Bus, keyring, SSH agent or herdr socket.
 - **Plain `omp` is sandboxed**: the `other` circle's `omp` runs OMP in the sandbox, with its settings and state as [below](#omps-settings-and-state). `omp-unsandboxed` runs it without the sandbox, for what needs your keys: signing, pushing, cloud commands.
 - **On CachyOS**, `./install` places `pkgs/sandbox.sh` as `/usr/local/bin/sandbox` (developer circle), and the `omp` and `omp-unsandboxed` wrappers beside it (other circle), root-owned, so nothing running as you can swap them.
@@ -92,7 +92,7 @@ llama-server stays as it is, with `LLAMA_SERVER_SLOTS_DEBUG` unset.
 - herdr's sidebar status and OMP skill don't work for sandboxed OMP: the herdr socket can launch commands outside the sandbox, so it stays hidden. `omp-unsandboxed` keeps them, without the protection.
 - A tool that reads config from your home that isn't on the list doesn't see it; adding a path to the list is a reviewed change to `pkgs/sandbox.sh`.
 - A project's sandbox home keeps caches between runs, so a poisoned cache entry can reach a later sandboxed build of that project, but never your real home.
-- `sandbox --check` runs on a machine: CI's runners restrict the user namespaces bubblewrap needs, so it isn't part of `check-flake`.
+- `sandbox --check` runs on a machine: CI's runners restrict the user namespaces bubblewrap needs, so it isn't part of `./scripts/verify`.
 - A planted hook or changed git configuration is stopped, and the ways around that are reported when the command ends.
 - **The report comes at the end.** Git run outside while the sandbox is still running, including by a prompt that shows git status, can still run something planted. Closing that would need a separate clone for the sandboxed work.
 - The project's own files stay writable, so a changed `package.json` script or test still runs when you run it. A diff shows those.

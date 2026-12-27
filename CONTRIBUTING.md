@@ -19,19 +19,19 @@ This page is the short version for people; [AGENTS.md](AGENTS.md) has the full r
    Your commits land unchanged, with your signatures, and GitHub signs the merge commit.
    Keep the branch current by rebasing it, never by merging `main` into it.
 
-Preview a change to a host with `nh os switch`, which shows what will change before it switches.
+Preview a change to a host with `./install --dry-run`, which shows what would change and changes nothing.
 
-To try a branch on an installed machine, put its commits on top of your own `main`, never check the branch out.
-Your machine's `hardware-configuration.nix` lives only in your local commit from README step 6; a branch has the placeholder, and switching to it would point the machine at disks it doesn't have (#301):
+To try a branch on a machine, check it out in your clone, preview it, then apply it:
 
 ```sh
-cd ~/nixos-config
 git fetch origin
-git switch -c try-branch main
-git cherry-pick main..origin/<branch>   # the branch's commits, onto yours
-nh os switch --ask
-git switch main && git branch -D try-branch   # afterwards; switch again to go back
+git switch --detach origin/<branch>
+./install --dry-run
+./install
+git switch main && ./install   # afterwards, to go back
 ```
+
+Going back removes the files the branch placed and Hallow no longer ships, but packages the branch installed stay until you remove them with pacman.
 
 User-facing text follows the voice and vocabulary in [CONVENTIONS.md](CONVENTIONS.md).
 A change to a design decision starts with a new decision record, never an edit to an accepted one.

@@ -1,7 +1,7 @@
 # Reinstalling dev-laptop on CachyOS
 
 The runbook for step 7 of #347: reinstall `dev-laptop` from Ryoku's CachyOS ISO, run `./install`, and check on the machine what CI can't.
-The installer stays unwired until the cut-over (step 8), so this is the only place that says how to run it.
+Until #375 rewrites it for CachyOS's Hyprland and Noctalia edition, this is the only place that says how to run the installer.
 Every check below has been read from the source or run in tests, but not yet on this machine; that is what this run is for.
 
 ## Before you start
