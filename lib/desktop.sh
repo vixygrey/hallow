@@ -1,38 +1,41 @@
-# Hallow's files in your home, the Estate look, and the Ryoku settings Hallow
-# changes. Sourced by ./install. The desktop decision says why each file goes
-# where it does.
+# Hallow's files in your home. Sourced by ./install. The desktop decision says
+# why each file goes where it does.
 #
-# Ryoku owns the desktop and ~/.config/ryoku. Hallow places its own copy of a
-# file only where Ryoku ships none, or where Ryoku's way in for that file is a
-# copy of Hallow's: a fork in ~/.config/ryoku/user_edits/ for a file Ryoku lays
-# on every update, and kitty/user.conf, which Ryoku's kitty.conf includes last.
-# Fastfetch's config and starship.toml are Ryoku's seeds, which the Estate rice
-# and Ryoku's Starship layouts fill in.
+# CachyOS's edition places its own files in your home from /etc/skel, and they
+# stay its: Hallow loads its own file from each with a line lib/edition.sh
+# manages (hallow.lua from hyprland.lua, hallow.conf from kitty.conf and
+# hallow.zsh from ~/.zshrc), or sits beside it where the program reads a whole
+# folder (Noctalia's hallow.toml) or a later file (uwsm's env.d). Umbriel's
+# config.toml is Hallow's whole file, since CachyOS ships none; it includes
+# Umbriel's own.
 
 # The home the files are placed in. Tests point HOME at a scratch folder.
 HALLOW_HOME="$HOME"
 HALLOW_USER_MANIFEST=".local/state/hallow/manifest"
-# A copy of what the Estate look was last applied from, so it's applied again
-# only when one of Hallow's inputs changes, and a change made in Ryoku's Hub
-# stays until then.
-HALLOW_LOOK_STATE=".local/state/hallow/look"
 
 # circle|where in your home|the repository's file. An empty circle is every host.
 HALLOW_USER_FILES=(
-  "|.config/bat/config|ryoku/bat/config"
+  "|.config/bat/config|dotfiles/.config/bat/config"
   "|.config/bat/themes/Estate.tmTheme|dotfiles/.config/bat/themes/Estate.tmTheme"
+  "|.config/btop/btop.conf|dotfiles/.config/btop/btop.conf"
   "|.config/btop/themes/estate.theme|dotfiles/.config/btop/themes/estate.theme"
+  "|.config/environment.d/hallow-session.conf|dotfiles/.config/environment.d/hallow-session.conf"
+  "|.config/fastfetch/config.jsonc|dotfiles/.config/fastfetch/config.jsonc"
   "|.config/helix/config.toml|dotfiles/.config/helix/config.toml"
   "|.config/helix/themes/estate.toml|dotfiles/.config/helix/themes/estate.toml"
-  "|.config/kitty/user.conf|dotfiles/.config/kitty/kitty.conf"
-  "|.config/ryoku/user_edits/btop/btop.conf|dotfiles/.config/btop/btop.conf"
-  "|.config/ryoku/user_edits/pip/pip.conf|ryoku/pip/pip.conf"
-  "|.config/ryoku/user_edits/yazi/yazi.toml|dotfiles/.config/yazi/yazi.toml"
-  "|.config/starship/layouts/estate.toml|dotfiles/.config/starship.toml"
+  "|.config/hypr/hallow.lua|dotfiles/.config/hypr/hallow.lua"
+  "|.config/kitty/hallow.conf|dotfiles/.config/kitty/hallow.conf"
+  "|.config/noctalia/hallow.toml|dotfiles/.config/noctalia/hallow.toml"
+  "|.config/noctalia/palettes/Estate.json|theme/noctalia.json"
+  "|.config/starship.toml|dotfiles/.config/starship.toml"
+  "|.config/umbriel/config.toml|dotfiles/.config/umbriel/config.toml"
+  "|.config/uwsm/env.d/hallow|dotfiles/.config/uwsm/env.d/hallow"
   "|.config/vivid/themes/estate.yml|dotfiles/.config/vivid/themes/estate.yml"
   "|.config/yazi/theme.toml|dotfiles/.config/yazi/theme.toml"
+  "|.config/yazi/yazi.toml|dotfiles/.config/yazi/yazi.toml"
+  "|.config/zsh/hallow.zsh|dotfiles/.config/zsh/hallow.zsh"
   "|Desktop/helix-guide.md|docs/helix-guide.md"
-  "developer|.config/environment.d/hallow-developer.conf|ryoku/environment.d/hallow-developer.conf"
+  "developer|.config/environment.d/hallow-developer.conf|dotfiles/.config/environment.d/hallow-developer.conf"
   "developer|.config/pnpm/config.yaml|dotfiles/.config/pnpm/config.yaml"
   "developer|.config/uv/uv.toml|dotfiles/.config/uv/uv.toml"
   "other|.config/lazydocker/config.yml|dotfiles/.config/lazydocker/config.yml"
@@ -48,8 +51,7 @@ HALLOW_USER_FILES=(
 HALLOW_USER_SEEDS=(
   "other|.omp/agent/config.yml|dotfiles/.omp/agent/config.yml"
 )
-# Generated from the files above when ./install runs.
-HALLOW_THEME_DIR=".local/share/ryoku/themes/estate"
+# Generated from vivid's Estate theme when ./install runs.
 HALLOW_LSCOLORS=".config/environment.d/hallow.conf"
 
 # circle|unit: user units in /etc/systemd/user/ (system/<circle>/) that are
@@ -59,45 +61,22 @@ HALLOW_USER_UNITS=(
   "ai|llama-server.service"
 )
 
-# Helix is the editor: the Estate rice sets EDITOR and VISUAL, and the editor
-# Ryoku's launcher opens.
-HALLOW_EDITOR="hx"
-HALLOW_EDITOR_APP="kitty -e hx"
-# Ryoku's palette engine leaves Yazi alone, so Hallow's yazi theme stays.
-# Ryoku merges this into its per-app list, keeping your other choices.
-HALLOW_MATUGEN='{"templates":{"yazi":false}}'
-
 # in_circles CIRCLE: true for an empty circle or one this host turns on.
 in_circles() {
   [[ -z "$1" || " ${HALLOW_CIRCLES[*]} " == *" $1 "* ]]
 }
 
 # stage_desktop: put every file Hallow would place in your home under
-# $HALLOW_STAGE/files, and what the Estate look is applied from under
-# $HALLOW_STAGE/look, so both can be compared with what the machine has.
+# $HALLOW_STAGE/files, so each can be compared with what your home has.
 stage_desktop() {
   HALLOW_STAGE="$(mktemp -d)"
   trap 'rm -rf -- "$HALLOW_STAGE"' EXIT
-  local files="$HALLOW_STAGE/files" look="$HALLOW_STAGE/look" entry circle path source
+  local files="$HALLOW_STAGE/files" entry circle path source
   for entry in "${HALLOW_USER_FILES[@]}"; do
     IFS='|' read -r circle path source <<<"$entry"
     in_circles "$circle" || continue
     install -D -m 0644 -- "$HALLOW_ROOT/$source" "$files/$path"
   done
-
-  # The Estate colours as a Ryoku colour theme, from theme/palette.json.
-  mkdir -p -- "$files/$HALLOW_THEME_DIR"
-  jq '.colors as $c | {dark: {
-      mPrimary: $c.lilac, mOnPrimary: $c.bg,
-      mSecondary: $c.blush, mOnSecondary: $c.bg,
-      mTertiary: $c.rose, mOnTertiary: $c.bg,
-      mError: $c.red, mOnError: $c.bg,
-      mSurface: $c.bg, mOnSurface: $c.fg,
-      mSurfaceVariant: $c.panel, mOnSurfaceVariant: $c.muted,
-      mOutline: $c.selection, mShadow: $c.black}}' \
-    "$HALLOW_ROOT/theme/palette.json" >"$files/$HALLOW_THEME_DIR/scheme.json" ||
-    die "cannot make the Estate colour theme from theme/palette.json."
-  printf '{"label": "Estate", "provider": "local"}\n' >"$files/$HALLOW_THEME_DIR/meta.json"
 
   # llama-server's presets, with the models' folder filled in.
   if in_circles ai; then
@@ -115,13 +94,6 @@ stage_desktop() {
     HALLOW_LSCOLORS_LATE=1
   fi
 
-  mkdir -p -- "$look"
-  cp -- "$HALLOW_ROOT/ryoku/rices/estate/rice.json" "$look/rice.json"
-  cp -- "$HALLOW_ROOT/dotfiles/.config/fastfetch/config.jsonc" "$look/fastfetch.jsonc"
-  cp -- "$files/.config/starship/layouts/estate.toml" "$look/starship.toml"
-  cp -- "$files/$HALLOW_THEME_DIR/scheme.json" "$look/scheme.json"
-  printf 'editor=%s\neditor app=%s\npalette engine=%s\n' \
-    "$HALLOW_EDITOR" "$HALLOW_EDITOR_APP" "$HALLOW_MATUGEN" >"$look/settings"
 }
 
 # stage_lscolors: LS_COLORS from vivid's Estate theme, for every program the
@@ -148,18 +120,12 @@ staged_paths() {
 }
 
 # plan_desktop: set PLAN_USER_WRITE, PLAN_USER_REMOVE and PLAN_USER_MANIFEST
-# as plan_system does for your home, PLAN_VAULT when Ryoku's vault is still
-# wired into the coding agents, PLAN_KEYRING when the keyring doesn't unlock at
-# login, PLAN_LOOK when the Estate look's inputs changed since it was last
-# applied, and HALLOW_SESSION when this runs inside a Ryoku session, which the
-# keyring and the look need.
+# as plan_system does for your home, PLAN_USER_SEED to the files placed once
+# that are missing, and PLAN_USER_ENABLE to your units that aren't enabled.
 plan_desktop() {
   PLAN_USER_WRITE=()
   PLAN_USER_REMOVE=()
   PLAN_USER_MANIFEST=0
-  PLAN_VAULT=0
-  PLAN_KEYRING=0
-  PLAN_LOOK=0
   PLAN_USER_SEED=()
   PLAN_USER_ENABLE=()
 
@@ -193,37 +159,12 @@ plan_desktop() {
   fi
   [[ "${USER_MANIFEST[*]}" == "${staged[*]}" ]] || PLAN_USER_MANIFEST=1
 
-  [[ -e "$HALLOW_HOME/.local/state/ryoku/vault-unwired" ]] || PLAN_VAULT=1
-
-  keyring_mode
-  if [[ "$KEYRING_MODE" != unlock-on-login ]]; then
-    PLAN_KEYRING=1
-    check_no_autologin
-  fi
-
-  if [[ -d "$HALLOW_HOME/$HALLOW_LOOK_STATE" ]]; then
-    local status=0
-    diff -r -q -- "$HALLOW_STAGE/look" "$HALLOW_HOME/$HALLOW_LOOK_STATE" >/dev/null || status=$?
-    case "$status" in
-    0) ;;
-    1) PLAN_LOOK=1 ;;
-    *) die "cannot compare the Estate look with $HALLOW_HOME/$HALLOW_LOOK_STATE (diff exit $status)." ;;
-    esac
-  else
-    PLAN_LOOK=1
-  fi
-
   local unit
   for entry in "${HALLOW_USER_UNITS[@]}"; do
     IFS='|' read -r circle unit <<<"$entry"
     in_circles "$circle" || continue
     systemctl --user is-enabled --quiet -- "$unit" 2>/dev/null || PLAN_USER_ENABLE+=("$unit")
   done
-
-  HALLOW_SESSION=0
-  if systemctl --user is-active --quiet ryoku-session.target 2>/dev/null; then
-    HALLOW_SESSION=1
-  fi
 }
 
 # read_user_manifest: set USER_MANIFEST to the paths the manifest in your home
@@ -238,34 +179,6 @@ read_user_manifest() {
       die "$file:$number: '$line' is not a path Hallow placed in your home."
     USER_MANIFEST+=("$line")
   done <"$file"
-}
-
-# keyring_mode: set KEYRING_MODE to the keyring mode Ryoku recorded, or to
-# nothing when it recorded none. It sets a variable rather than printing, so
-# that die stops the install.
-keyring_mode() {
-  local file="$HALLOW_HOME/.config/ryoku/keyring.json"
-  KEYRING_MODE=""
-  [[ -e "$file" ]] || return 0
-  KEYRING_MODE="$(jq -r '.mode // empty' "$file")" ||
-    die "cannot read the keyring mode from $file." \
-      "Fix or remove it, then run ./install again; Ryoku writes it afresh when the mode is set."
-}
-
-# check_no_autologin: unlock-on-login unlocks the keyring with the password you
-# sign in with, so SDDM must ask for one.
-check_no_autologin() {
-  local files=() file
-  for file in "$HALLOW_SYSROOT/etc/sddm.conf" "$HALLOW_SYSROOT"/etc/sddm.conf.d/*.conf; do
-    [[ -e "$file" ]] && files+=("$file")
-  done
-  ((${#files[@]})) || return 0
-  if awk '/^[[:space:]]*\[/ { autologin = ($0 ~ /^[[:space:]]*\[Autologin\]/) }
-      autologin && /^[[:space:]]*User[[:space:]]*=[[:space:]]*[^[:space:]]/ { found = 1 }
-      END { exit !found }' "${files[@]}"; then
-    die "SDDM signs you in automatically, so there is no password to unlock the keyring with." \
-      "Remove User= from the [Autologin] section in $HALLOW_SYSROOT/etc/sddm.conf.d, then run ./install again."
-  fi
 }
 
 apply_user_files() {
@@ -306,20 +219,17 @@ apply_user_files() {
 # user_reload_for PATH...: run what each changed or removed path in your home
 # needs, once.
 user_reload_for() {
-  local materialize=0 bat=0 environment=0 presets=0 path
+  local bat=0 environment=0 presets=0 path
   for path in "$@"; do
     case "$path" in
-    .config/ryoku/user_edits/*) materialize=1 ;;
     .config/bat/themes/*) bat=1 ;;
-    .config/environment.d/*) environment=1 ;;
+    .config/environment.d/* | .config/uwsm/*) environment=1 ;;
     .config/llama.cpp/models.ini) presets=1 ;;
+    # Hyprland, Umbriel, Noctalia and Luciole read their files again when they
+    # change; kitty, zsh and the rest read theirs when they start.
     *) ;;
     esac
   done
-  if ((materialize)); then
-    say "Laying Hallow's forks over Ryoku's files"
-    ryoku materialize
-  fi
   if ((bat)); then
     say "Rebuilding bat's theme cache"
     bat cache --build >/dev/null
@@ -329,57 +239,6 @@ user_reload_for() {
     systemctl --user try-restart llama-server.service
   fi
   if ((environment)); then
-    say "The variables in ~/.config/environment.d change at your next login."
+    say "The session's variables in ~/.config/environment.d and ~/.config/uwsm change at your next login."
   fi
-}
-
-apply_vault() {
-  say "Unwiring Ryoku's vault from the coding agents"
-  ryoku vault unwire
-}
-
-apply_keyring() {
-  say "Unlocking the keyring at login"
-  ryoku keyring set unlock-on-login
-}
-
-# apply_look: the palette engine's per-app list, the Estate rice with Hallow's
-# editor merged into your environment and default apps, the Starship layout,
-# then the colour theme, last, so the rice can't leave another theme selected.
-apply_look() {
-  local rices="$HALLOW_HOME/.config/ryoku/rices/estate" desktop="$HALLOW_HOME/.config/ryoku/desktop.json"
-  local current='{}'
-  if [[ -e "$desktop" ]]; then
-    current="$(jq -c . "$desktop")" || die "cannot read Ryoku's settings in $desktop."
-  fi
-
-  say "Applying the Estate look"
-  ryoku-hub matugen set "$HALLOW_MATUGEN"
-
-  # The rice's env and apps layers replace those lists whole, so they carry
-  # your current entries, with only Hallow's editor added or changed.
-  mkdir -p -- "$rices"
-  jq --argjson current "$current" --arg editor "$HALLOW_EDITOR" --arg app "$HALLOW_EDITOR_APP" '
-    ([$current.desktop // {}] + [($current.wm // {})[] | objects]) as $sections
-    | ($sections | map(.env // empty) | last // []) as $env
-    | ($sections | map(.apps // empty) | last // {}) as $apps
-    | .layers.env = ([$env[] | select(.key != "EDITOR" and .key != "VISUAL")]
-        + [{key: "EDITOR", value: $editor}, {key: "VISUAL", value: $editor}])
-    | .layers.apps = ($apps + {editor: $app})' \
-    "$HALLOW_STAGE/look/rice.json" >"$rices/rice.json" ||
-    die "cannot write the Estate rice to $rices/rice.json."
-  install -m 0644 -- "$HALLOW_STAGE/look/fastfetch.jsonc" "$rices/fastfetch.jsonc"
-  ryoku-hub rice apply estate input env apps
-  # Ryoku ignores a failed copy of the rice's Fastfetch config, so check it.
-  cmp -s -- "$HALLOW_STAGE/look/fastfetch.jsonc" "$HALLOW_HOME/.config/fastfetch/config.jsonc" ||
-    die "the Estate rice did not install Hallow's Fastfetch config at ~/.config/fastfetch/config.jsonc."
-  # Fixed palettes show the readout and the prompt in Hallow's own colours.
-  ryoku-hub fastfetch palette fixed
-  ryoku-hub starship set estate
-  ryoku-hub starship palette fixed
-  ryoku-shell theme estate
-
-  rm -rf -- "$HALLOW_HOME/$HALLOW_LOOK_STATE"
-  mkdir -p -- "$HALLOW_HOME/$HALLOW_LOOK_STATE"
-  cp -R -- "$HALLOW_STAGE/look/." "$HALLOW_HOME/$HALLOW_LOOK_STATE/"
 }

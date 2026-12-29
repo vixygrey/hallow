@@ -1,8 +1,28 @@
-# Every host, whatever its circles turn on: what Hallow adds to the desktop
-# Ryoku installs. One package per line, from the official Arch or CachyOS
-# repositories (the package-sources decision).
+# Every host, whatever its circles turn on: what Hallow adds to CachyOS's
+# Hyprland and Noctalia edition. One package per line, from the official Arch
+# or CachyOS repositories (the package-sources decision).
 
-# The editor. Ryoku's Neovim stays installed: it is Ryoku's locked editor role.
+# The editor.
 helix
-# Linux Libertine, the Estate serif.
+# Linux Libertine, the Estate serif, and the terminal's JetBrains Mono.
 ttf-linux-libertine
+ttf-jetbrains-mono-nerd
+# The rest of the Noctalia suite: Umbriel, the other session at the login
+# screen, and Luciole, the file manager. The edition brings Noctalia and its
+# greeter.
+umbriel
+luciole
+# The Secret Service your login password unlocks through greetd's PAM file. The
+# edition asks for one and brings none.
+gnome-keyring
+# Zen, the default browser on every host. From CachyOS's repositories.
+zen-browser-bin
+# Hallow's zsh file starts the Estate prompt and readout in every shell.
+starship
+fastfetch
+# Files to and from phones on the LAN, through the port Hallow's firewall opens.
+# From CachyOS's repositories.
+localsend
+# The AUR helper ./install installs the AUR lists with. From CachyOS's
+# repositories.
+yay

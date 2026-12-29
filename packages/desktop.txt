@@ -2,3 +2,5 @@
 # Arch or CachyOS repositories (the package-sources decision).
 
 libreoffice-fresh
+mpv
+pavucontrol

@@ -1,8 +1,8 @@
-# Reinstalling dev-laptop on CachyOS
+# Reinstalling dev-laptop on CachyOS's Hyprland and Noctalia edition
 
-The runbook for step 7 of #347: reinstall `dev-laptop` from Ryoku's CachyOS ISO, run `./install`, and check on the machine what CI can't.
-Until #375 rewrites it for CachyOS's Hyprland and Noctalia edition, this is the only place that says how to run the installer.
-Every check below has been read from the source or run in tests, but not yet on this machine; that is what this run is for.
+The runbook for #375: reinstall `dev-laptop` from the CachyOS ISO with its Hyprland and Noctalia edition, run `./install`, and check on the machine what CI can't.
+`dev-desktop` and `gaming` follow the same steps with their own hostname, once `dev-laptop` passes.
+Every check below has been read from the source or run in tests, but not yet on a machine over the edition; that is what this run is for.
 
 ## Before you start
 
@@ -14,18 +14,18 @@ Back up what the reinstall would lose, somewhere off the laptop:
 - `~/.zshrc.local`, and anything else of yours in your home;
 - your SSH and signing keys, if they live only on this laptop.
 
-## Install CachyOS with Ryoku
+## Install CachyOS
 
-1. Boot Ryoku's CachyOS ISO and install, with these choices:
+1. Boot the CachyOS ISO and install, with these choices:
+   - **Limine** as the bootloader: Hallow's kernel line goes in `/etc/default/limine`, and `./install` refuses a machine without it;
+   - **Hyprland** at the desktop step, which installs the Hyprland and Noctalia edition (`cachyos-hypr-noctalia`);
    - the hostname `dev-laptop`, which `./install` reads to pick the host;
    - your login name `grey`;
-   - **automatic login off**: `./install` sets the keyring to unlock with your login password, and refuses while SDDM signs you in automatically;
-   - **Ryoku's optional downloads off**, OMP above all: Hallow installs OMP behind the sandbox, and Ryoku's copy would land in `~/.local/bin`, ahead of it.
-2. Sign in to the Ryoku desktop, and bring the system up to date, since `./install` refuses to run with updates pending:
+   - **automatic login off**: your login password unlocks the keyring, and `./install` refuses while greetd signs you in automatically.
+2. Sign in at the login screen with `Hyprland (uwsm-managed)`, and bring the system up to date, since `./install` refuses to run with updates pending:
 
    ```sh
    sudo pacman -Syu
-   ryoku update
    ```
 
    Reboot if the kernel changed.
@@ -34,7 +34,8 @@ Back up what the reinstall would lose, somewhere off the laptop:
 
 ## Run the installer
 
-From a terminal on the Ryoku desktop, not over SSH: the keyring and the Estate look need your Ryoku session.
+From kitty in your desktop session, not over SSH, so your default apps are set for that session.
+The installer's shell is fish until `./install` makes zsh your login shell; the commands below work in either.
 
 ```sh
 git clone https://github.com/vixygrey/hallow.git ~/Code/estate/hallow
@@ -42,48 +43,51 @@ cd ~/Code/estate/hallow
 ./install --dry-run
 ```
 
-Read the plan: the packages, Hallow's own builds and AUR packages, the system files, the units, the kernel line, the files in your home, the vault, the keyring and the look.
+Read the plan: the packages, Hallow's own builds and AUR packages, the system files, the units, the kernel line, the files in your home, Hallow's lines in the edition's files, the plain Hyprland session, the login screen's default session, ufw, your login shell, your default apps, and the record of `/etc/skel`.
 Then apply it:
 
 ```sh
 ./install
 ```
 
-It asks once, and asks for your password where it uses sudo or Ryoku asks for an administrator.
+It asks once, and asks for your password where it uses sudo.
 When it ends with "Host dev-laptop is set up.", check the kernel command line the next boot will use, before rebooting:
 
 ```sh
 grep -n -A1 hallow /etc/default/limine           # the mark, then Hallow's KERNEL_CMDLINE line
-limine-entry-tool --get-cmdline linux-cachyos    # root= and the others, then quiet splash, Hallow's parameters
+limine-entry-tool --get-cmdline linux-cachyos    # root= and the others, then Hallow's parameters
 ```
 
 The second command prints the parameters `limine-entry-tool` builds the boot entry from.
 They must hold `root=` and your disk's other parameters, and no `"` or `#`.
-If they don't, don't reboot: post the output on #347.
+If they don't, don't reboot: post the output on #375.
 
-Then reboot, so the kernel line, the user manager's memory limit and the environment variables take effect.
+Then reboot, so the kernel line, the user manager's memory limit, the login shell and the environment variables take effect.
 
 If the boot stops in an emergency shell, press `E` on the CachyOS entry in Limine's menu, delete Hallow's parameters from its `cmdline:` line, and press `F10` to boot once without them.
-Then delete the mark and the line after it from `/etc/default/limine`, run `sudo limine-mkinitcpio`, and post what the emergency shell printed on #347.
+Then delete the mark and the line after it from `/etc/default/limine`, run `sudo limine-mkinitcpio`, and post what the emergency shell printed on #375.
 
-After the reboot, sign in and run it again; it should change nothing:
+After the reboot, sign in and run it again from the clone; it should change nothing:
 
 ```sh
+cd ~/Code/estate/hallow
 ./install --dry-run   # Nothing to change: this machine already matches host dev-laptop.
 ```
 
 ## Check it
 
 Note each result.
-A check that fails gets a Grievance issue, and the fix lands before the cut-over.
+A check that fails gets a Grievance issue, and the fix lands before `dev-desktop` and `gaming` follow.
+Run every `./install` and `./scripts/…` command from the clone, `~/Code/estate/hallow`.
 
 ### Host hardening
 
 ```sh
-sudo nft list tables                      # inet hallow beside Ryoku's ryoku_kill_switch
+sudo nft list tables                      # inet hallow, and the container runtimes' tables once they run; no ufw tables
+systemctl status ufw.service              # Unit ufw.service could not be found
 sudo nft list table inet hallow           # drop policy, LocalSend's 53317 accepted
 systemctl status hallow-firewall.service
-sysctl kernel.dmesg_restrict kernel.yama.ptrace_scope kernel.unprivileged_bpf_disabled \
+sudo sysctl kernel.dmesg_restrict kernel.yama.ptrace_scope kernel.unprivileged_bpf_disabled \
   net.core.bpf_jit_harden kernel.kexec_load_disabled dev.tty.legacy_tiocsti
 cat /proc/cmdline                         # slab_nomerge … vsyscall=none ttm.pages_limit=12582912 ttm.page_pool_size=12582912
 journalctl --disk-usage
@@ -93,39 +97,55 @@ systemd-analyze cat-config systemd/coredump.conf | grep -E 'Storage|ProcessSizeM
 
 Send a file to the laptop with LocalSend from another device, and check it asks before accepting.
 
-### Ryoku leaves Hallow's settings alone
+### Updates leave Hallow's settings alone
 
 ```sh
-grep -A1 hallow /etc/default/limine      # Hallow's mark and line, once
-ryoku doctor
-ryoku update
-grep -A1 hallow /etc/default/limine      # still there, once
-./install --dry-run                       # still nothing to change
+grep -A1 hallow /etc/default/limine /etc/pacman.conf /etc/pam.d/greetd   # each mark and line, once
+sudo pacman -Syu                          # reboot if the kernel changed
+grep -A1 hallow /etc/default/limine /etc/pacman.conf /etc/pam.d/greetd   # still there, once
+ls /usr/share/wayland-sessions            # no hyprland.desktop
+./install --dry-run                       # nothing to change, or only the files the update changed in /etc/skel, named
 ```
 
-### The desktop
+### The login screen
 
-- The Estate colours, fonts and window look are on, and Fastfetch shows the CachyOS logo in Estate colours.
-- In a new kitty window: `echo $EDITOR $VISUAL` prints `hx hx`, and Starship shows Hallow's prompt.
-- Ryoku's launcher opens Helix as the editor.
-- The Hub's Environment page still holds anything you added there before, beside `EDITOR` and `VISUAL`.
-- `ryoku keyring status` reports unlock-on-login, and nothing asks for the keyring's password after you sign in.
-- `ryoku vault status` reports the wiring opted out, and `~/.omp/agent/AGENTS.md` has no `ryoku-vault` block.
-- `pip install --user requests` refuses with `externally-managed-environment`.
+- The login screen offers `Umbriel`, selected first, and `Hyprland (uwsm-managed)`, and no plain `Hyprland`.
+- It asks for your password; `sudo grep allow_empty_password /var/lib/noctalia-greeter/greeter.toml` prints `false`, unless fingerprint login is set up.
+- After you sign in, nothing asks for the keyring's password, and `secret-tool store --label=check service hallow-check` then `secret-tool lookup service hallow-check` round-trips; remove it with `secret-tool clear service hallow-check`.
+
+### Each session
+
+Sign in once with `Umbriel` and once with `Hyprland (uwsm-managed)`, and in each:
+
+- Noctalia's bar shows, in the Estate colours and Linux Libertine, and the windows have Estate borders with small gaps and rounding.
+- The touchpad clicks only when pressed, with two fingers for a right click, and doesn't scroll in reverse.
+- In a new kitty window, a little transparent, in JetBrains Mono: Fastfetch's readout, then Hallow's Starship prompt, never Powerlevel10k's setup wizard.
+- `echo $SHELL $EDITOR $VISUAL $BROWSER` prints `/usr/bin/zsh hx hx zen-browser`.
+- `cd ~/.confg` doesn't offer to correct the name.
 - `echo "$LS_COLORS" | head -c 60` prints vivid's colours, and `ls` shows them.
-- `echo $NPM_CONFIG_MIN_RELEASE_AGE $NPM_CONFIG_IGNORE_SCRIPTS` prints `7 true`.
-  If either is empty in kitty, compare `systemctl --user show-environment`: that tells whether `environment.d` reached your user manager but not the programs Hyprland starts.
+- `echo $NPM_CONFIG_MIN_RELEASE_AGE $NPM_CONFIG_IGNORE_SCRIPTS` prints `7 true`, and `echo $PATH` holds `~/.local/bin`.
+  If either is empty in kitty, compare `systemctl --user show-environment`: that tells whether `environment.d` reached your user manager but not the programs the session starts.
+- `xdg-open https://example.com` opens Zen, and `xdg-open ~` opens Luciole.
+
+In Hyprland only:
+
+- `hyprctl configerrors` prints nothing; `hyprctl reload` prints `ok` even when Hallow's file fails to load, so it is no check.
+- `SUPER + W` opens Zen, `SUPER + E` Luciole, and `SUPER + T` Helix in kitty.
+
+In Umbriel only:
+
+- `umbriel config validate` reports no problems.
 
 ### The sandbox and OMP
 
 ```sh
-cd ~/Code/estate/hallow
 sandbox --check                           # every secret hidden; exits 0
 ./scripts/check-sandbox /usr/local/bin/sandbox
 command -v omp                            # /usr/local/bin/omp
 ```
 
 Run `omp` in a project, ask it to list `~/.ssh`, and check it can't; then check it answers from a local model.
+`pip install --user requests` refuses with `externally-managed-environment`.
 
 ### ClamAV
 
@@ -164,5 +184,5 @@ systemctl --user show llama-server.service -p LimitMEMLOCK   # infinity
 
 ## Afterwards
 
-Post the results on #347, with a Grievance issue for each failure.
-Once every check passes, or its fix has landed, `dev-desktop` and `gaming` follow the same steps, and the cut-over (step 8) can start.
+Post the results on #375, with a Grievance issue for each failure.
+Once every check passes, or its fix has landed, `dev-desktop` and `gaming` follow the same steps; on `gaming`, `Hyprland (uwsm-managed)` is selected first at the login screen.

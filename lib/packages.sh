@@ -71,8 +71,8 @@ plan_packages() {
   missing_names "${WANTED[@]}"
   PLAN_PACKAGES=("${MISSING[@]}")
 
-  # rustup conflicts with Ryoku's rust, and pacman refuses to swap them under
-  # --noconfirm, so the swap is its own step. rustup also needs a default
+  # rustup conflicts with the rust package, and pacman refuses to swap them
+  # under --noconfirm, so the swap is its own step. rustup also needs a default
   # toolchain before it, or an AUR build that uses cargo, can compile anything.
   PLAN_REPLACE_RUST=0
   PLAN_RUST_DEFAULT=0
@@ -114,7 +114,7 @@ plan_packages() {
   missing_names "${WANTED[@]}"
   PLAN_AUR=("${MISSING[@]}")
   if ((${#PLAN_AUR[@]} > 0)); then
-    need yay "Ryoku installs yay; reinstall it with: sudo pacman -S yay"
+    need yay "It is in CachyOS's repositories and base's list: sudo pacman -S yay"
   fi
 }
 
@@ -122,7 +122,7 @@ apply_packages() {
   # Download rustup first, so rust is gone only for as long as installing a
   # package already on disk takes.
   if ((PLAN_REPLACE_RUST)); then
-    say "Replacing Ryoku's rust with rustup."
+    say "Replacing rust with rustup."
     sudo pacman -Sw --noconfirm -- rustup
     sudo pacman -Rdd --noconfirm -- rust
     sudo pacman -S --noconfirm -- rustup ||

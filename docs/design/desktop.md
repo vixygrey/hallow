@@ -8,33 +8,65 @@ areas: []
 
 The [desktop](../decisions/desktop.md) decision.
 
-## On CachyOS
+## On CachyOS's Hyprland and Noctalia edition
 
-Ryoku owns the desktop and `~/.config/ryoku`.
-`./install` places Hallow's files in your home, lists them in `~/.local/state/hallow/manifest`, and removes one Hallow stops shipping, as it does for the system files.
-How each kind of file goes in, as Ryoku 2.0.4's source and `ryoku owner` describe it:
+The machine is installed from the CachyOS ISO with Hyprland at the desktop step and Limine as the bootloader.
+That installs `cachyos-hypr-noctalia`, which brings Hyprland under uwsm, Noctalia, Noctalia Greeter on greetd, kitty and Dolphin, and lays the edition's config in `/etc/skel`, which a new user gets once.
+`./install` refuses a machine without `cachyos-hypr-noctalia`.
+It places Hallow's files in your home, lists them in `~/.local/state/hallow/manifest`, and removes one Hallow stops shipping, as it does for the system files.
+Read from `cachyos-hypr-noctalia` 1.2.6's source, Noctalia 5.8's, Umbriel 1.1's and uwsm's docs, and a fresh install on `dev-laptop` (#375):
 
-- **Files Ryoku doesn't ship** are copied in place: bat's config and Estate theme, btop's Estate theme, Helix's config and theme, vivid's theme, yazi's `theme.toml`, the Starship layout `starship/layouts/estate.toml`, `~/Desktop/helix-guide.md`, and, with the other circle, Lazydocker's and Trippy's configs.
+- **Managed lines.** In a file the edition owns, Hallow keeps only lines it marks with `# hallow: ./install manages the next line` (`--` in Lua) on the line before, the way `lib/kernel.sh` keeps its line in `/etc/default/limine`.
+  `./install` puts each back once when it's missing, changed or doubled, and leaves every other line as it is:
+
+  | File                          | Hallow's line                                                                                    | Why                                                      |
+  | :---------------------------- | :----------------------------------------------------------------------------------------------- | :------------------------------------------------------- |
+  | `~/.config/hypr/hyprland.lua` | `require("hallow")`, at the end                                                                  | loads `~/.config/hypr/hallow.lua` after CachyOS's config |
+  | `~/.config/kitty/kitty.conf`  | `include hallow.conf`, at the end                                                                | loads `~/.config/kitty/hallow.conf`                      |
+  | `~/.zshrc`                    | `source ~/.config/zsh/hallow.zsh`, at the end                                                    | loads Hallow's zsh file after `cachyos-zsh-config`       |
+  | `/etc/pacman.conf`            | `NoExtract = usr/share/wayland-sessions/hyprland.desktop`, first in `[options]`                  | keeps the plain Hyprland session out                     |
+  | `/etc/pam.d/greetd`           | `pam_gnome_keyring.so`, after the last `auth` line and at the end as `session` with `auto_start` | your login password unlocks the Login keyring            |
+
+- **`/etc/skel`.** A package update changes only `/etc/skel`, never your home.
+  `./install` records each file's hash there in `~/.local/state/hallow/skel`, and when one has changed or arrived since, names it with the `diff` command that shows what to merge; it never merges for you.
+- **`.pacnew`.** `/etc/pacman.conf`, `/etc/pam.d/greetd` and `greeter.toml` are files pacman keeps through updates, so a changed default arrives beside one as `.pacnew`, and `./install` names it.
+- **Hyprland.** `hallow.lua` sets borders, gaps, rounding and the touchpad (no tap to click, clickfinger, no natural scrolling), and rebinds three of CachyOS's keys: `SUPER + W` opens Zen, `SUPER + E` Luciole and `SUPER + T` Helix in kitty.
+  `hyprctl reload` prints `ok` even when `require("hallow")` fails, so `hyprctl configerrors` is the check.
+- **Umbriel.** CachyOS ships no Umbriel config, and Umbriel reads only the first `config.toml` it finds, so Hallow owns `~/.config/umbriel/config.toml`.
+  It includes `/usr/share/umbriel/config.toml`, keybindings and all, then sets Hallow's changes, which win because the including file is applied last: `autostart = ["noctalia"]`, since the packaged config starts nothing, and the same borders, gap, rounding and touchpad as Hyprland.
+  It lists `noctalia.toml` last in `[include.optional]`, where Noctalia's `umbriel` template keeps it, so the template leaves the file alone.
+  CI's System files job validates it against Arch's `umbriel` package with `umbriel config validate`.
+- **Noctalia.** Noctalia reads every `*.toml` in `~/.config/noctalia/` in name order, so `hallow.toml` comes after CachyOS's `config.toml` without editing it.
+  It sets the shell font to Linux Libertine, the custom palette `Estate`, and the whole list of Noctalia's templates, since a list replaces CachyOS's rather than adding to it.
+  A change in Noctalia's Settings goes to `~/.local/state/noctalia/settings.toml`, which wins over both until you undo it there; Hallow doesn't write that file.
+- **The Estate look.** `theme/noctalia.json` is `gildframe paint noctalia`'s output, held to `theme/palette.json` by `./scripts/check-gildframe`, and `./install` copies it to `~/.config/noctalia/palettes/Estate.json`.
+
+  | App                                                           | Painted by                                                                             |
+  | :------------------------------------------------------------ | :------------------------------------------------------------------------------------- |
+  | Noctalia, kitty's colours, GTK 3 and 4, Qt, Alacritty         | Noctalia's templates, on in CachyOS's config                                           |
+  | Hyprland's borders, Umbriel, Luciole                          | Noctalia's `hyprland`, `umbriel` and `luciole` templates, which `hallow.toml` turns on |
+  | The greeter                                                   | `scheme = "Synced"`, which follows Noctalia's palette                                  |
+  | Helix, btop, bat, yazi, Starship, Fastfetch, `LS_COLORS`, OMP | Hallow's sigils; Noctalia's `btop` template is off                                     |
+
+- **kitty.** `hallow.conf` sets JetBrains Mono, `background_opacity 0.55` (CachyOS's is `0.6`), the padding and Hallow's settings; Noctalia's template paints its colours.
+- **zsh.** `./install` makes zsh your login shell in place of the fish CachyOS's installer chooses, keeping `cachyos-zsh-config`.
+  Hallow's zsh file turns off `correct_all`, which oh-my-zsh's `ENABLE_CORRECTION` sets, replaces Powerlevel10k's prompt with Hallow's Starship layout, sources `~/.zshrc.local`, your own file, which Hallow never writes, and runs Fastfetch.
+- **Copied in place**, because nothing else writes them: bat's config and Estate theme, btop's config and theme, Fastfetch's config, Helix's config and theme, `starship.toml`, vivid's theme, yazi's `theme.toml` and `yazi.toml`, `~/Desktop/helix-guide.md`, and, with the other circle, Lazydocker's and Trippy's configs.
   bat's cache is rebuilt when its theme changes.
-- **Files Ryoku lays on every update** get Hallow's fork in `~/.config/ryoku/user_edits/`, laid by `ryoku materialize`: `btop/btop.conf`, `yazi/yazi.toml`, and `pip/pip.conf`, which leaves out Ryoku's `break-system-packages`, so pip refuses to write beside pacman's Python packages.
-- **Kitty:** Hallow's settings and colours go in `kitty/user.conf`, which Ryoku's `kitty.conf` includes last.
-- **`LS_COLORS`**, from vivid's Estate theme, goes in `~/.config/environment.d/hallow.conf`, and reaches programs from your next login.
-- **The Estate colours** become a Ryoku colour theme in `~/.local/share/ryoku/themes/estate/`, generated from `theme/palette.json` and selected with `ryoku-shell theme estate`; Ryoku's palette engine paints them into everything it themes.
-- **The Estate rice**, in `~/.config/ryoku/rices/estate/`, carries fixed colours, the fonts, the window look, the touchpad settings and Hallow's Fastfetch readout, and `./install` applies it with `ryoku-hub rice apply estate input env apps`.
-  Its env and apps layers replace those lists whole, so `./install` writes them as your current Hub entries with only `EDITOR` and `VISUAL` (`hx`) and the editor app (`kitty -e hx`) added or changed.
-  Ryoku ignores a failed copy of the Fastfetch config, so `./install` checks it.
-- **Seeds** Ryoku hands to you once, `fastfetch/config.jsonc` and `starship.toml`, Hallow never writes: the rice fills in the first, and `ryoku-hub starship set estate` the second, both with fixed palettes.
-- **Yazi** is off in the palette engine's per-app list (`ryoku-hub matugen set`, which merges), so Hallow's yazi theme stays.
-- **Vault:** `ryoku vault unwire`, once; Ryoku records the opt-out, and neither `ryoku update` nor `ryoku doctor` wires it again.
-- **Keyring:** `ryoku keyring set unlock-on-login`, which needs SDDM autologin off; `./install` stops if it's on.
-
-- **Install cooldowns** (developer circle): pnpm's and uv's settings are placed as they are, and npm's two variables, `PNPM_HOME`, `UV_TOOL_BIN_DIR` and pnpm's folder on PATH go in `~/.config/environment.d/hallow-developer.conf`; Ryoku already sets `GOBIN`, `CARGO_INSTALL_ROOT` and `~/.local/bin` on PATH.
+- **The login screen.** `./install` sets `[session] default` in `/var/lib/noctalia-greeter/greeter.toml` to the host's `HALLOW_SESSION` (`Umbriel` or `Hyprland (uwsm-managed)`), and `[auth] allow_empty_password` to `false` unless `/etc/pam.d` uses `pam_fprintd.so` for fingerprint login, since an empty-password login can't unlock the keyring.
+  It changes only those keys, and refuses while greetd's config has an `[initial_session]`, which signs you in with no password.
+  The plain `Hyprland` session starts Hyprland without the user manager's environment, so `./install` removes its file and the managed `NoExtract` line keeps it out.
+- **Keyring.** The edition asks for a Secret Service and brings none, so the base list installs `gnome-keyring`, unlocked by the managed PAM lines.
+- **Default apps.** Zen is the browser (`xdg-settings`, `BROWSER`) and Luciole the file manager for `inode/directory` (`xdg-mime`); Dolphin stays, since `cachyos-hypr-noctalia` depends on it.
+- **Session variables** go in `~/.config/environment.d/`: `LS_COLORS` from vivid's Estate theme in `hallow.conf`, `EDITOR`, `VISUAL` and `BROWSER` in `hallow-session.conf`, and, with the developer circle, npm's two variables, `PNPM_HOME`, `UV_TOOL_BIN_DIR`, `GOBIN`, `CARGO_INSTALL_ROOT` and `~/.local/bin` and pnpm's folder on PATH in `hallow-developer.conf`.
+  Both sessions start from the user manager's environment: uwsm runs Hyprland as a systemd user unit, and `start-umbriel` starts `umbriel.service`.
+  uwsm then reads `~/.config/uwsm/env`, where CachyOS sets `BROWSER` to Firefox, and `~/.config/uwsm/env.d/hallow` after it sets Zen again.
 
 ### What it costs
 
-- The keyring and the look talk to Ryoku's running desktop, so outside a Ryoku session `./install` leaves them for a run from the desktop, and says so.
-- The look is applied again only when its inputs change (`~/.local/state/hallow/look` keeps what it was last applied from), so Hub changes stay until then, and that run replaces those the rice carries.
-- Neither `ryoku update` nor `ryoku doctor` re-applies or resets the rice, the theme, the Starship layout, the Fastfetch config or the per-app list; selecting the `estate` theme keeps doctor's one-time wallpaper migration away.
-- Hallow depends on `user_edits`, `ryoku materialize`, the rice format and `ryoku-hub rice apply`, `ryoku-hub matugen set`, the Starship and Fastfetch commands, `ryoku-shell theme`, `ryoku vault unwire` and `ryoku keyring set`.
-- That `environment.d` reaches the programs Hyprland starts is read from systemd's docs, not yet checked on `dev-laptop`.
+- CachyOS's later defaults reach your home only when you merge them; `./install` names each changed `/etc/skel` file and `.pacnew`, and leaves the merge to you.
+- Hallow depends on the edition's file layout: `hyprland.lua`'s `require` lines, `kitty.conf`, `~/.zshrc` sourcing `cachyos-zsh-config`, `greeter.toml`'s keys, and Noctalia's and Umbriel's merge order.
+- Umbriel is young and runs every day on the dev hosts, with its packaged keybindings, which differ from Hyprland's.
+- A Noctalia Settings change outlasts `./install` until you undo it in `~/.local/state/noctalia/settings.toml`.
+- Zen's look is Zen's own until #386.
 - The Fastfetch readout shows CachyOS's own small logo.

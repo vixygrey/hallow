@@ -1,0 +1,20 @@
+# Hallow's changes to Noctalia's settings. Noctalia reads every *.toml in this
+# folder in name order, so this file comes after CachyOS's config.toml and its
+# keys win. A change you make in Noctalia's Settings goes to
+# ~/.local/state/noctalia/settings.toml, which wins over both until you undo it
+# there.
+
+[shell]
+font_family = "Linux Libertine"
+
+[theme]
+# palettes/Estate.json beside this file, which ./install copies from Hallow's
+# theme/noctalia.json.
+source = "custom"
+custom_palette = "Estate"
+
+[theme.templates]
+# The whole list, since it replaces CachyOS's rather than adding to it: btop is
+# left out, because Hallow's own Estate theme paints it, and hyprland, umbriel
+# and luciole are added.
+builtin_ids = ["alacritty", "gtk3", "gtk4", "hyprland", "kcolorscheme", "kitty", "luciole", "qt", "umbriel"]

@@ -1,10 +1,9 @@
 # Hallow's line on the kernel command line. Sourced by ./install.
 #
 # limine-entry-tool reads the kernel command line only from
-# /etc/default/limine, where Ryoku rewrites just its own "quiet splash" line.
+# /etc/default/limine, where CachyOS's installer writes the machine's own line.
 # Hallow keeps one line of its own there, after a comment line that marks it,
-# and rebuilds the boot entries with limine-mkinitcpio when the line changes,
-# as Ryoku does.
+# and rebuilds the boot entries with limine-mkinitcpio when the line changes.
 #
 # The mark can't share the line: limine-entry-tool reads no comment at the end
 # of a line, so it would copy the comment onto the kernel command line, before
@@ -18,7 +17,7 @@ HALLOW_CMDLINE_MARK="# hallow: ./install manages the next line"
 HALLOW_CMDLINE=(slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1 vsyscall=none)
 
 # cmdline_line: print the mark, then Hallow's line: the hardening parameters,
-# in the quotes limine-entry-tool strips, as Ryoku's own lines are. For a host
+# in the quotes limine-entry-tool strips, as CachyOS's own line is. For a host
 # that sets HALLOW_GTT_GIB, how much RAM the GPU may map (its GTT limit), as the
 # TTM limits, which count 4 KiB pages, 262144 to a GiB. amdgpu.gttsize is
 # deprecated in their favour.
@@ -36,8 +35,8 @@ cmdline_line() {
 plan_cmdline() {
   local file="$HALLOW_SYSROOT$HALLOW_LIMINE_DEFAULTS"
   [[ -r "$file" ]] ||
-    die "cannot read $HALLOW_LIMINE_DEFAULTS, where Ryoku's Limine boot menu takes the kernel command line." \
-      "Hallow expects the boot setup Ryoku's CachyOS ISO installs."
+    die "cannot read $HALLOW_LIMINE_DEFAULTS, where the Limine boot menu takes the kernel command line." \
+      "Hallow expects Limine, the bootloader CachyOS's installer offers: reinstall choosing Limine at the bootloader step."
   local want ours status=0
   want="$(cmdline_line)"
   # Each mark, with the kernel command line after it. A line after a mark that

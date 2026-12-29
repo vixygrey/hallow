@@ -40,6 +40,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # CachyOS turns on Arch's multilib repository, where Steam and the 32-bit
+      # libraries the gaming list names live; archlinux:base leaves it off.
+      - run: printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >>/etc/pacman.conf
       - run: pacman -Syu --noconfirm --needed curl jq
       - run: ./scripts/check-packages
 

@@ -16,7 +16,7 @@ The [package-sources](../decisions/package-sources.md) decision, in full.
 - Anything else gets `pkgbuilds/<name>/PKGBUILD`, pinned to an upstream release by sha256 and listed in `packages/pkgbuilds/<circle>.txt`.
   `makepkg` builds it as the user, never as root, and the installer rebuilds it whenever the installed version isn't the one the PKGBUILD builds.
 - A PKGBUILD of Hallow's own downloads nothing during its build: every source it needs is in its `source` array, with a sha256.
-- Nothing is installed by a download script, `curl | sh`, Flatpak, or Ryoku's download-only apps.
+- Nothing is installed by a download script, `curl | sh`, or Flatpak.
 - An unfree package carries a comment in its list saying why it is there.
 - CI's Packages workflow fails a repository name that neither the official repositories nor CachyOS's have, an AUR name that is missing, orphaned, flagged out of date, in the repositories, or depends on an unlisted AUR package, and a PKGBUILD that doesn't build, whose sha256 doesn't match, or that `namcap` finds errors in.
   It runs when a list or a PKGBUILD changes, and weekly.

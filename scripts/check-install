@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Exercise ./install without a CachyOS machine: each case runs it against
 # stand-ins for pacman, makepkg, yay, rustup, systemctl, sysctl,
-# limine-mkinitcpio, checkupdates, sudo, id, uname, vivid, bat, ryoku,
-# ryoku-hub and ryoku-shell on PATH, a scratch folder as the root it places
-# system files under, and another as your home. It checks what the installer
+# limine-mkinitcpio, checkupdates, sudo, id, uname, getent, chsh, vivid, bat,
+# xdg-settings and xdg-mime on PATH, a scratch folder as the root it places
+# system files under, and another as your home, each holding the files CachyOS's
+# Hyprland and Noctalia edition installs. It checks what the installer
 # printed, its exit code, what it asked the stand-ins to do, and the files it
 # left.
 set -euo pipefail
@@ -19,23 +20,22 @@ mkdir -p "$STUBS"
 # (name=version pairs, for Hallow's own packages).
 cat >"$STUBS/pacman" <<'EOF'
 #!/usr/bin/env bash
-# pacman: -Q ryoku-desktop answers from STUB_RYOKU, -Q alone lists
-# STUB_VERSIONS, -T answers from both lists, and -S records what it was asked
-# to install.
+# pacman: -Q lists STUB_VERSIONS, -T answers from both lists, with the edition's
+# cachyos-hypr-noctalia installed unless STUB_EDITION is 0 and ufw and
+# ufw-extras only when STUB_UFW is 1, and -S and -Rns record what they were
+# asked to do.
 case "$1" in
 -Q)
-  if (($# > 1)); then
-    [[ "${STUB_RYOKU:-1}" == 1 ]]
-  else
-    for pair in ${STUB_VERSIONS:-}; do
-      printf '%s %s\n' "${pair%%=*}" "${pair#*=}"
-    done
-  fi
+  for pair in ${STUB_VERSIONS:-}; do
+    printf '%s %s\n' "${pair%%=*}" "${pair#*=}"
+  done
   ;;
 -T)
   shift
   [[ "$1" == -- ]] && shift
   installed=" ${STUB_INSTALLED:-} "
+  [[ "${STUB_EDITION:-1}" == 1 ]] && installed+="cachyos-hypr-noctalia "
+  [[ "${STUB_UFW:-0}" == 1 ]] && installed+="ufw ufw-extras "
   for pair in ${STUB_VERSIONS:-}; do
     installed+="${pair%%=*} "
   done
@@ -49,7 +49,7 @@ case "$1" in
   ((missing)) && exit 127
   exit 0
   ;;
--S | -Sw | -Rdd)
+-S | -Sw | -Rdd | -Rns)
   printf 'pacman %s\n' "$*" >>"$STUB_LOG"
   ;;
 *) exit 64 ;;
@@ -74,11 +74,10 @@ EOF
 cat >"$STUBS/systemctl" <<'EOF'
 #!/usr/bin/env bash
 # systemctl: is-enabled answers from STUB_ENABLED and is-active from
-# STUB_ACTIVE (1: yes), or with --user from STUB_USER_ENABLED and from
-# STUB_SESSION, whether a Ryoku session runs; everything else is recorded.
+# STUB_ACTIVE (1: yes), or with --user from STUB_USER_ENABLED; everything else
+# is recorded.
 if [[ "$1" == --user ]]; then
   case "$2" in
-  is-active) [[ "${STUB_SESSION:-1}" == 1 ]] ;;
   is-enabled) [[ "${STUB_USER_ENABLED:-1}" == 1 ]] ;;
   *) printf 'systemctl %s\n' "$*" >>"$STUB_LOG" ;;
   esac
@@ -94,31 +93,27 @@ cat >"$STUBS/vivid" <<'EOF'
 #!/usr/bin/env bash
 printf 'di=38;2;169;155;216:*.md=38;2;244;182;194\n'
 EOF
-cat >"$STUBS/ryoku" <<'EOF'
+cat >"$STUBS/getent" <<'EOF'
 #!/usr/bin/env bash
-# ryoku: records its arguments, and leaves what vault unwire and keyring set
-# leave on a machine.
-printf 'ryoku %s\n' "$*" >>"$STUB_LOG"
-case "$*" in
-"vault unwire")
-  mkdir -p "$HOME/.local/state/ryoku"
-  : >"$HOME/.local/state/ryoku/vault-unwired"
-  ;;
-"keyring set "*)
-  mkdir -p "$HOME/.config/ryoku"
-  printf '{"mode": "%s"}\n' "$3" >"$HOME/.config/ryoku/keyring.json"
-  ;;
-esac
+# getent passwd: your entry, with STUB_SHELL as your login shell.
+printf '%s:x:1000:1000::/home/%s:%s\n' "$2" "$2" "${STUB_SHELL:-/usr/bin/zsh}"
 EOF
-cat >"$STUBS/ryoku-hub" <<'EOF'
+cat >"$STUBS/xdg-settings" <<'EOF'
 #!/usr/bin/env bash
-# ryoku-hub: records its arguments; rice apply copies the rice's Fastfetch
-# config into place unless STUB_RICE_FASTFETCH is 0, as Ryoku does when the
-# copy works.
-printf 'ryoku-hub %s\n' "$*" >>"$STUB_LOG"
-if [[ "$1 $2" == "rice apply" && "${STUB_RICE_FASTFETCH:-1}" == 1 ]]; then
-  mkdir -p "$HOME/.config/fastfetch"
-  cp "$HOME/.config/ryoku/rices/$3/fastfetch.jsonc" "$HOME/.config/fastfetch/config.jsonc"
+# xdg-settings: get answers STUB_BROWSER, and set is recorded.
+if [[ "$1" == get ]]; then
+  printf '%s\n' "${STUB_BROWSER:-zen.desktop}"
+else
+  printf 'xdg-settings %s\n' "$*" >>"$STUB_LOG"
+fi
+EOF
+cat >"$STUBS/xdg-mime" <<'EOF'
+#!/usr/bin/env bash
+# xdg-mime: query default answers STUB_FILES, and default is recorded.
+if [[ "$1" == query ]]; then
+  printf '%s\n' "${STUB_FILES:-dev.noctalia.luciole.desktop}"
+else
+  printf 'xdg-mime %s\n' "$*" >>"$STUB_LOG"
 fi
 EOF
 cat >"$STUBS/getcap" <<'EOF'
@@ -128,7 +123,7 @@ if [[ "${STUB_CAPS:-1}" == 1 ]]; then
   printf '%s cap_net_raw=p\n' "${*: -1}"
 fi
 EOF
-for recorded in sysctl limine-mkinitcpio bat ryoku-shell setcap; do
+for recorded in sysctl limine-mkinitcpio bat setcap chsh; do
   cat >"$STUBS/$recorded" <<'EOF'
 #!/usr/bin/env bash
 printf '%s %s\n' "$(basename -- "$0")" "$*" | sed 's/ $//' >>"$STUB_LOG"
@@ -167,7 +162,7 @@ copy_root() {
   mkdir -p "$1"
   mkdir -p "$1/docs"
   cp -R "$ROOT/install" "$ROOT/lib" "$ROOT/hosts" "$ROOT/packages" "$ROOT/pkgbuilds" "$ROOT/system" \
-    "$ROOT/ryoku" "$ROOT/dotfiles" "$ROOT/theme" "$ROOT/pkgs" "$1/"
+    "$ROOT/dotfiles" "$ROOT/theme" "$ROOT/pkgs" "$1/"
   cp "$ROOT/docs/helix-guide.md" "$1/docs/"
 }
 copy_root "$WORK/root"
@@ -194,24 +189,133 @@ dev_laptop_shipped() {
   done | LC_ALL=C sort
 }
 
+# The files CachyOS's edition installs that Hallow changes, as a fresh install
+# leaves them. CachyOS's installer writes the kernel command line's own line.
+CACHYOS_CMDLINE='KERNEL_CMDLINE[default]+="quiet nowatchdog splash rw rootflags=subvol=/@ root=UUID=d573"'
+EDITION_PACMAN='#
+# /etc/pacman.conf
+#
+[options]
+HoldPkg     = pacman glibc
+Architecture = auto
+
+[core]
+Include = /etc/pacman.d/mirrorlist'
+EDITION_PAM='#%PAM-1.0
+
+auth       required     pam_securetty.so
+auth       requisite    pam_nologin.so
+auth       include      system-local-login
+account    include      system-local-login
+session    include      system-local-login'
+EDITION_GREETER='# noctalia-greeter greeter.toml
+
+[appearance]
+scheme = "Synced"
+
+[auth]
+allow_empty_password = true
+
+[session]
+default = "Hyprland (uwsm-managed)"'
+EDITION_GREETD='[terminal]
+vt = 1
+
+[default_session]
+command = "/usr/bin/noctalia-greeter-session"
+user = "greeter"'
+
+# The same files once Hallow has set them up for dev-laptop, written out here
+# rather than by the installer's own functions.
+MARK='# hallow: ./install manages the next line'
+HALLOW_PACMAN="#
+# /etc/pacman.conf
+#
+[options]
+$MARK
+NoExtract = usr/share/wayland-sessions/hyprland.desktop
+HoldPkg     = pacman glibc
+Architecture = auto
+
+[core]
+Include = /etc/pacman.d/mirrorlist"
+HALLOW_PAM="#%PAM-1.0
+
+auth       required     pam_securetty.so
+auth       requisite    pam_nologin.so
+auth       include      system-local-login
+$MARK
+auth       optional     pam_gnome_keyring.so
+account    include      system-local-login
+session    include      system-local-login
+$MARK
+session    optional     pam_gnome_keyring.so auto_start"
+HALLOW_GREETER='# noctalia-greeter greeter.toml
+
+[appearance]
+scheme = "Synced"
+
+[auth]
+allow_empty_password = false
+
+[session]
+default = "Umbriel"'
+
+# edition_sysroot: the system files of a fresh install of the edition.
+edition_sysroot() {
+  mkdir -p "$SYSROOT/etc/default" "$SYSROOT/etc/pam.d" "$SYSROOT/etc/greetd" \
+    "$SYSROOT/var/lib/noctalia-greeter" "$SYSROOT/usr/share/wayland-sessions"
+  printf '%s\n' "$CACHYOS_CMDLINE" >"$SYSROOT/etc/default/limine"
+  printf '%s\n' "$EDITION_PACMAN" >"$SYSROOT/etc/pacman.conf"
+  printf '%s\n' "$EDITION_PAM" >"$SYSROOT/etc/pam.d/greetd"
+  printf '%s\n' "$EDITION_GREETER" >"$SYSROOT/var/lib/noctalia-greeter/greeter.toml"
+  printf '%s\n' "$EDITION_GREETD" >"$SYSROOT/etc/greetd/config.toml"
+  printf '[Desktop Entry]\nName=Hyprland\nExec=/usr/bin/start-hyprland\n' \
+    >"$SYSROOT/usr/share/wayland-sessions/hyprland.desktop"
+  mkdir -p "$SYSROOT/etc/skel/.config/hypr" "$SYSROOT/etc/skel/.config/kitty"
+  printf '%s\n' "$EDITION_HYPRLAND" >"$SYSROOT/etc/skel/.config/hypr/hyprland.lua"
+  printf '%s\n' "$EDITION_KITTY" >"$SYSROOT/etc/skel/.config/kitty/kitty.conf"
+  printf '%s\n' "$EDITION_ZSHRC" >"$SYSROOT/etc/skel/.zshrc"
+}
+
 # The scratch root each case starts from: a machine that already matches its
-# host, with every system file placed and listed, and Hallow's line in
-# /etc/default/limine after Ryoku's.
+# host, with every system file placed and listed, Hallow's line in
+# /etc/default/limine after CachyOS's, and Hallow's changes to the edition's
+# files.
 SYSROOT="$WORK/sysroot"
-# The lines Ryoku's CachyOS installer writes: the machine's own parameters, then
-# its "quiet splash" line.
-RYOKU_CMDLINE='KERNEL_CMDLINE[default]="cryptdevice=UUID=0f1e:root root=/dev/mapper/root rw"
-KERNEL_CMDLINE[default]+=" quiet splash"'
 HALLOW_LINE="$(bash -c '. "$1" && . "$2" && cmdline_line' _ "$ROOT/lib/kernel.sh" "$ROOT/hosts/dev-laptop.conf")"
 matching_sysroot() {
   rm -rf "$SYSROOT"
-  mkdir -p "$SYSROOT/etc/default" "$SYSROOT/var/lib/hallow"
+  edition_sysroot
+  mkdir -p "$SYSROOT/var/lib/hallow"
   local folder
   for folder in $(dev_laptop_folders); do
     cp -RL "$ROOT/system/$folder/." "$SYSROOT/"
   done
   dev_laptop_shipped >"$SYSROOT/var/lib/hallow/manifest"
-  printf '%s\n%s\n' "$RYOKU_CMDLINE" "$HALLOW_LINE" >"$SYSROOT/etc/default/limine"
+  printf '%s\n%s\n' "$CACHYOS_CMDLINE" "$HALLOW_LINE" >"$SYSROOT/etc/default/limine"
+  printf '%s\n' "$HALLOW_PACMAN" >"$SYSROOT/etc/pacman.conf"
+  printf '%s\n' "$HALLOW_PAM" >"$SYSROOT/etc/pam.d/greetd"
+  printf '%s\n' "$HALLOW_GREETER" >"$SYSROOT/var/lib/noctalia-greeter/greeter.toml"
+  rm "$SYSROOT/usr/share/wayland-sessions/hyprland.desktop"
+}
+
+# The files CachyOS's edition puts in a new user's home from /etc/skel that
+# Hallow adds a line to.
+EDITION_HYPRLAND='-- CachyOS Hyprland Configuration
+
+require("config.decorations")
+require("config.binds")'
+EDITION_KITTY='background_opacity          0.6
+window_padding_width        25'
+EDITION_ZSHRC='source /usr/share/cachyos-zsh-config/cachyos-config.zsh'
+
+# edition_home: a new user's home on the edition.
+edition_home() {
+  mkdir -p "$HOMEDIR/.config/hypr" "$HOMEDIR/.config/kitty"
+  printf '%s\n' "$EDITION_HYPRLAND" >"$HOMEDIR/.config/hypr/hyprland.lua"
+  printf '%s\n' "$EDITION_KITTY" >"$HOMEDIR/.config/kitty/kitty.conf"
+  printf '%s\n' "$EDITION_ZSHRC" >"$HOMEDIR/.zshrc"
 }
 
 # boot_words FILE: print, one to a line, the words of the kernel command line
@@ -251,11 +355,11 @@ boot_words() {
 }
 
 # expect_boot_words: fail unless the initramfs would read the machine's own
-# parameters, Ryoku's and Hallow's, each as a word of its own.
+# parameters and Hallow's, each as a word of its own.
 expect_boot_words() {
   local words want
   words="$(boot_words "$SYSROOT/etc/default/limine")"
-  for want in cryptdevice=UUID=0f1e:root root=/dev/mapper/root rw quiet splash \
+  for want in quiet nowatchdog splash rw rootflags=subvol=/@ root=UUID=d573 \
     slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1 vsyscall=none \
     ttm.pages_limit=12582912 ttm.page_pool_size=12582912; do
     grep -qxF -- "$want" <<<"$words" || fail "the initramfs wouldn't read $want from the boot entry"
@@ -265,11 +369,10 @@ expect_boot_words() {
   fi
 }
 
-# bare_sysroot: a machine Hallow has never touched.
+# bare_sysroot: a fresh install of the edition Hallow has never touched.
 bare_sysroot() {
   rm -rf "$SYSROOT"
-  mkdir -p "$SYSROOT/etc/default"
-  printf '%s\n' "$RYOKU_CMDLINE" >"$SYSROOT/etc/default/limine"
+  edition_sysroot
 }
 printf 'ID=arch\n' >"$WORK/os-release-arch"
 
@@ -359,13 +462,13 @@ own_versions() {
   done
 }
 
-# The home each case starts from: one ./install has already set up, inside a
-# Ryoku session, on a machine with every package.
+# The home each case starts from: one ./install has already set up, on a
+# machine with every package.
 HOMEDIR="$WORK/home"
 CASE="setting up a matching home"
 OUTPUT=""
 matching_sysroot
-mkdir -p "$HOMEDIR"
+edition_home
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
 if ((failures)); then
   printf 'Cannot set up the home the cases start from.\n' >&2
@@ -417,9 +520,9 @@ expect_installed "pacman -S --needed --noconfirm -- vivid
 makepkg --syncdeps --install --noconfirm --clean nerdlog
 yay -S --aur --needed --noconfirm -- eilmeldung"
 
-begin "Ryoku's rust is swapped for rustup, which gets a default toolchain"
+begin "rust is swapped for rustup, which gets a default toolchain"
 run_install 0 STUB_INSTALLED="$(all_packages | sed 's/ rustup / rust /')" STUB_VERSIONS="$(own_versions)" -- --yes
-expect_output "Replace Ryoku's rust with rustup."
+expect_output "Replace rust with rustup."
 expect_installed "pacman -Sw --noconfirm -- rustup
 pacman -Rdd --noconfirm -- rust
 pacman -S --noconfirm -- rustup
@@ -457,9 +560,9 @@ begin "it refuses a system that isn't CachyOS"
 run_install 1 HALLOW_OS_RELEASE="$WORK/os-release-arch" -- --dry-run
 expect_output "ERROR: Hallow installs onto CachyOS, and this system is 'arch'."
 
-begin "it refuses a machine without Ryoku"
-run_install 1 STUB_RYOKU=0 -- --dry-run
-expect_output "ERROR: Ryoku is not installed"
+begin "it refuses a machine without CachyOS's Hyprland and Noctalia edition"
+run_install 1 STUB_EDITION=0 -- --dry-run
+expect_output "ERROR: CachyOS's Hyprland and Noctalia edition is not installed"
 
 begin "it refuses to run as root"
 run_install 1 STUB_UID=0 -- --dry-run
@@ -469,7 +572,7 @@ begin "it refuses an unknown argument"
 run_install 1 -- --force
 expect_output "ERROR: unknown argument: --force"
 
-begin "a machine Hallow never touched gets every system file, its reloads and the kernel line"
+begin "a machine Hallow never touched gets every system file, its reloads, the kernel line and its changes to the edition"
 bare_sysroot
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_ENABLED=0 STUB_ACTIVE=0 STUB_CAPS=0 -- --yes
 expect_output "System files to write"
@@ -478,6 +581,10 @@ expect_output "Units to enable and start (5):"
 expect_output "  /usr/bin/trip cap_net_raw=p"
 expect_output "  hallow-clamdscan@grey.timer"
 expect_output "Set Hallow's kernel command line in /etc/default/limine"
+expect_output "  /etc/pacman.conf"
+expect_output "  /etc/pam.d/greetd"
+expect_output "Remove the plain Hyprland session"
+expect_output 'Set the login screen'"'"'s default session to "Umbriel", and allow_empty_password to false'
 expect_installed "systemctl daemon-reload
 systemctl --user daemon-reload
 sysctl --system
@@ -500,9 +607,16 @@ done
 cmp -s "$ROOT/pkgs/sandbox.sh" "$SYSROOT/usr/local/bin/sandbox" || fail "/usr/local/bin/sandbox isn't pkgs/sandbox.sh"
 [[ "$(cat "$SYSROOT/var/lib/hallow/manifest")" == "$(dev_laptop_shipped)" ]] ||
   fail "the manifest doesn't list exactly the files system/ ships"
-[[ "$(cat "$SYSROOT/etc/default/limine")" == "$RYOKU_CMDLINE"$'\n'"$HALLOW_LINE" ]] ||
-  fail "/etc/default/limine isn't Ryoku's lines followed by Hallow's"
+[[ "$(cat "$SYSROOT/etc/default/limine")" == "$CACHYOS_CMDLINE"$'\n'"$HALLOW_LINE" ]] ||
+  fail "/etc/default/limine isn't CachyOS's line followed by Hallow's"
 expect_boot_words
+[[ "$(cat "$SYSROOT/etc/pacman.conf")" == "$HALLOW_PACMAN" ]] ||
+  fail "/etc/pacman.conf doesn't hold Hallow's NoExtract line first in [options]"
+[[ "$(cat "$SYSROOT/etc/pam.d/greetd")" == "$HALLOW_PAM" ]] ||
+  fail "/etc/pam.d/greetd doesn't hold the keyring's lines after the auth and session lines"
+[[ "$(cat "$SYSROOT/var/lib/noctalia-greeter/greeter.toml")" == "$HALLOW_GREETER" ]] ||
+  fail "greeter.toml doesn't start Umbriel without allowing an empty password"
+[[ ! -e "$SYSROOT/usr/share/wayland-sessions/hyprland.desktop" ]] || fail "the plain Hyprland session is still installed"
 
 begin "a changed system file is rewritten, and only its reload runs"
 printf 'kernel.dmesg_restrict = 0\n' >"$SYSROOT/etc/sysctl.d/99-hallow.conf"
@@ -544,19 +658,19 @@ fi
 
 begin "an old kernel line of Hallow's is replaced, once"
 printf '%s\n%s\n%s\n%s\n' '# hallow: ./install manages the next line' 'KERNEL_CMDLINE[default]+=" slab_nomerge"' \
-  "$RYOKU_CMDLINE" "$HALLOW_LINE" >"$SYSROOT/etc/default/limine"
+  "$CACHYOS_CMDLINE" "$HALLOW_LINE" >"$SYSROOT/etc/default/limine"
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
 expect_installed "limine-mkinitcpio"
-[[ "$(cat "$SYSROOT/etc/default/limine")" == "$RYOKU_CMDLINE"$'\n'"$HALLOW_LINE" ]] ||
-  fail "/etc/default/limine isn't Ryoku's lines followed by Hallow's, once"
+[[ "$(cat "$SYSROOT/etc/default/limine")" == "$CACHYOS_CMDLINE"$'\n'"$HALLOW_LINE" ]] ||
+  fail "/etc/default/limine isn't CachyOS's line followed by Hallow's, once"
 expect_boot_words
 
 begin "a line after Hallow's mark that sets no kernel command line stays"
-printf '%s\n%s\n%s\n' "$RYOKU_CMDLINE" '# hallow: ./install manages the next line' 'TIMEOUT=5' \
+printf '%s\n%s\n%s\n' "$CACHYOS_CMDLINE" '# hallow: ./install manages the next line' 'TIMEOUT=5' \
   >"$SYSROOT/etc/default/limine"
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
 expect_installed "limine-mkinitcpio"
-[[ "$(cat "$SYSROOT/etc/default/limine")" == "$RYOKU_CMDLINE"$'\n'"TIMEOUT=5"$'\n'"$HALLOW_LINE" ]] ||
+[[ "$(cat "$SYSROOT/etc/default/limine")" == "$CACHYOS_CMDLINE"$'\n'"TIMEOUT=5"$'\n'"$HALLOW_LINE" ]] ||
   fail "/etc/default/limine lost TIMEOUT=5, or doesn't end with Hallow's mark and line"
 expect_boot_words
 
@@ -570,43 +684,42 @@ printf '../etc/passwd\n' >>"$SYSROOT/var/lib/hallow/manifest"
 run_install 1 -- --dry-run
 expect_output "is not a path Hallow placed."
 
-begin "a home Hallow never touched gets every file, the vault unwired, the keyring and the look"
+begin "a home Hallow never touched gets every file and Hallow's lines in the edition's files"
 rm -rf "$HOMEDIR"
-mkdir -p "$HOMEDIR/.config/ryoku"
-printf '%s\n' '{"desktop": {"env": [{"key": "FOO", "value": "1"}, {"key": "EDITOR", "value": "nvim"}], "apps": {"browser": "zen-browser"}}}' \
-  >"$HOMEDIR/.config/ryoku/desktop.json"
+edition_home
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
 expect_output "Files to write in your home"
-expect_output "  ~/.config/kitty/user.conf"
+expect_output "  ~/.config/hypr/hallow.lua"
+expect_output "  ~/.config/umbriel/config.toml"
 expect_output "  ~/.config/lazydocker/config.yml"
-expect_output "Unwire Ryoku's vault"
-expect_output "Unlock the keyring at login"
-expect_output "Apply the Estate look"
-expect_installed 'ryoku materialize
-bat cache --build
-systemctl --user try-restart llama-server.service
-ryoku vault unwire
-ryoku keyring set unlock-on-login
-ryoku-hub matugen set {"templates":{"yazi":false}}
-ryoku-hub rice apply estate input env apps
-ryoku-hub fastfetch palette fixed
-ryoku-hub starship set estate
-ryoku-hub starship palette fixed
-ryoku-shell theme estate'
-expect_home_same .config/kitty/user.conf dotfiles/.config/kitty/kitty.conf
+expect_output "Files to set Hallow's lines in (3):"
+expect_output "  ~/.config/hypr/hyprland.lua"
+expect_output "  ~/.config/kitty/kitty.conf"
+expect_output "  ~/.zshrc"
+expect_output "Record the files in /etc/skel in ~/.local/state/hallow/skel."
+expect_installed "bat cache --build
+systemctl --user try-restart llama-server.service"
+expect_home_same .config/hypr/hallow.lua dotfiles/.config/hypr/hallow.lua
+expect_home_same .config/kitty/hallow.conf dotfiles/.config/kitty/hallow.conf
+expect_home_same .config/noctalia/hallow.toml dotfiles/.config/noctalia/hallow.toml
+expect_home_same .config/noctalia/palettes/Estate.json theme/noctalia.json
+expect_home_same .config/umbriel/config.toml dotfiles/.config/umbriel/config.toml
+expect_home_same .config/uwsm/env.d/hallow dotfiles/.config/uwsm/env.d/hallow
+expect_home_same .config/zsh/hallow.zsh dotfiles/.config/zsh/hallow.zsh
+expect_home_same .config/environment.d/hallow-session.conf dotfiles/.config/environment.d/hallow-session.conf
+expect_home_same .config/environment.d/hallow-developer.conf dotfiles/.config/environment.d/hallow-developer.conf
 expect_home_same .config/pnpm/config.yaml dotfiles/.config/pnpm/config.yaml
-expect_home_same .config/environment.d/hallow-developer.conf ryoku/environment.d/hallow-developer.conf
-expect_home_same .config/ryoku/user_edits/pip/pip.conf ryoku/pip/pip.conf
-expect_home_same .config/starship/layouts/estate.toml dotfiles/.config/starship.toml
+expect_home_same .config/starship.toml dotfiles/.config/starship.toml
 expect_home_same .config/fastfetch/config.jsonc dotfiles/.config/fastfetch/config.jsonc
-[[ "$(jq -r .dark.mPrimary "$HOMEDIR/.local/share/ryoku/themes/estate/scheme.json")" == "$(jq -r .colors.lilac "$ROOT/theme/palette.json")" ]] ||
-  fail "the Estate colour theme's primary isn't the palette's lilac"
+expect_home_same .config/btop/btop.conf dotfiles/.config/btop/btop.conf
 grep -qx 'LS_COLORS=di=38;2;169;155;216:\*.md=38;2;244;182;194' "$HOMEDIR/.config/environment.d/hallow.conf" ||
   fail "environment.d/hallow.conf doesn't set vivid's LS_COLORS"
-[[ "$(jq -c '.layers.env' "$HOMEDIR/.config/ryoku/rices/estate/rice.json")" == '[{"key":"FOO","value":"1"},{"key":"EDITOR","value":"hx"},{"key":"VISUAL","value":"hx"}]' ]] ||
-  fail "the rice's env layer isn't your entries with Hallow's editor"
-[[ "$(jq -c '.layers.apps' "$HOMEDIR/.config/ryoku/rices/estate/rice.json")" == '{"browser":"zen-browser","editor":"kitty -e hx"}' ]] ||
-  fail "the rice's apps layer isn't your apps with Hallow's editor"
+[[ "$(cat "$HOMEDIR/.config/hypr/hyprland.lua")" == "$EDITION_HYPRLAND"$'\n-- hallow: ./install manages the next line\nrequire("hallow")' ]] ||
+  fail "hyprland.lua isn't CachyOS's lines followed by Hallow's require line"
+[[ "$(cat "$HOMEDIR/.config/kitty/kitty.conf")" == "$EDITION_KITTY"$'\n'"$MARK"$'\ninclude hallow.conf' ]] ||
+  fail "kitty.conf isn't CachyOS's lines followed by Hallow's include line"
+[[ "$(cat "$HOMEDIR/.zshrc")" == "$EDITION_ZSHRC"$'\n'"$MARK"$'\nsource ~/.config/zsh/hallow.zsh' ]] ||
+  fail "your .zshrc isn't CachyOS's line followed by Hallow's source line"
 
 begin "OMP's config.yml is written once, and then left alone"
 rm "$HOMEDIR/.omp/agent/config.yml"
@@ -639,20 +752,6 @@ run_install 0 STUB_HOSTNAME=gaming -- --dry-run
 expect_output "  ~/.config/lazydocker/config.yml"
 grep -qF "Files in your home Hallow no longer ships" <<<"$OUTPUT" || fail "gaming keeps dev-laptop's lazydocker config"
 
-begin "outside a Ryoku session, the keyring and the look wait"
-rm -rf "$HOMEDIR/.local/state/hallow/look" "$HOMEDIR/.config/ryoku/keyring.json"
-run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_SESSION=0 -- --yes
-expect_output "Not inside a Ryoku session"
-expect_output "Nothing else to change"
-expect_installed ""
-
-begin "a changed fork of Ryoku's file is rewritten and laid by materialize"
-printf 'break-system-packages = true\n' >"$HOMEDIR/.config/ryoku/user_edits/pip/pip.conf"
-run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
-expect_output "  ~/.config/ryoku/user_edits/pip/pip.conf"
-expect_installed "ryoku materialize"
-expect_home_same .config/ryoku/user_edits/pip/pip.conf ryoku/pip/pip.conf
-
 begin "a file in your home Hallow placed and no longer ships is removed"
 printf 'old\n' >"$HOMEDIR/.config/hallow-old.conf"
 printf '.config/hallow-old.conf\n' >>"$HOMEDIR/.local/state/hallow/manifest"
@@ -660,29 +759,112 @@ run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -
 expect_output "  ~/.config/hallow-old.conf"
 [[ ! -e "$HOMEDIR/.config/hallow-old.conf" ]] || fail "the file Hallow no longer ships is still there"
 
-begin "a change made in Ryoku's Hub stays until the look's inputs change"
-printf '%s\n' '{"desktop": {"env": []}}' >"$HOMEDIR/.config/ryoku/desktop.json"
+begin "it refuses greetd signing you in automatically"
+printf '[initial_session]\ncommand = "start-umbriel"\nuser = "grey"\n' >>"$SYSROOT/etc/greetd/config.toml"
+run_install 1 -- --dry-run
+expect_output "ERROR: greetd signs you in automatically"
+
+begin "CachyOS's ufw is stopped and removed, after Hallow's firewall is set"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_UFW=1 -- --yes
+expect_output "Stop and remove CachyOS's ufw, which owns the whole ruleset: ufw-extras ufw"
+expect_installed "systemctl disable --now -- ufw.service
+pacman -Rns --noconfirm -- ufw-extras ufw"
+
+begin "fish as your login shell becomes zsh"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_SHELL=/usr/bin/fish -- --yes
+expect_output "Make zsh your login shell."
+expect_installed "chsh -s /usr/bin/zsh grey"
+
+begin "Firefox and Dolphin as your defaults become Zen and Luciole"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" \
+  STUB_BROWSER=firefox.desktop STUB_FILES=org.kde.dolphin.desktop -- --yes
+expect_output "Set your default apps: Zen as the browser and Luciole as the file manager."
+expect_installed "xdg-settings set default-web-browser zen.desktop
+xdg-mime default dev.noctalia.luciole.desktop inode/directory"
+
+begin "gaming's login screen starts Hyprland under uwsm"
+run_install 0 STUB_HOSTNAME=gaming -- --dry-run
+expect_output 'Set the login screen'"'"'s default session to "Hyprland (uwsm-managed)"'
+
+begin "fingerprint login keeps the greeter's empty password"
+printf 'auth sufficient pam_fprintd.so\n' >"$SYSROOT/etc/pam.d/system-local-login"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "allow_empty_password to true"
+grep -qx 'allow_empty_password = true' "$SYSROOT/var/lib/noctalia-greeter/greeter.toml" ||
+  fail "greeter.toml doesn't allow an empty password with fingerprint login set up"
+grep -qx 'default = "Umbriel"' "$SYSROOT/var/lib/noctalia-greeter/greeter.toml" ||
+  fail "greeter.toml lost its default session"
+
+begin "a greeter.toml without a [session] section gets one"
+printf '[appearance]\nscheme = "Synced"\n' >"$SYSROOT/var/lib/noctalia-greeter/greeter.toml"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+[[ "$(cat "$SYSROOT/var/lib/noctalia-greeter/greeter.toml")" == '[appearance]
+scheme = "Synced"
+
+[session]
+default = "Umbriel"
+
+[auth]
+allow_empty_password = false' ]] || fail "greeter.toml didn't gain the [session] and [auth] settings"
+
+begin "a plain Hyprland session a hyprland update brought back is removed"
+printf '[Desktop Entry]\nName=Hyprland\n' >"$SYSROOT/usr/share/wayland-sessions/hyprland.desktop"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "Remove the plain Hyprland session"
+[[ ! -e "$SYSROOT/usr/share/wayland-sessions/hyprland.desktop" ]] || fail "the plain Hyprland session is still installed"
+
+begin "Noctalia's own line after Hallow's in hyprland.lua changes nothing"
+printf 'require("noctalia").apply_theme()\n' >>"$HOMEDIR/.config/hypr/hyprland.lua"
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
 expect_output "Nothing to change"
-expect_installed ""
 
-begin "a changed input applies the look again"
-printf 'editor=nvim\n' >"$HOMEDIR/.local/state/hallow/look/settings"
+begin "a file CachyOS changed or added in /etc/skel is named, with the command to merge it"
+printf 'require("config.animations")\n' >>"$SYSROOT/etc/skel/.config/hypr/hyprland.lua"
+mkdir -p "$SYSROOT/etc/skel/.config/hypr/config"
+printf 'hl.config({})\n' >"$SYSROOT/etc/skel/.config/hypr/config/animations.lua"
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
-expect_output "Apply the Estate look"
-expect_output "Applying the Estate look"
+expect_output "CachyOS's edition changed these files in /etc/skel since ./install last saw them."
+expect_output "  diff ~/.config/hypr/hyprland.lua /etc/skel/.config/hypr/hyprland.lua"
+expect_output "  cp /etc/skel/.config/hypr/config/animations.lua ~/.config/hypr/config/animations.lua   (new, and not in your home)"
+grep -qF "kitty.conf" <<<"$OUTPUT" && fail "an unchanged file in /etc/skel was named"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "Nothing to change"
 
-begin "it stops when the rice didn't install Hallow's Fastfetch config"
-rm -rf "$HOMEDIR/.local/state/hallow/look" "$HOMEDIR/.config/fastfetch"
-run_install 1 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" STUB_RICE_FASTFETCH=0 -- --yes
-expect_output "ERROR: the Estate rice did not install Hallow's Fastfetch config"
+begin "a .pacnew beside a file Hallow changes is named"
+printf '#%%PAM-1.0\n' >"$SYSROOT/etc/pam.d/greetd.pacnew"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --dry-run
+expect_output "pacman left a new default beside files Hallow changes."
+expect_output "  sudo diff /etc/pam.d/greetd /etc/pam.d/greetd.pacnew"
+expect_output "Nothing to change"
 
-begin "it refuses to set the keyring while SDDM signs you in automatically"
-rm "$HOMEDIR/.config/ryoku/keyring.json"
-mkdir -p "$SYSROOT/etc/sddm.conf.d"
-printf '[Autologin]\nUser=grey\nSession=hyprland\n' >"$SYSROOT/etc/sddm.conf.d/autologin.conf"
+begin "a managed line twice, or changed, is put back once"
+printf '%s\n%s\n' "$MARK" 'source ~/.config/zsh/old.zsh' >>"$HOMEDIR/.zshrc"
+printf '%s\n%s\n' "$MARK" 'NoExtract = usr/share/old' >>"$SYSROOT/etc/pacman.conf"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "  ~/.zshrc"
+expect_output "  /etc/pacman.conf"
+[[ "$(cat "$HOMEDIR/.zshrc")" == "$EDITION_ZSHRC"$'\n'"$MARK"$'\nsource ~/.config/zsh/hallow.zsh' ]] ||
+  fail "your .zshrc doesn't hold Hallow's source line once"
+[[ "$(cat "$SYSROOT/etc/pacman.conf")" == "$HALLOW_PACMAN" ]] ||
+  fail "/etc/pacman.conf doesn't hold Hallow's NoExtract line once"
+
+begin "it refuses a home without the edition's ~/.zshrc"
+rm "$HOMEDIR/.zshrc"
 run_install 1 -- --dry-run
-expect_output "ERROR: SDDM signs you in automatically"
+expect_output "ERROR: cannot read ~/.zshrc, which CachyOS's edition places in a new user's home from /etc/skel."
+
+begin "it refuses a pacman.conf without [options]"
+printf '[core]\nInclude = /etc/pacman.d/mirrorlist\n' >"$SYSROOT/etc/pacman.conf"
+run_install 1 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "ERROR: /etc/pacman.conf has no [options] section"
+
+begin "it refuses a host with an unknown session"
+copy_root "$WORK/broken-host"
+printf 'HALLOW_SESSION=sway\n' >>"$WORK/broken-host/hosts/dev-laptop.conf"
+INSTALL="$WORK/broken-host/install"
+run_install 1 -- --dry-run
+expect_output "ERROR: hosts/dev-laptop.conf sets HALLOW_SESSION to 'sway'"
+INSTALL="$WORK/root/install"
 
 begin "it refuses a home manifest line outside your home"
 printf '/etc/passwd\n' >>"$HOMEDIR/.local/state/hallow/manifest"

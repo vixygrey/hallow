@@ -1,20 +1,28 @@
 # The terminal circle: command-line and terminal tools. One package per line,
 # from the official Arch or CachyOS repositories (the package-sources
-# decision). Ryoku already installs eza, bat, fzf, zoxide, ripgrep, fd, jq,
-# btop, yazi, fastfetch and starship.
+# decision).
 
 aerc
 aria2
 atuin
 bandwhich
+bat
+btop
 duf
+eza
+fd
+fzf
 glow
 jless
+jq
 lnav
 ncdu
 ouch
 procs
+ripgrep
 systemctl-tui
 tealdeer
 termscp
 vivid
+yazi
+zoxide

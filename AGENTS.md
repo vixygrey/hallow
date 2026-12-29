@@ -5,11 +5,11 @@ People should start with the [README](README.md), [CONTRIBUTING.md](CONTRIBUTING
 
 ## What this project is
 
-Hallow sets up CachyOS machines with `./install`: Hallow's packages, system files, and configuration files over Ryoku's desktop, dressed in the Estate theme.
+Hallow sets up CachyOS machines with `./install`: Hallow's packages, system files, and configuration files over CachyOS's Hyprland and Noctalia edition, dressed in the Estate theme.
 It defines three hosts (`gaming`, `dev-desktop`, and `dev-laptop`) in `hosts/<host>.conf`, with applications grouped into circles that each host turns on or off.
 
 **Current status: working.**
-`./install` has set up `dev-laptop` once, and the desktop it builds on moves from Ryoku to CachyOS's Hyprland and Noctalia edition in #375.
+`./install` set up `dev-laptop` once over Ryoku, and has not yet run over CachyOS's Hyprland and Noctalia edition, the desktop it builds on since #375.
 CI runs `./install` against stand-in commands, checks the system files in an Arch Linux container, and builds Gildframe to check `theme/palette.json`, but nothing installs a host in CI, so a change is only proven on a machine by `./install`.
 
 ## Read before you change anything
@@ -19,7 +19,7 @@ CI runs `./install` against stand-in commands, checks the system files in an Arc
 | Anything                                                                                    | The index in [docs/decisions/](docs/decisions/)                                                                                                     |
 | A design choice                                                                             | The relevant record in [docs/decisions/](docs/decisions/)                                                                                           |
 | Any user-facing text, script output, or wording a model reads                               | [themed-vocabulary](docs/decisions/themed-vocabulary.md), the [Theme rules](#theme-rules) below, and [CONVENTIONS.md](CONVENTIONS.md)               |
-| A file placed in your home, or the desktop (Ryoku, Hyprland, Noctalia, the greeter, GTK)    | [desktop](docs/decisions/desktop.md) and "Who owns what" in the [README](README.md)                                                                 |
+| A file placed in your home, or the desktop (Hyprland, Umbriel, Noctalia, the greeter, GTK)  | [desktop](docs/decisions/desktop.md) and "Who owns what" in the [README](README.md)                                                                 |
 | Which packages a host installs                                                              | [package-sources](docs/decisions/package-sources.md) and [Hallow's own rules](#hallows-own-rules) below                                             |
 | The CachyOS installer's package lists in `packages/`, or `pkgbuilds/`                       | [package-sources](docs/decisions/package-sources.md)                                                                                                |
 | How pull requests land, or CI's `commits` job                                               | Muniment's [landing](https://github.com/vixygrey/muniment/blob/main/docs/decisions/landing.md) and [gildframe-pin](docs/decisions/gildframe-pin.md) |
@@ -61,7 +61,7 @@ Hallow adds one stricter rule of its own, in [themed-vocabulary](docs/decisions/
 ## Hallow's own rules
 
 - **Preview before changing a machine.** Document `./install --dry-run`, which shows what will change first, never a path that changes a machine unseen.
-- **Each desktop file goes in Ryoku's way for its kind** ([desktop](docs/decisions/desktop.md)). On CachyOS, Ryoku owns the desktop and `~/.config/ryoku`: check a file's kind with `ryoku owner` before placing it, and never write `hypr/user.lua` or `zsh/user.zsh`.
+- **Hallow's desktop changes live in Hallow's own files** ([desktop](docs/decisions/desktop.md)). CachyOS's edition owns the config it lays in `/etc/skel` and your copy of it: put a change in the file Hallow owns for it (`hypr/hallow.lua`, `kitty/hallow.conf`, `zsh/hallow.zsh`, `noctalia/hallow.toml` or `umbriel/config.toml`), touch the edition's files only through a managed line in `lib/edition.sh`, and never write `~/.zshrc.local` or Noctalia's `~/.local/state/noctalia/settings.toml`.
 - **Every sigil uses the Estate palette** in `theme/palette.json`, which `./scripts/check-palette` enforces. That file, and `theme/noctalia.json` beside it, are generated from Gildframe's `palettes/estate.kdl`, the single Estate palette, by `gildframe paint json` and `gildframe paint noctalia`; never edit either by hand, and change a colour in `estate.kdl` first ([palette](docs/decisions/palette.md)).
 - **Packages from the first source that has them** ([package-sources](docs/decisions/package-sources.md)): the Arch repositories, CachyOS's, a reviewed AUR list, or a small PKGBUILD in `pkgbuilds/`, pinned to an upstream release by sha256 and reviewable on its own. An unfree package's list entry says why it is there.
 - **Keep the installer passing.** `./scripts/verify`, which runs `./install` against stand-in commands, must pass.
@@ -212,7 +212,7 @@ hedgewitch tend   # decision records and requirement areas, with the Hedgewitch 
 `./scripts/verify` runs shfmt, ShellCheck, Prettier, `./scripts/check-install` (which runs `./install` against stand-in commands), and `./scripts/check-palette`, which holds every sigil to `theme/palette.json`.
 `hedgewitch tend` checks the decision records and requirement areas against Muniment's formats (Muniment's [ci](https://github.com/vixygrey/muniment/blob/main/docs/decisions/ci.md)); CI's `Checks` job runs it after `./scripts/verify`.
 CI's `palette` job runs `./scripts/check-gildframe`, which builds Gildframe at the commit `theme/gildframe.rev` pins and checks that `theme/palette.json` and `theme/noctalia.json` are still its output for `estate.kdl`.
-CI's system job runs `./scripts/check-system`, which needs nft and systemd, on the files the installer places in `/etc`.
+CI's system job runs `./scripts/check-system`, which needs nft, systemd and umbriel, on the files the installer places in `/etc` and on Hallow's Umbriel config.
 A change to the sandbox must also pass `./scripts/check-sandbox` on a dev machine before it lands ([sandbox](docs/decisions/sandbox.md)); CI can't run it.
 Run `./scripts/verify` before every pull request; CI runs the same script on every pull request and every push to `main`.
 
