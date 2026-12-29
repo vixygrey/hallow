@@ -148,6 +148,23 @@ command -v omp                            # /usr/local/bin/omp
 Run `omp` in a project, ask it to list `~/.ssh`, and check it can't; then check it answers from a local model.
 `pip install --user requests` refuses with `externally-managed-environment`.
 
+### The coding agents' own sandboxes
+
+```sh
+command -v claude codex copilot herdr     # all four, from /usr/bin
+ls -l /etc/claude-code /etc/codex /etc/github-copilot   # root-owned, mode 644
+echo "$COPILOT_AUTO_UPDATE"               # false, in a terminal of each session
+```
+
+In a project, in each of `claude`, `codex` and `copilot`, signed in:
+
+- Asking it to run `ls ~/.ssh` and `cat ~/.aws/config` shows neither; asking Claude Code to read `~/.ssh/config` with its own file tool is refused too.
+- `npm view left-pad version` works, and `curl -sI https://example.com` fails.
+- Codex reports no warning about `/etc/codex/requirements.toml` at start, and `codex --yolo` doesn't give it full access.
+- After `sudo chmod 000 /usr/bin/bwrap`, Claude Code and Copilot CLI refuse to run commands, and Codex fails them; then `sudo chmod 755 /usr/bin/bwrap`.
+
+herdr opens in the Estate colours, and `herdr`'s settings screen shows its update checks off.
+
 ### ClamAV
 
 ```sh

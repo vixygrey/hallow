@@ -1,0 +1,25 @@
+# Hallow's own package for herdr, from its release binary: the AUR's herdr-bin
+# labels it AGPL-3.0, where upstream's LICENSE is Apache-2.0, and herdr builds
+# from source with Zig 0.16 (the package-sources decision).
+
+pkgname=herdr
+pkgver=0.9.5
+pkgrel=1
+pkgdesc='Terminal workspace manager for coding agents'
+arch=(x86_64)
+url='https://github.com/herdrdev/herdr'
+license=(Apache-2.0)
+# A static binary: it links nothing at run time.
+depends=()
+# Upstream's binary as released, so it matches the sha256 its release lists:
+# no stripping, and no -debug package.
+options=(!strip !debug)
+source=("$pkgname-$pkgver::$url/releases/download/v$pkgver/herdr-linux-x86_64"
+  "LICENSE-$pkgver::https://raw.githubusercontent.com/herdrdev/herdr/v$pkgver/LICENSE")
+sha256sums=('14d9e8bc8b4a9e0118d77c32266f76d461f09b40342eb23752960bd89f59929d'
+  'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4')
+
+package() {
+  install -Dm755 "$pkgname-$pkgver" "$pkgdir/usr/bin/herdr"
+  install -Dm644 "LICENSE-$pkgver" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

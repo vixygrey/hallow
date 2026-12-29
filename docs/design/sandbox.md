@@ -105,6 +105,7 @@ Your settings, a project's settings and command-line flags can tighten what thes
   GitHub stays off the list, since a command could send anything it reads to an allowed host; fetch from it yourself, or with `sandbox`.
   Each agent reaches its model from its own process, outside the sandbox, so llama-server needs no rule.
 - **Writes:** the project and the temporary folders.
+- **Updates come from pacman:** `DISABLE_UPDATES=1` for Claude Code, from the managed file's `env`; `check_for_update_on_startup = false` for Codex; `COPILOT_AUTO_UPDATE=false` for Copilot CLI, which has no managed key for it, in `~/.config/environment.d/hallow-agents.conf`.
 - **OMP has no sandbox of its own**, and a project's `.omp/config.yml` outranks your global settings, so it stays in Hallow's, as above.
 
 ## What it costs

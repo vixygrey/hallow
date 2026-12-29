@@ -13,6 +13,11 @@ modelRoles:
 # saves OMP's own (#322). `omp setup` still opens it.
 startup:
   setupWizard: false
+  # pacman owns OMP's updates.
+  checkUpdate: false
+
+update:
+  auto: false
 
 # Both slots, so a terminal OMP takes for a light one keeps Estate too.
 theme:
