@@ -62,7 +62,7 @@ Hallow adds one stricter rule of its own, in [themed-vocabulary](docs/decisions/
 
 - **Preview before changing a machine.** Document `./install --dry-run`, which shows what will change first, never a path that changes a machine unseen.
 - **Each desktop file goes in Ryoku's way for its kind** ([desktop](docs/decisions/desktop.md)). On CachyOS, Ryoku owns the desktop and `~/.config/ryoku`: check a file's kind with `ryoku owner` before placing it, and never write `hypr/user.lua` or `zsh/user.zsh`.
-- **Every sigil uses the Estate palette** in `theme/palette.json`, which `./scripts/check-palette` enforces. That file is generated from Gildframe's `palettes/estate.kdl`, the single Estate palette, by `gildframe paint json`; never edit it by hand, and change a colour in `estate.kdl` first ([palette](docs/decisions/palette.md)).
+- **Every sigil uses the Estate palette** in `theme/palette.json`, which `./scripts/check-palette` enforces. That file, and `theme/noctalia.json` beside it, are generated from Gildframe's `palettes/estate.kdl`, the single Estate palette, by `gildframe paint json` and `gildframe paint noctalia`; never edit either by hand, and change a colour in `estate.kdl` first ([palette](docs/decisions/palette.md)).
 - **Packages from the first source that has them** ([package-sources](docs/decisions/package-sources.md)): the Arch repositories, CachyOS's, a reviewed AUR list, or a small PKGBUILD in `pkgbuilds/`, pinned to an upstream release by sha256 and reviewable on its own. An unfree package's list entry says why it is there.
 - **Keep the installer passing.** `./scripts/verify`, which runs `./install` against stand-in commands, must pass.
 
@@ -205,13 +205,13 @@ Say what the command will do and wait for a yes; approval for one command never 
 mise trust && mise install   # once: Node, pnpm, and shfmt at the versions mise.toml pins
 pnpm install --frozen-lockfile
 ./scripts/verify
-./scripts/check-gildframe   # requires git and rustup; builds Gildframe, checks palette.json
+./scripts/check-gildframe   # requires git and rustup; builds Gildframe, checks palette.json and noctalia.json
 hedgewitch tend   # decision records and requirement areas, with the Hedgewitch release CI pins
 ```
 
 `./scripts/verify` runs shfmt, ShellCheck, Prettier, `./scripts/check-install` (which runs `./install` against stand-in commands), and `./scripts/check-palette`, which holds every sigil to `theme/palette.json`.
 `hedgewitch tend` checks the decision records and requirement areas against Muniment's formats (Muniment's [ci](https://github.com/vixygrey/muniment/blob/main/docs/decisions/ci.md)); CI's `Checks` job runs it after `./scripts/verify`.
-CI's `palette` job runs `./scripts/check-gildframe`, which builds Gildframe at the commit `theme/gildframe.rev` pins and checks that `theme/palette.json` is still its output for `estate.kdl`.
+CI's `palette` job runs `./scripts/check-gildframe`, which builds Gildframe at the commit `theme/gildframe.rev` pins and checks that `theme/palette.json` and `theme/noctalia.json` are still its output for `estate.kdl`.
 CI's system job runs `./scripts/check-system`, which needs nft and systemd, on the files the installer places in `/etc`.
 A change to the sandbox must also pass `./scripts/check-sandbox` on a dev machine before it lands ([sandbox](docs/decisions/sandbox.md)); CI can't run it.
 Run `./scripts/verify` before every pull request; CI runs the same script on every pull request and every push to `main`.
