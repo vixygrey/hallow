@@ -1,4 +1,4 @@
-<img src=".assets/hallow-masthead.jpeg" alt="hallow, consecrated ground: a Ryoku on NixOS machine, consecrated in one flake. Five candles burn on a Gothic stone altar marked with a crimson pentagram, under a crescent moon and falling petals." width="100%">
+<img src=".assets/hallow-masthead.png" alt="Hallow, the threshold: a masthead Gildframe drew, with candles burning leaf-green flames on the doorstep of an arched doorway under a crescent moon, in a deep sage-green night sky, petals drifting, and the tagline: Nothing enters uninvited." width="100%">
 
 # 🕯️ Hallow
 
