@@ -1,0 +1,35 @@
+{
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowBypass": false,
+    "auth": {
+      "git": false,
+      "gh": false
+    },
+    "userPolicy": {
+      "filesystem": {
+        "deniedPaths": [
+          "~/.ssh",
+          "~/.aws",
+          "~/.config/gh",
+          "~/.npmrc",
+          "~/.zen",
+          "~/.mozilla",
+          "~/.gnupg",
+          "~/.local/share/keyrings"
+        ]
+      },
+      "network": {
+        "allowLocalNetwork": false,
+        "allowedHosts": [
+          "registry.npmjs.org",
+          "pypi.org",
+          "files.pythonhosted.org",
+          "index.crates.io",
+          "static.crates.io"
+        ]
+      }
+    }
+  }
+}

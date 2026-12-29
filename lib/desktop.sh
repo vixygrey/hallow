@@ -49,7 +49,10 @@ HALLOW_USER_FILES=(
 # where nothing is, and then yours: Hallow never compares or replaces them.
 # OMP's /settings, /model and theme picker write its config.yml, which starts
 # from Hallow's model roles, fallbacks and Estate theme, with its setup wizard off.
+# ~/.npmrc starts empty, so Copilot CLI's sandbox, which hides it, doesn't make
+# a missing one a folder; npm login writes it after that.
 HALLOW_USER_SEEDS=(
+  "other|.npmrc|dotfiles/.npmrc"
   "other|.omp/agent/config.yml|dotfiles/.omp/agent/config.yml"
 )
 # Generated from vivid's Estate theme when ./install runs.

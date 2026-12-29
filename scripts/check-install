@@ -601,6 +601,11 @@ for path in /etc/hallow/firewall.nft /etc/systemd/system/hallow-firewall.service
   /etc/systemd/coredump.conf.d/99-hallow.conf; do
   expect_same "$path" base
 done
+for path in /etc/claude-code/managed-settings.json /etc/codex/requirements.toml \
+  /etc/github-copilot/managed-settings.json; do
+  expect_same "$path" other
+  [[ -n "$(find "$SYSROOT$path" -perm 0644)" ]] || fail "$path isn't placed 0644, which Copilot CLI requires of its file"
+done
 for path in /usr/local/bin/sandbox /usr/local/bin/omp /usr/local/bin/omp-unsandboxed; do
   [[ -x "$SYSROOT$path" ]] || fail "$path isn't placed executable"
 done
@@ -707,6 +712,7 @@ expect_home_same .config/umbriel/config.toml dotfiles/.config/umbriel/config.tom
 expect_home_same .config/uwsm/env.d/hallow dotfiles/.config/uwsm/env.d/hallow
 expect_home_same .config/zsh/hallow.zsh dotfiles/.config/zsh/hallow.zsh
 expect_home_same .config/tealdeer/config.toml dotfiles/.config/tealdeer/config.toml
+expect_home_same .npmrc dotfiles/.npmrc
 expect_home_same .config/environment.d/hallow-session.conf dotfiles/.config/environment.d/hallow-session.conf
 expect_home_same .config/environment.d/hallow-developer.conf dotfiles/.config/environment.d/hallow-developer.conf
 expect_home_same .config/pnpm/config.yaml dotfiles/.config/pnpm/config.yaml
