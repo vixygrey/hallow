@@ -5,7 +5,7 @@
 # must exist in this kernel, and Umbriel validates its config with the packaged
 # config it includes. CI's system job runs it in an Arch Linux container on the
 # host's network, with the CAP_NET_ADMIN nft needs even to check a ruleset; it
-# needs nftables, systemd and umbriel.
+# needs nftables, systemd, umbriel and zsh.
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -32,6 +32,28 @@ for conf in etc/sysctl.d/*.conf; do
     [[ -e "/proc/sys/${key//.//}" ]] || problem "$conf: this kernel has no sysctl $key."
   done <"$conf"
 done
+
+# Hallow's zsh file parses, and gives you the aliases and the readout but a
+# coding agent, which sets AI_AGENT, neither. Stand-ins for the tools it aliases
+# are on PATH, and zsh reads no other startup file.
+zsh_file="$ROOT/dotfiles/.config/zsh/hallow.zsh"
+zsh -n "$zsh_file" || problem "dotfiles/.config/zsh/hallow.zsh doesn't parse."
+zsh_stubs="$(mktemp -d)"
+for tool in bat eza btop aria2c yazi doggo duf; do
+  printf '#!/bin/sh\n' >"$zsh_stubs/$tool"
+  chmod +x "$zsh_stubs/$tool"
+done
+printf '#!/bin/sh\necho hallow-readout\n' >"$zsh_stubs/fastfetch"
+chmod +x "$zsh_stubs/fastfetch"
+you="$(AI_AGENT='' HOME="$zsh_stubs" PATH="$zsh_stubs:/usr/bin" zsh -f -i -c 'source "$1"; alias' zsh "$zsh_file" 2>&1)" ||
+  problem "sourcing dotfiles/.config/zsh/hallow.zsh failed: $you"
+agent="$(HOME="$zsh_stubs" PATH="$zsh_stubs:/usr/bin" AI_AGENT=1 zsh -f -i -c 'source "$1"; alias' zsh "$zsh_file" 2>&1)" ||
+  problem "sourcing dotfiles/.config/zsh/hallow.zsh with AI_AGENT set failed: $agent"
+for want in "cat='bat --paging=never'" "ll='eza -la --icons --git'" "y=yazi" hallow-readout; do
+  grep -qxF -- "$want" <<<"$you" || problem "hallow.zsh doesn't give you $want."
+  ! grep -qxF -- "$want" <<<"$agent" || problem "hallow.zsh gives a coding agent $want."
+done
+rm -rf -- "$zsh_stubs"
 
 # umbriel config validate reads the file without a running compositor, follows
 # its include of /usr/share/umbriel/config.toml, and fails on a warning too.

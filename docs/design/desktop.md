@@ -50,7 +50,12 @@ Read from `cachyos-hypr-noctalia` 1.2.6's source, Noctalia 5.8's, Umbriel 1.1's 
 
 - **kitty.** `hallow.conf` sets JetBrains Mono, `background_opacity 0.55` (CachyOS's is `0.6`), the padding and Hallow's settings; Noctalia's template paints its colours.
 - **zsh.** `./install` makes zsh your login shell in place of the fish CachyOS's installer chooses, keeping `cachyos-zsh-config`.
-  Hallow's zsh file turns off `correct_all`, which oh-my-zsh's `ENABLE_CORRECTION` sets, replaces Powerlevel10k's prompt with Hallow's Starship layout, sources `~/.zshrc.local`, your own file, which Hallow never writes, and runs Fastfetch.
+  `cachyos-zsh-config` brings oh-my-zsh with fzf's key bindings, autosuggestions, syntax highlighting and history substring search.
+  Hallow's zsh file turns off `correct_all`, which oh-my-zsh's `ENABLE_CORRECTION` sets, and replaces Powerlevel10k's prompt with Hallow's Starship layout.
+  It adds zoxide as `cd`, mise, fzf's pickers through fd, and Atuin on Ctrl-R, with suggestions from completion, then this shell's history, skipping commands of 50 characters or more; each starts only when its command is installed.
+  Its aliases (`cat` for bat, `ls`, `ll`, `la` and `lt` for eza, `top`, `dl`, `y`, `dig` and `df`) and Fastfetch are only for you: a coding agent sets `AI_AGENT` and gets plain commands and no readout, which CI's System files job checks.
+  It sources `~/.zshrc.local` last, your own file, which Hallow never writes.
+- **tealdeer** downloads its tldr pages on first use and again when they're a month old, from Hallow's `~/.config/tealdeer/config.toml`, with the terminal circle.
 - **Copied in place**, because nothing else writes them: bat's config and Estate theme, btop's config and theme, Fastfetch's config, Helix's config and theme, `starship.toml`, vivid's theme, yazi's `theme.toml` and `yazi.toml`, `~/Desktop/helix-guide.md`, and, with the other circle, Lazydocker's and Trippy's configs.
   bat's cache is rebuilt when its theme changes.
 - **The login screen.** `./install` sets `[session] default` in `/var/lib/noctalia-greeter/greeter.toml` to the host's `HALLOW_SESSION` (`Umbriel` or `Hyprland (uwsm-managed)`), and `[auth] allow_empty_password` to `false` unless `/etc/pam.d` uses `pam_fprintd.so` for fingerprint login, since an empty-password login can't unlock the keyring.

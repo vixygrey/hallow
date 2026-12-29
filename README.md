@@ -150,7 +150,7 @@ CI can't run it, because its runners restrict the user namespaces bubblewrap nee
 
 ## What was checked, and what wasn't
 
-On every pull request, CI runs `./scripts/verify`, checks the system files with `nft` and systemd and Hallow's Umbriel config with `umbriel config validate` in an Arch Linux container, and builds Gildframe to check the palette.
+On every pull request, CI runs `./scripts/verify`, checks the system files with `nft` and systemd, Hallow's Umbriel config with `umbriel config validate`, and Hallow's zsh file with zsh, in an Arch Linux container, and builds Gildframe to check the palette.
 Its Packages workflow checks that every listed package exists in its repository or the AUR, and builds each of Hallow's PKGBUILDs from its pinned sha256, when a list changes and weekly.
 
 Not checked:
