@@ -1,0 +1,4 @@
+# Hallow's tealdeer settings. tldr pages download on first use, then again when
+# they're more than a month old.
+[updates]
+auto_update = true

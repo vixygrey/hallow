@@ -35,6 +35,7 @@ HALLOW_USER_FILES=(
   "|.config/yazi/yazi.toml|dotfiles/.config/yazi/yazi.toml"
   "|.config/zsh/hallow.zsh|dotfiles/.config/zsh/hallow.zsh"
   "|Desktop/helix-guide.md|docs/helix-guide.md"
+  "terminal|.config/tealdeer/config.toml|dotfiles/.config/tealdeer/config.toml"
   "developer|.config/environment.d/hallow-developer.conf|dotfiles/.config/environment.d/hallow-developer.conf"
   "developer|.config/pnpm/config.yaml|dotfiles/.config/pnpm/config.yaml"
   "developer|.config/uv/uv.toml|dotfiles/.config/uv/uv.toml"

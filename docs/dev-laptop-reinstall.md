@@ -122,6 +122,7 @@ Sign in once with `Umbriel` and once with `Hyprland (uwsm-managed)`, and in each
 - In a new kitty window, a little transparent, in JetBrains Mono: Fastfetch's readout, then Hallow's Starship prompt, never Powerlevel10k's setup wizard.
 - `echo $SHELL $EDITOR $VISUAL $BROWSER` prints `/usr/bin/zsh hx hx zen-browser`.
 - `cd ~/.confg` doesn't offer to correct the name.
+- `ll` lists with eza, `cd` to a folder you've visited jumps there by part of its name, Ctrl-R opens Atuin, and in a project with a `mise.toml`, `mise current` shows its tools.
 - `echo "$LS_COLORS" | head -c 60` prints vivid's colours, and `ls` shows them.
 - `echo $NPM_CONFIG_MIN_RELEASE_AGE $NPM_CONFIG_IGNORE_SCRIPTS` prints `7 true`, and `echo $PATH` holds `~/.local/bin`.
   If either is empty in kitty, compare `systemctl --user show-environment`: that tells whether `environment.d` reached your user manager but not the programs the session starts.

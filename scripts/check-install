@@ -706,6 +706,7 @@ expect_home_same .config/noctalia/palettes/Estate.json theme/noctalia.json
 expect_home_same .config/umbriel/config.toml dotfiles/.config/umbriel/config.toml
 expect_home_same .config/uwsm/env.d/hallow dotfiles/.config/uwsm/env.d/hallow
 expect_home_same .config/zsh/hallow.zsh dotfiles/.config/zsh/hallow.zsh
+expect_home_same .config/tealdeer/config.toml dotfiles/.config/tealdeer/config.toml
 expect_home_same .config/environment.d/hallow-session.conf dotfiles/.config/environment.d/hallow-session.conf
 expect_home_same .config/environment.d/hallow-developer.conf dotfiles/.config/environment.d/hallow-developer.conf
 expect_home_same .config/pnpm/config.yaml dotfiles/.config/pnpm/config.yaml
