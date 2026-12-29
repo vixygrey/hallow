@@ -17,7 +17,7 @@ The settings are the same on every host, in files `./install` places.
 
 - `table inet hallow` drops inbound traffic by default and accepts LocalSend's port 53317; it never flushes the ruleset, so other tables work beside it.
 - `./install` records each file it places in `/var/lib/hallow/manifest`.
-- AppArmor, locked modules, auditd and outbound filtering stay off; the [sandbox](sandbox.md) keeps credentials from untrusted code.
+- AppArmor, locked modules, auditd and outbound filtering stay off; the [sandbox](sandbox.md) keeps credentials from untrusted builds and OMP, and each other coding agent's own sandbox from that agent.
 
 ## Options considered
 
@@ -39,3 +39,4 @@ The settings are the same on every host, in files `./install` places.
 - 2026-12-21: trimmed to Muniment's limits with the same decision, the detail moved to [design.md](../design/host-hardening.md#host-hardening), and OpenSnitch joined to the other skipped protections (#359); [the last text](https://github.com/vixygrey/hallow/blob/bd78fe134bd8e7ab79654b96c29aa088e9825ffd/docs/decisions/host-hardening.md).
 - 2026-12-27: the NixOS half goes, because no machine runs NixOS and the flake is gone (#374); [the old text](https://github.com/vixygrey/hallow/blob/c17fb34d037d3f3b4bfbd61a25fba2083bf6c482/docs/decisions/host-hardening.md).
 - 2026-12-28: Ryoku goes for CachyOS's Hyprland and Noctalia edition, whose ufw `./install` removes (#375); [the old text](https://github.com/vixygrey/hallow/blob/fb36dcebc9b616d78ad5f67b8bcb8919c16261c2/docs/decisions/host-hardening.md).
+- 2026-12-29: the sandbox rule names each coding agent's own sandbox beside Hallow's (#376); [the old text](https://github.com/vixygrey/hallow/blob/db7114f82cb5e4a4382125976d855f2e0e66e131/docs/decisions/host-hardening.md).

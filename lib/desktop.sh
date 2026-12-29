@@ -39,6 +39,7 @@ HALLOW_USER_FILES=(
   "developer|.config/environment.d/hallow-developer.conf|dotfiles/.config/environment.d/hallow-developer.conf"
   "developer|.config/pnpm/config.yaml|dotfiles/.config/pnpm/config.yaml"
   "developer|.config/uv/uv.toml|dotfiles/.config/uv/uv.toml"
+  "other|.config/environment.d/hallow-agents.conf|dotfiles/.config/environment.d/hallow-agents.conf"
   "other|.config/lazydocker/config.yml|dotfiles/.config/lazydocker/config.yml"
   "other|.config/trippy/trippy.toml|dotfiles/.config/trippy/trippy.toml"
   "other|.omp/agent/APPEND_SYSTEM.md|dotfiles/.omp/agent/APPEND_SYSTEM.md"
@@ -49,7 +50,13 @@ HALLOW_USER_FILES=(
 # where nothing is, and then yours: Hallow never compares or replaces them.
 # OMP's /settings, /model and theme picker write its config.yml, which starts
 # from Hallow's model roles, fallbacks and Estate theme, with its setup wizard off.
+# herdr's settings screen writes its config.toml, which starts from the Estate
+# palette with its update checks off.
+# ~/.npmrc starts empty, so Copilot CLI's sandbox, which hides it, doesn't make
+# a missing one a folder; npm login writes it after that.
 HALLOW_USER_SEEDS=(
+  "other|.config/herdr/config.toml|dotfiles/.config/herdr/config.toml"
+  "other|.npmrc|dotfiles/.npmrc"
   "other|.omp/agent/config.yml|dotfiles/.omp/agent/config.yml"
 )
 # Generated from vivid's Estate theme when ./install runs.

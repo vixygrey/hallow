@@ -1,0 +1,44 @@
+# Codex's enforced settings, placed by Hallow's ./install with the other circle
+# (the sandbox decision). Codex reads this root-owned file at every start, and
+# neither your ~/.codex/config.toml, a project's, nor a command-line flag can
+# loosen it: a conflicting value falls back to one allowed here.
+
+# Never ask to run a command outside the sandbox. A command it blocks fails,
+# with no prompt.
+allowed_approval_policies = ["never"]
+default_permissions = "hallow"
+# pacman owns Codex's updates.
+check_for_update_on_startup = false
+
+# Hallow's profile, or read-only. Full access, and --yolo with it, is refused.
+[allowed_permission_profiles]
+":read-only" = true
+hallow = true
+
+# Codex's workspace profile: writes only in the project and temporary folders,
+# with .git, .codex, .agents and .aws read-only, and the network on, limited by
+# the proxy below.
+[permissions.hallow]
+description = "Hallow: the workspace, the package registries, and none of your secrets"
+extends = ":workspace"
+
+[permissions.hallow.network]
+enabled = true
+
+# The secrets Hallow's sandbox hides. Codex's sandbox otherwise sees the whole
+# filesystem, read-only.
+[permissions.filesystem]
+deny_read = ["~/.ssh", "~/.aws", "~/.config/gh", "~/.npmrc", "~/.zen", "~/.mozilla", "~/.gnupg", "~/.local/share/keyrings"]
+
+# Commands reach only the package registries. Codex reaches its model, the local
+# llama-server among them, from its own process, outside the sandbox.
+[experimental_network]
+enabled = true
+managed_allowed_domains_only = true
+
+[experimental_network.domains]
+"registry.npmjs.org" = "allow"
+"pypi.org" = "allow"
+"files.pythonhosted.org" = "allow"
+"index.crates.io" = "allow"
+"static.crates.io" = "allow"

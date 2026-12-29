@@ -48,7 +48,7 @@ jobs:
         run: |
           docker run --rm --network host --cap-add=NET_ADMIN \
             --volume "$PWD:/hallow:ro" --workdir /hallow archlinux:base \
-            sh -c 'pacman -Syu --noconfirm --needed nftables systemd umbriel zsh && ./scripts/check-system'
+            sh -c 'pacman -Syu --noconfirm --needed nftables systemd umbriel zsh jq python && ./scripts/check-system'
 
   palette:
     name: Palette

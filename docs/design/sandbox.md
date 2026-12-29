@@ -85,6 +85,29 @@ The `omp` wrapper uses it for Wyrdleaf once Wyrdleaf has a socket.
 
 llama-server stays as it is, with `LLAMA_SERVER_SLOTS_DEBUG` unset.
 
+## Coding agents with their own sandboxes
+
+Claude Code, Codex and Copilot CLI run unwrapped, each in its own sandbox, on bubblewrap like Hallow's, turned on in a managed settings file that `./install` places root-owned with the `other` circle.
+Read from each agent's docs on 2026-12-29 (#376); none has run on a host yet.
+Your settings, a project's settings and command-line flags can tighten what these files set, never loosen it:
+
+| Agent       | Managed file                                | Sandbox                                       | Refuses without it     | Never reruns outside                    |
+| :---------- | :------------------------------------------ | :-------------------------------------------- | :--------------------- | :-------------------------------------- |
+| Claude Code | `/etc/claude-code/managed-settings.json`    | `sandbox.enabled`                             | `failIfUnavailable`    | `allowUnsandboxedCommands: false`       |
+| Codex       | `/etc/codex/requirements.toml`              | the `hallow` profile, on Codex's `:workspace` | no fallback of its own | `allowed_approval_policies = ["never"]` |
+| Copilot CLI | `/etc/github-copilot/managed-settings.json` | `sandbox.enabled`                             | `failIfUnavailable`    | `allowBypass: false`                    |
+
+- **The secrets `sandbox` hides** are hidden from each agent's commands too: `~/.ssh`, `~/.aws`, `~/.config/gh`, `~/.npmrc`, `~/.zen` and `~/.mozilla`, plus `~/.gnupg` and `~/.local/share/keyrings`.
+  Claude Code's file tools run outside its sandbox, so its `Read` deny rules cover them there.
+  Copilot CLI makes a missing path it hides into a folder, so `./install` places an empty `~/.npmrc` where there's none; after that it's yours, for `npm login`.
+- **No credentials:** Copilot CLI gets no git or GitHub credential inside (`sandbox.auth.git` and `gh` off), and Codex keeps `.git`, `.codex`, `.agents` and `.aws` read-only.
+- **Network:** commands reach only `registry.npmjs.org`, `pypi.org`, `files.pythonhosted.org`, `index.crates.io` and `static.crates.io`, through each agent's proxy.
+  GitHub stays off the list, since a command could send anything it reads to an allowed host; fetch from it yourself, or with `sandbox`.
+  Each agent reaches its model from its own process, outside the sandbox, so llama-server needs no rule.
+- **Writes:** the project and the temporary folders.
+- **Updates come from pacman:** `DISABLE_UPDATES=1` for Claude Code, from the managed file's `env`; `check_for_update_on_startup = false` for Codex; `COPILOT_AUTO_UPDATE=false` for Copilot CLI, which has no managed key for it, in `~/.config/environment.d/hallow-agents.conf`.
+- **OMP has no sandbox of its own**, and a project's `.omp/config.yml` outranks your global settings, so it stays in Hallow's, as above.
+
 ## What it costs
 
 - A tricked agent or a poisoned build can read and change the project, and use the network, but finds none of your keys, tokens or browser data, and can't ask the keyring or the SSH agent for them.
@@ -104,3 +127,6 @@ llama-server stays as it is, with `LLAMA_SERVER_SLOTS_DEBUG` unset.
 - `/settings` and saved `/model` choices made in sandboxed OMP don't reach other projects, and may not save at all. In return, a tricked agent can't change your global settings or instructions.
 - Sandboxed OMP can still read the sign-in and keys it uses itself.
 - A socket shown to a command gives it everything that socket's server offers.
+- Each other agent's protection is its vendor's, and differs between them: Claude Code and Copilot CLI show the rest of the filesystem to commands, Codex shows it read-only, and none of them hides a secret this page doesn't name.
+- Codex never asks to run a command outside its sandbox, so a command the sandbox blocks fails, with no prompt.
+- A tricked agent that gets past its own sandbox can read your keys; its file tools, which run outside the sandbox, are held back only by its deny rules.

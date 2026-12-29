@@ -1,0 +1,29 @@
+# Hallow writes this file only when it doesn't exist yet. After that it's
+# herdr's, and its settings screen writes here.
+
+# The Estate palette, over herdr's built-in Catppuccin.
+[theme.custom]
+accent = "#ff9fe3"
+panel_bg = "#2f3633"
+sidebar_bg = "#262b2a"
+active_row_bg = "#2b312f"
+selection_bg = "#56705f"
+surface0 = "#2f3633"
+surface1 = "#41504a"
+surface_dim = "#1f2423"
+overlay0 = "#7f9c8b"
+overlay1 = "#9db8a6"
+text = "#f8f8f2"
+subtext0 = "#d5ecdc"
+mauve = "#b9b2ff"
+green = "#a8e88f"
+yellow = "#fff0a8"
+red = "#ff7aa8"
+blue = "#9be7ff"
+teal = "#9be7ff"
+peach = "#ffcf93"
+
+# pacman owns herdr's updates. Agent detection uses the rules herdr ships with.
+[update]
+version_check = false
+manifest_check = false
