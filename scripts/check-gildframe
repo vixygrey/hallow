@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Check that theme/palette.json is still Gildframe's output for its estate.kdl,
-# at the Gildframe commit theme/gildframe.rev pins (the palette decision): fetch
-# Gildframe at that commit, build it, and run `gildframe paint json --check`.
+# Check that theme/palette.json and theme/noctalia.json are still Gildframe's
+# output for its estate.kdl, at the Gildframe commit theme/gildframe.rev pins
+# (the palette decision): fetch Gildframe at that commit, build it, and run
+# `gildframe paint json --check` and `gildframe paint noctalia --check`.
 # Needs git and rustup, which installs the Rust release Gildframe's
 # rust-toolchain.toml names. Builds are kept in ~/.cache/hallow/gildframe, one
 # for each commit. CI's palette job runs it.
@@ -32,5 +33,6 @@ fi
 printf 'Building Gildframe at %s\n' "$rev"
 (cd "$src" && cargo build --locked --release --quiet)
 
-printf "Checking theme/palette.json against Gildframe's estate.kdl\n"
+printf "Checking theme/palette.json and theme/noctalia.json against Gildframe's estate.kdl\n"
 "$src/target/release/gildframe" paint json --check "$ROOT/theme/palette.json"
+"$src/target/release/gildframe" paint noctalia --check "$ROOT/theme/noctalia.json"

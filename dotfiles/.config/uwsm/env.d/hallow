@@ -1,0 +1,4 @@
+# Hallow's variables for the Hyprland session, placed by ./install. uwsm reads
+# this after CachyOS's ~/.config/uwsm/env, which sets BROWSER to Firefox, so
+# Zen wins without changing CachyOS's file.
+export BROWSER=zen-browser

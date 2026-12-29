@@ -3,8 +3,8 @@
 # package-sources decision). CI's packages job runs it in an Arch Linux
 # container; it needs pacman with synced databases, curl, bsdtar and jq.
 #
-# - Each name in packages/<circle>.txt is in the official Arch repositories or
-#   CachyOS's.
+# - Each name in packages/<circle>.txt is in the official Arch repositories,
+#   multilib included, or CachyOS's.
 # - Each name in packages/aur/<circle>.txt is in neither, is on the AUR with a
 #   maintainer, and isn't flagged out of date. Each package it depends on comes
 #   from the repositories, or is listed in the same circle's AUR or pkgbuilds

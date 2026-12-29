@@ -8,7 +8,7 @@
 posting
 python-click-default-group
 python-textual-autocomplete
-# Virtual machines in one command, on Ryoku's QEMU.
+# Virtual machines in one command, on qemu-desktop from the repository list.
 quickemu
 # A CSS linter.
 stylelint

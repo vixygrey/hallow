@@ -1,6 +1,5 @@
 # The security circle: tools for checking and keeping secrets. One package per line, from the official Arch
 # or CachyOS repositories (the package-sources decision).
-# Ryoku already installs libsecret.
 
 age
 # The daemon, its signature updates and clamdscan, for Hallow's weekly scan in
@@ -8,5 +7,8 @@ age
 clamav
 gitleaks
 libfido2
+# The Secret Service's library, for secret-tool and the apps that store secrets
+# in the keyring.
+libsecret
 ssh-audit
 trivy

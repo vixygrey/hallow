@@ -3,9 +3,9 @@
 # hallow-firewall.service. Placed by ./install; edit it in the Hallow
 # repository, not here.
 #
-# It is one table of Hallow's own. It never flushes the ruleset, so Ryoku's
-# ryoku_kill_switch table and the container runtimes' tables keep working
-# beside it. Outbound traffic isn't filtered.
+# It is one table of Hallow's own. It never flushes the ruleset, so the
+# container runtimes' tables keep working beside it. ./install removes CachyOS's
+# ufw, which would own a second ruleset. Outbound traffic isn't filtered.
 
 # Replace the table in one transaction: drop the old one if it exists, then
 # define it again.
@@ -28,8 +28,8 @@ table inet hallow {
 		# DHCPv6 replies to this machine's link-local address.
 		ip6 daddr fe80::/64 udp dport 546 accept
 
-		# LocalSend: transfers and multicast discovery. Ryoku's receiver asks
-		# before accepting each transfer.
+		# LocalSend: transfers and multicast discovery. LocalSend asks before
+		# accepting each transfer.
 		tcp dport 53317 accept
 		udp dport 53317 accept
 	}

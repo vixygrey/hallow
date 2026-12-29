@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Hallow's installer. It turns a CachyOS machine running Ryoku into one of
-# Hallow's hosts: it checks the machine, works out what would change, shows
+# Hallow's installer. It turns a machine running CachyOS's Hyprland and
+# Noctalia edition into one of Hallow's hosts: it checks the machine, works out what would change, shows
 # that plan, and asks before changing anything. --dry-run shows the plan and
 # stops. Running it again on a machine it already set up changes nothing.
 set -euo pipefail
@@ -21,6 +21,8 @@ HALLOW_ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 . "$HALLOW_ROOT/lib/kernel.sh"
 # shellcheck source=lib/desktop.sh
 . "$HALLOW_ROOT/lib/desktop.sh"
+# shellcheck source=lib/edition.sh
+. "$HALLOW_ROOT/lib/edition.sh"
 
 usage() {
   cat <<'EOF'
@@ -62,15 +64,10 @@ main() {
   plan_system
   plan_cmdline
   plan_desktop
-
-  # The keyring and the look talk to Ryoku's running desktop, so outside it
-  # they wait for a run from inside it.
-  local session_steps=$((PLAN_KEYRING + PLAN_LOOK)) waiting=0
-  if ((! HALLOW_SESSION && session_steps)); then
-    waiting=1
-    PLAN_KEYRING=0
-    PLAN_LOOK=0
-  fi
+  plan_managed
+  plan_edition
+  plan_skel
+  plan_pacnew
 
   show_plan
   local changes=$((${#PLAN_PACKAGES[@]} + ${#PLAN_PKGBUILDS[@]} + ${#PLAN_AUR[@]} + \
@@ -78,16 +75,9 @@ main() {
     ${#PLAN_WRITE[@]} + ${#PLAN_REMOVE[@]} + PLAN_MANIFEST + ${#PLAN_ENABLE[@]} + \
     ${#PLAN_CAPS[@]} + PLAN_CMDLINE + \
     ${#PLAN_USER_WRITE[@]} + ${#PLAN_USER_REMOVE[@]} + PLAN_USER_MANIFEST + \
-    ${#PLAN_USER_SEED[@]} + ${#PLAN_USER_ENABLE[@]} + PLAN_VAULT + PLAN_KEYRING + PLAN_LOOK))
-  if ((waiting)); then
-    say "Not inside a Ryoku session, so the keyring and the Estate look wait:" \
-      "run ./install again from your Ryoku desktop to finish them."
-  fi
+    ${#PLAN_USER_SEED[@]} + ${#PLAN_USER_ENABLE[@]} + ${#PLAN_MANAGED[@]} + \
+    PLAN_GREETER + PLAN_HIDE_SESSION + ${#PLAN_UFW[@]} + PLAN_SHELL + ${#PLAN_DEFAULTS[@]} + PLAN_SKEL_RECORD))
   if ((changes == 0)); then
-    if ((waiting)); then
-      say "Nothing else to change for host $HALLOW_HOST."
-      return 0
-    fi
     say "Nothing to change: this machine already matches host $HALLOW_HOST."
     return 0
   fi
@@ -106,19 +96,11 @@ main() {
     apply_cmdline
   fi
   apply_user_files
-  if ((PLAN_VAULT)); then
-    apply_vault
-  fi
-  if ((PLAN_KEYRING)); then
-    apply_keyring
-  fi
-  if ((PLAN_LOOK)); then
-    apply_look
-  fi
-  if ((waiting)); then
-    say "Host $HALLOW_HOST is set up, except the keyring and the Estate look, which need your Ryoku session."
-    return 0
-  fi
+  # Each managed line loads a file Hallow has just placed, and the plain
+  # Hyprland session goes only once pacman.conf keeps it out.
+  apply_managed
+  apply_edition
+  apply_skel
   say "Host $HALLOW_HOST is set up."
 }
 
@@ -126,7 +108,7 @@ show_plan() {
   say "Host: $HALLOW_HOST"
   say "Circles: ${HALLOW_CIRCLES[*]}"
   if ((PLAN_REPLACE_RUST)); then
-    say "Replace Ryoku's rust with rustup."
+    say "Replace rust with rustup."
   fi
   if ((${#PLAN_PACKAGES[@]} > 0)); then
     say "Packages to install (${#PLAN_PACKAGES[@]}):"
@@ -189,15 +171,34 @@ show_plan() {
     say "Your units to enable and start (${#PLAN_USER_ENABLE[@]}):"
     printf '  %s\n' "${PLAN_USER_ENABLE[@]}"
   fi
-  if ((PLAN_VAULT)); then
-    say "Unwire Ryoku's vault from the coding agents (ryoku vault unwire)."
+  if ((${#PLAN_MANAGED[@]} > 0)); then
+    say "Files to set Hallow's lines in (${#PLAN_MANAGED[@]}):"
+    local id
+    for id in "${PLAN_MANAGED[@]}"; do
+      managed_target "$id"
+      say "  $SHOWN"
+    done
   fi
-  if ((PLAN_KEYRING)); then
-    say "Unlock the keyring at login (ryoku keyring set unlock-on-login)."
+  if ((PLAN_HIDE_SESSION)); then
+    say "Remove the plain Hyprland session, $HALLOW_PLAIN_SESSION, which pacman.conf keeps out from now on."
   fi
-  if ((PLAN_LOOK)); then
-    say "Apply the Estate look: the rice, with Helix as your editor, the Starship layout and the colour theme."
+  if ((PLAN_GREETER)); then
+    say "Set the login screen's default session to $GREETER_SESSION, and allow_empty_password to $GREETER_EMPTY, in $HALLOW_GREETER."
   fi
+  if ((${#PLAN_UFW[@]} > 0)); then
+    say "Stop and remove CachyOS's ufw, which owns the whole ruleset: ${PLAN_UFW[*]}"
+  fi
+  if ((PLAN_SHELL)); then
+    say "Make zsh your login shell."
+  fi
+  if ((${#PLAN_DEFAULTS[@]} > 0)); then
+    say "Set your default apps: Zen as the browser and Luciole as the file manager."
+  fi
+  if ((PLAN_SKEL_RECORD)); then
+    say "Record the files in $HALLOW_SKEL in $HALLOW_TILDE/$HALLOW_SKEL_SEEN."
+  fi
+  show_skel
+  show_pacnew
 }
 
 main "$@"

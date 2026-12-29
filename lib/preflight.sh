@@ -19,10 +19,10 @@ preflight() {
     die "Hallow installs onto CachyOS, and this system is '${os_id:-unknown}'."
 
   need pacman "CachyOS always has pacman; this system is not set up as CachyOS expects."
-  pacman -Q ryoku-desktop >/dev/null 2>&1 ||
-    die "Ryoku is not installed (pacman has no ryoku-desktop package)." \
-      "Install the machine from Ryoku's CachyOS ISO first, then run ./install."
-  need jq "Ryoku's ryoku-desktop package depends on it: sudo pacman -S jq"
+  missing_names cachyos-hypr-noctalia
+  ((${#MISSING[@]} == 0)) ||
+    die "CachyOS's Hyprland and Noctalia edition is not installed (pacman has no cachyos-hypr-noctalia package)." \
+      "Install the machine from the CachyOS ISO, choosing Hyprland at the desktop step and Limine as the bootloader, then run ./install."
 
   check_no_pending_updates
 }
@@ -37,7 +37,7 @@ check_no_pending_updates() {
   2) ;;
   0)
     die "system updates are pending, and Hallow installs only onto an up-to-date system." \
-      "Run sudo pacman -Syu (and ryoku update), reboot if the kernel changed, then run ./install again." \
+      "Run sudo pacman -Syu, reboot if the kernel changed, then run ./install again." \
       "Pending:" "$updates"
     ;;
   *)

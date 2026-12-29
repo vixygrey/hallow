@@ -1,7 +1,13 @@
 # The gaming circle: game launchers. One package per line, from the official Arch
 # or CachyOS repositories (the package-sources decision).
-# Ryoku's Gaming choice already installs Steam, GameMode, Gamescope, MangoHud
-# and the sched_ext schedulers.
 
+gamemode
+gamescope
 heroic-games-launcher
+lib32-gamemode
+lib32-mangohud
+mangohud
 protonup-qt
+# The sched_ext schedulers.
+scx-scheds
+steam

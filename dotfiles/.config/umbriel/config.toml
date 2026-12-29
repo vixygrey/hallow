@@ -1,0 +1,31 @@
+# Hallow's Umbriel config. CachyOS ships none, and Umbriel reads only the first
+# config.toml it finds, so this file includes Umbriel's own and then sets
+# Hallow's changes, which win because the including file is applied last.
+# Noctalia's umbriel template keeps "noctalia.toml" last in [include.optional],
+# where it already is, so it leaves this file as it is.
+
+[include]
+files = ["/usr/share/umbriel/config.toml"]
+
+[include.optional]
+files = ["noctalia.toml"]
+
+[general]
+# Nothing in Umbriel's own config starts Noctalia's bar and panels.
+autostart = ["noctalia"]
+
+[appearance]
+border_width = 2
+corner_radius = 6
+
+[layout]
+# Umbriel uses one gap between windows and at the screen's edge.
+gap = 4
+
+[input.touchpad]
+natural_scroll = false
+tap = false
+tap_and_drag = false
+click_method = "clickfinger"
+disable_while_typing = true
+scroll_factor = 1.0

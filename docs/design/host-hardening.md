@@ -22,7 +22,8 @@ Every host gets the same settings, from files `./install` places (below):
 A circle's own system files are in `system/<circle>/`, placed only on the hosts that turn it on; a file keeps its executable bit, and is owned by root.
 
 - `/etc/hallow/firewall.nft`, loaded by `/etc/systemd/system/hallow-firewall.service`: `table inet hallow`, the default-deny inbound firewall, plus TCP and UDP port 53317 for LocalSend.
-  It never flushes the ruleset, so Ryoku's `ryoku_kill_switch` table and the container runtimes' tables work beside it.
+  It never flushes the ruleset, so the container runtimes' tables work beside it.
+  CachyOS's installer turns on `ufw`, which owns the whole ruleset, so `./install` disables it and removes `ufw` and `ufw-extras`, after Hallow's firewall is in place.
 - `/etc/sysctl.d/99-hallow.conf`: the sysctl settings above; `dev.tty.legacy_tiocsti = 0` is for the [sandbox](sandbox.md#sandbox).
 - A `KERNEL_CMDLINE[default]+=` line of `/etc/default/limine` with the kernel parameters above, after the comment line `# hallow: ./install manages the next line`; `./install` runs `limine-mkinitcpio` when it changes.
   The mark has a line of its own because `limine-entry-tool` reads no comment at the end of a line, and copies one onto the kernel command line, where the initramfs stops reading at its `#`, before `root=` (#357).
@@ -30,10 +31,10 @@ A circle's own system files are in `system/<circle>/`, placed only on the hosts 
 - To verify on a machine: `sudo nft list table inet hallow`, `systemctl status hallow-firewall.service`, `grep hallow /etc/default/limine`, `cat /proc/cmdline`, and the sysctl, `journalctl --disk-usage` and `coredumpctl list` checks below.
 - `./scripts/check-system` (CI's system job) parses the firewall with `nft`, verifies the unit, and checks every sysctl key exists in the kernel; `./scripts/check-install` checks what the installer writes and reloads.
 - The firewall's input chain accepts loopback, established and related traffic, ICMPv6 except redirects, node information queries and ping, DHCPv6 replies, and the container bridges `docker0`, `podman0` and `cni-podman0`.
-  Ryoku's receiver asks before accepting each LocalSend transfer.
+  LocalSend asks before accepting each transfer.
   Stopping the unit removes only Hallow's table; Arch's `nftables.service`, which flushes every table when it stops, stays off.
 - CachyOS-Settings' `kernel.kptr_restrict = 2` and `kernel.unprivileged_userns_clone = 1` stay; the sandbox and rootless Podman need user namespaces.
-- `/etc/default/limine` is the only file `limine-entry-tool` reads the kernel line from. Ryoku rewrites only its own `quiet splash` line there, and rebuilds the boot entries with `limine-mkinitcpio`, as `./install` does.
+- `/etc/default/limine` is the only file `limine-entry-tool` reads the kernel line from. CachyOS's installer writes its own line there, which `./install` leaves as it is, and `./install` rebuilds the boot entries with `limine-mkinitcpio`. `./install` refuses a machine without the file, naming the installer's Limine choice.
 - The journal file sorts after CachyOS's `00-journal-size.conf`, so it replaces CachyOS's 50M; CachyOS's three-day coredump cleanup stays.
 - `./install` removes a file listed in the manifest that Hallow no longer ships, and runs only the reload a changed file needs.
 - Deliberately not set: AppArmor, locked kernel modules, a protected kernel image, auditd, KDE Connect's ports, and outbound filtering ([host-hardening](../decisions/host-hardening.md)).
@@ -67,7 +68,7 @@ The `ai` circle's models come from the files in `system/ai/`:
 
 - No AppArmor, locked kernel modules, protected kernel image, forced page table isolation, disabled simultaneous multithreading, or auditd: they risk breaking GPU module loading, games, or suspend on daily-driver machines, or cost more than they return.
 - User namespaces stay allowed: rootless Podman, the sandbox and the Chromium sandbox need them.
-- No logind `IdleAction`: `ryoku-idle` owns idle, lock, screen-off and suspend, and a systemd-level action would race it.
+- No logind `IdleAction`: Noctalia's `[idle]` settings own idle locking and screen-off, and a systemd-level action would race them.
 - No KDE Connect ports (UDP/TCP 1714-1764): the Phone feature is not used.
 - `kernel.perf_event_paranoid` is not set.
 
@@ -81,6 +82,6 @@ The `ai` circle's models come from the files in `system/ai/`:
 - Inbound traffic is dropped by default on every host.
 - Anything reachable from the LAN must be named deliberately, in `firewall.nft`.
 - The container bridges are trusted, so traffic from containers is accepted.
-- To verify on a machine: `sudo nft list ruleset`, `sysctl kernel.dmesg_restrict kernel.yama.ptrace_scope kernel.unprivileged_bpf_disabled net.core.bpf_jit_harden kernel.kexec_load_disabled`, `journalctl --disk-usage`, `coredumpctl list`.
+- To verify on a machine: `sudo nft list ruleset`, `sudo sysctl kernel.dmesg_restrict kernel.yama.ptrace_scope kernel.unprivileged_bpf_disabled net.core.bpf_jit_harden kernel.kexec_load_disabled`, `journalctl --disk-usage`, `coredumpctl list`.
 - `init_on_alloc`, `init_on_free` and `slab_nomerge` add a small allocation and memory cost; not benchmarked on these hosts.
 - The changes reach a machine with `./install`, like everything else.

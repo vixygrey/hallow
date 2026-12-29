@@ -1,6 +1,5 @@
 # The developer circle: tools for writing and checking code. One package per line, from the official Arch
 # or CachyOS repositories (the package-sources decision).
-# Ryoku already installs Node.js and npm, pipx and mise.
 
 ast-grep
 bacon
@@ -16,8 +15,7 @@ docker
 docker-buildx
 docker-compose
 eslint
-# GitHub's CLI. Ryoku's "Git tools" choice also installs it; Hallow needs it
-# whichever way that choice went.
+# GitHub's CLI.
 github-cli
 git-delta
 gitleaks
@@ -26,10 +24,16 @@ go-yq
 hyperfine
 just
 mermaid-cli
+mise
 mkcert
+nodejs
+npm
 pnpm
 pre-commit
 prettier
+python-pipx
+# QEMU, which quickemu in the AUR list runs virtual machines on.
+qemu-desktop
 ruff
 serpl
 shellcheck
@@ -37,9 +41,8 @@ shfmt
 tokei
 typescript
 # rustup installs whichever Rust a project's rust-toolchain.toml names. It
-# replaces Ryoku's rust package, which conflicts with it; the installer swaps
-# them and sets the default toolchain to stable. Ryoku's updater counts rust as
-# installed through rustup's provides.
+# replaces the rust package, which conflicts with it, if something installed
+# that; the installer swaps them and sets the default toolchain to stable.
 rustup
 # For testing what Chrome users see; Zen stays the default browser. From
 # CachyOS's repositories.

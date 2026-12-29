@@ -1,5 +1,5 @@
-# Hallow's fork of Ryoku's yazi.toml, laid over it through user_edits.
-# Ryoku's openers and rules are kept; the editor and the view are Hallow's.
+# Hallow's yazi.toml, which ./install places: Helix opens text, and the view is
+# Hallow's. yazi's own openers handle everything else.
 [mgr]
 ratio = [1, 4, 3]
 sort_by = "natural"
