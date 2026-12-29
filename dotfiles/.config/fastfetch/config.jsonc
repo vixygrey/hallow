@@ -3,17 +3,17 @@
   "logo": {
     "type": "small",
     "color": {
-      "1": "#a99bd8",
-      "2": "#e85d8f",
+      "1": "#b9b2ff",
+      "2": "#ff9fe3",
     },
     "padding": { "right": 3 },
   },
   "display": {
     "separator": "  ",
     "color": {
-      "keys": "#a99bd8",
-      "title": "#e85d8f",
-      "output": "#f6ece4",
+      "keys": "#b9b2ff",
+      "title": "#ff9fe3",
+      "output": "#f8f8f2",
     },
     "bar": {
       "width": 10,
