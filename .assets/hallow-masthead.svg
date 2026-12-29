@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-labelledby="title">
+<!-- Drawn by gildframe frame with the `hallow` motif, the `estate` palette and seed 510382177248781552. -->
+<title id="title">Hallow, the threshold</title>
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F2423"/><stop offset="1" stop-color="#41504A"/></linearGradient>
+<radialGradient id="moon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F8F8F2"/><stop offset=".7" stop-color="#F8F8F2"/><stop offset="1" stop-color="#F8F8F2" stop-opacity="0"/></radialGradient>
+<path id="petal" d="M0 -10 C7 -10 10 -3 0 10 C-10 -3 -7 -10 0 -10 Z" fill="#FFC2EC"/>
+<filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter>
+<filter id="mist" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.03" numOctaves="3" seed="5439"/><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 -0.75" result="wisps"/><feFlood flood-color="#D5ECDC"/><feComposite in2="wisps" operator="in"/></filter>
+<filter id="grain" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="8233"/><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 1.25" result="noise"/><feComponentTransfer in="noise" result="specks"><feFuncA type="discrete" tableValues="0 .5 1"/></feComponentTransfer><feFlood flood-color="#F8F8F2"/><feComposite in2="specks" operator="in"/></filter>
+<linearGradient id="mist-down" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8F8F2" stop-opacity="0"/><stop offset="1" stop-color="#F8F8F2"/></linearGradient>
+<linearGradient id="mist-across" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F8F8F2" stop-opacity="0"/><stop offset=".3" stop-color="#F8F8F2"/></linearGradient>
+<mask id="mist-fade"><rect x="335.7" y="178" width="864.3" height="90" fill="url(#mist-down)"/></mask>
+<mask id="mist-edge"><rect x="335.7" y="178" width="864.3" height="90" fill="url(#mist-across)"/></mask>
+</defs>
+<rect width="1200" height="300" fill="url(#sky)"/>
+<path d="M0 268 L0 210.5 L24 200.6 L48 192.5 L72 190.3 L96 200.6 L120 197.3 L144 198.8 L168 203.2 L192 205.1 L216 208.8 L240 212.3 L264 219.9 L288 223.6 L312 228.2 L336 228.7 L360 225.8 L384 213.7 L408 203 L432 197.4 L456 205.9 L480 201.4 L504 201.6 L528 199.1 L552 193.3 L576 193.7 L600 201 L624 207.3 L648 218.7 L672 225 L696 230.8 L720 220.3 L744 218.1 L768 211.8 L792 215.5 L816 211.8 L840 209.6 L864 213.7 L888 208.4 L912 201.2 L936 186.5 L960 191.5 L984 189.4 L1008 203.7 L1032 211.1 L1056 220.3 L1080 214.8 L1104 215.8 L1128 217.2 L1152 217.2 L1176 224.1 L1200 227.5 L1200 268 Z" fill="#161A19" opacity=".28"/>
+<path d="M0 268 L0 245.8 L16 251.1 L32 252.5 L48 257.6 L64 256.4 L80 252.1 L96 247.4 L112 246.3 L128 244 L144 243.6 L160 238.1 L176 237.3 L192 243 L208 241 L224 238.7 L240 239.2 L256 238.4 L272 236.7 L288 234.9 L304 234.8 L320 238.8 L336 238.9 L352 249 L368 251.6 L384 251.9 L400 252.9 L416 249.8 L432 247.7 L448 250 L464 250.2 L480 246.9 L496 248.1 L512 244.7 L528 249.1 L544 244.8 L560 240.3 L576 241.7 L592 233.4 L608 236.7 L624 235.8 L640 232 L656 236 L672 240.3 L688 239.5 L704 248.5 L720 246.5 L736 244.4 L752 246.8 L768 245.1 L784 248.3 L800 248.3 L816 246.5 L832 247.6 L848 253.4 L864 250.6 L880 248.7 L896 248.4 L912 243.1 L928 241 L944 235 L960 233 L976 233.3 L992 233 L1008 234.2 L1024 236.5 L1040 241.2 L1056 239.6 L1072 244.9 L1088 238.9 L1104 241.1 L1120 242.8 L1136 246.4 L1152 248.5 L1168 253.6 L1184 255.2 L1200 251.8 L1200 268 Z" fill="#161A19" opacity=".55"/>
+<rect y="268" width="1200" height="32" fill="#161A19"/>
+<g id="motif-hallow" transform="translate(1000 268) scale(1)">
+<path d="M52 -200 A24 24 0 1 1 52 -152 A30 30 0 0 0 52 -200 Z" fill="#F8F8F2"/>
+<path d="M-44 -26 V-128 A44 44 0 0 1 44 -128 V-26" fill="#161A19" stroke="#F8F8F2" stroke-width="2" stroke-linejoin="round"/>
+<path d="M-96 0 V-14 H96 V0 Z M-74 -14 V-28 H74 V-14 Z" fill="#161A19" stroke="#F8F8F2" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M-86 -14 h10 v-32 h-10 Z" fill="#F8F8F2"/>
+<circle cx="-81" cy="-53" r="5" fill="#A8E88F" opacity=".7" filter="url(#glow)"/>
+<path d="M-81 -59 C-77.5 -53 -78 -48 -81 -48 C-84 -48 -84.5 -53 -81 -59 Z" fill="#A8E88F"/>
+<path d="M-66 -14 h9 v-20 h-9 Z" fill="#F8F8F2"/>
+<circle cx="-61.5" cy="-41" r="5" fill="#A8E88F" opacity=".7" filter="url(#glow)"/>
+<path d="M-61.5 -47 C-58 -41 -58.5 -36 -61.5 -36 C-64.5 -36 -65 -41 -61.5 -47 Z" fill="#A8E88F"/>
+<path d="M-26 -28 h12 v-46 h-12 Z" fill="#F8F8F2"/>
+<circle cx="-20" cy="-81" r="5" fill="#A8E88F" opacity=".7" filter="url(#glow)"/>
+<path d="M-20 -87 C-16.5 -81 -17 -76 -20 -76 C-23 -76 -23.5 -81 -20 -87 Z" fill="#A8E88F"/>
+<path d="M-6 -28 h14 v-64 h-14 Z" fill="#F8F8F2"/>
+<circle cx="1" cy="-99" r="5" fill="#A8E88F" opacity=".7" filter="url(#glow)"/>
+<path d="M1 -105 C4.5 -99 4 -94 1 -94 C-2 -94 -2.5 -99 1 -105 Z" fill="#A8E88F"/>
+<path d="M18 -28 h11 v-34 h-11 Z" fill="#F8F8F2"/>
+<circle cx="23.5" cy="-69" r="5" fill="#A8E88F" opacity=".7" filter="url(#glow)"/>
+<path d="M23.5 -75 C27 -69 26.5 -64 23.5 -64 C20.5 -64 20 -69 23.5 -75 Z" fill="#A8E88F"/>
+<path d="M60 -14 h10 v-26 h-10 Z" fill="#F8F8F2"/>
+<circle cx="65" cy="-47" r="5" fill="#A8E88F" opacity=".7" filter="url(#glow)"/>
+<path d="M65 -53 C68.5 -47 68 -42 65 -42 C62 -42 61.5 -47 65 -53 Z" fill="#A8E88F"/>
+<path d="M78 -14 h9 v-16 h-9 Z" fill="#F8F8F2"/>
+<circle cx="82.5" cy="-37" r="5" fill="#A8E88F" opacity=".7" filter="url(#glow)"/>
+<path d="M82.5 -43 C86 -37 85.5 -32 82.5 -32 C79.5 -32 79 -37 82.5 -43 Z" fill="#A8E88F"/>
+</g>
+<g mask="url(#mist-edge)"><rect x="335.7" y="178" width="864.3" height="90" filter="url(#mist)" mask="url(#mist-fade)" opacity=".35"/></g>
+<use href="#petal" transform="translate(432.3 105.5) rotate(291.8) scale(1.2)" opacity="0.9"/>
+<use href="#petal" transform="translate(375.5 183.6) rotate(323.1) scale(1.3)" opacity="0.9"/>
+<use href="#petal" transform="translate(548.3 219.7) rotate(193.4) scale(1.3)" opacity="0.8"/>
+<use href="#petal" transform="translate(853.4 71.3) rotate(145.3) scale(1.5)"/>
+<use href="#petal" transform="translate(749.8 140.7) rotate(345.7) scale(1.5)" opacity="0.8"/>
+<rect width="1200" height="300" filter="url(#grain)" opacity=".08"/>
+<text x="70" y="135" font-family="Liberation Serif, serif" font-size="76" letter-spacing="2" fill="#F8F8F2">Hallow</text>
+<text x="74" y="178" font-family="Liberation Serif, serif" font-size="24" font-style="italic" letter-spacing="3" fill="#FFC2EC">the threshold</text>
+<line x1="74" y1="198" x2="284.2" y2="198" stroke="#A8E88F" stroke-width="2"/>
+<text x="74" y="232" font-family="Liberation Sans, sans-serif" font-size="19" fill="#D5ECDC">Nothing enters uninvited.</text>
+</svg>

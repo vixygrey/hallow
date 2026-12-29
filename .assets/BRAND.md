@@ -6,42 +6,52 @@ All of them share one palette, one type system, and one voice, set in the estate
 
 ## Identity
 
-|                      |                                                    |
-| -------------------- | -------------------------------------------------- |
-| **Name**             | Hallow                                             |
-| **Room**             | _consecrated ground_                               |
-| **Tagline**          | A Ryoku on NixOS machine, consecrated in one flake |
-| **Glyph**            | 🕯️                                                 |
-| **Description hook** | 🕯️ Nothing enters uninvited.                       |
+|                      |                              |
+| -------------------- | ---------------------------- |
+| **Name**             | Hallow                       |
+| **Room**             | _the threshold_              |
+| **Tagline**          | Nothing enters uninvited.    |
+| **Glyph**            | 🕯️                           |
+| **Description hook** | 🕯️ Nothing enters uninvited. |
 
 **Motif.**
-Five candles of different heights on a Gothic stone altar marked with a crimson pentagram, under a crescent moon, with petals falling.
+Candles with leaf-green flames on the doorstep of an arched doorway, under a crescent moon.
 
 **Why.**
-Hallowed ground is where the work happens.
+The threshold is where a machine enters the estate.
 Hallow prepares the workstation that every other repo is built on.
 
 ## Assets
 
 All artwork lives in `.assets/`.
 
-| File                        | Size                  | Use                                 |
-| --------------------------- | --------------------- | ----------------------------------- |
-| `hallow-masthead.jpeg`      | 3061×1312 (about 7:3) | Top of the README                   |
-| `hallow-social-preview.png` | 1280×640 (2:1)        | Settings → General → Social preview |
+| File                                               | Size                       | Use                                 |
+| -------------------------------------------------- | -------------------------- | ----------------------------------- |
+| `hallow-masthead.png`                              | 2400×600 (4:1, 2× density) | Top of the README                   |
+| `hallow-social-preview.png`                        | 1280×640 (2:1)             | Repository settings, social preview |
+| `hallow-masthead.svg`, `hallow-social-preview.svg` | Sources                    | What `frame` draws                  |
+
+[Gildframe](https://github.com/vixygrey/gildframe) draws them with `gildframe frame --motif hallow`.
+Redraw them, from the repository's root, with:
+
+```sh
+gildframe frame --motif hallow --name Hallow --room "the threshold" --tagline "Nothing enters uninvited." > .assets/hallow-masthead.svg
+gildframe frame --motif hallow --name Hallow --room "the threshold" --tagline "Nothing enters uninvited." --png > .assets/hallow-masthead.png
+gildframe frame --size social --motif hallow --name Hallow --room "the threshold" --tagline "Nothing enters uninvited." > .assets/hallow-social-preview.svg
+gildframe frame --size social --motif hallow --name Hallow --room "the threshold" --tagline "Nothing enters uninvited." --png > .assets/hallow-social-preview.png
+```
+
+Use the PNGs, not the SVGs, in READMEs, because SVG text depends on the viewer's installed fonts.
 
 README embed:
 
 ```html
 <img
-  src=".assets/hallow-masthead.jpeg"
-  alt="hallow, consecrated ground: a Ryoku on NixOS machine, consecrated in one flake. Five candles burn on a Gothic stone altar marked with a crimson pentagram, under a crescent moon and falling petals."
+  src=".assets/hallow-masthead.png"
+  alt="Hallow, the threshold: a masthead Gildframe drew, with candles burning leaf-green flames on the doorstep of an arched doorway under a crescent moon, in a deep sage-green night sky, petals drifting, and the tagline: Nothing enters uninvited."
   width="100%"
 />
 ```
-
-Both images are finished artwork, with the text drawn in.
-To change the tagline, redraw them.
 
 ## Palette, typography, and layout
 
