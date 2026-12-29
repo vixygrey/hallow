@@ -23,6 +23,8 @@ HALLOW_ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 . "$HALLOW_ROOT/lib/desktop.sh"
 # shellcheck source=lib/edition.sh
 . "$HALLOW_ROOT/lib/edition.sh"
+# shellcheck source=lib/zen.sh
+. "$HALLOW_ROOT/lib/zen.sh"
 
 usage() {
   cat <<'EOF'
@@ -66,6 +68,7 @@ main() {
   plan_desktop
   plan_managed
   plan_edition
+  plan_zen
   plan_skel
   plan_pacnew
 
@@ -76,7 +79,7 @@ main() {
     ${#PLAN_CAPS[@]} + PLAN_CMDLINE + \
     ${#PLAN_USER_WRITE[@]} + ${#PLAN_USER_REMOVE[@]} + PLAN_USER_MANIFEST + \
     ${#PLAN_USER_SEED[@]} + ${#PLAN_USER_ENABLE[@]} + ${#PLAN_MANAGED[@]} + \
-    PLAN_GREETER + PLAN_HIDE_SESSION + ${#PLAN_UFW[@]} + PLAN_SHELL + ${#PLAN_DEFAULTS[@]} + PLAN_SKEL_RECORD))
+    PLAN_GREETER + PLAN_HIDE_SESSION + ${#PLAN_UFW[@]} + PLAN_SHELL + ${#PLAN_DEFAULTS[@]} + ${#PLAN_ZEN[@]} + PLAN_SKEL_RECORD))
   if ((changes == 0)); then
     say "Nothing to change: this machine already matches host $HALLOW_HOST."
     return 0
@@ -99,6 +102,8 @@ main() {
   # Each managed line loads a file Hallow has just placed, and the plain
   # Hyprland session goes only once pacman.conf keeps it out.
   apply_managed
+  # Zen's imports name stylesheets Noctalia renders from Hallow's templates.
+  apply_zen
   apply_edition
   apply_skel
   say "Host $HALLOW_HOST is set up."
@@ -194,9 +199,17 @@ show_plan() {
   if ((${#PLAN_DEFAULTS[@]} > 0)); then
     say "Set your default apps: Zen as the browser and Luciole as the file manager."
   fi
+  if ((${#PLAN_ZEN[@]} > 0)); then
+    say "Zen profile files to import Hallow's Estate stylesheets in (${#PLAN_ZEN[@]}):"
+    local file
+    for file in "${PLAN_ZEN[@]}"; do
+      say "  $(zen_shown "$file")"
+    done
+  fi
   if ((PLAN_SKEL_RECORD)); then
     say "Record the files in $HALLOW_SKEL in $HALLOW_TILDE/$HALLOW_SKEL_SEEN."
   fi
+  show_zen
   show_skel
   show_pacnew
 }

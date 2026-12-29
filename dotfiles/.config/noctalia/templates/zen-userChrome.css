@@ -1,0 +1,78 @@
+/* Hallow's Estate stylesheet for Zen's window: its sidebar, toolbars, panels
+   and URL bar. Noctalia renders it from the Estate palette into
+   ~/.local/state/hallow/zen/userChrome.css, which ./install imports in each
+   Zen profile. Estate has only a dark palette, so it applies in both modes.
+   The variables and ids are Zen's own, not a stable interface: a Zen update can
+   leave parts unstyled. */
+
+:root {
+  --hallow-primary: {{ colors.primary.dark.hex }};
+  --hallow-secondary: {{ colors.secondary.dark.hex }};
+  --hallow-tertiary: {{ colors.tertiary.dark.hex }};
+  --hallow-error: {{ colors.error.dark.hex }};
+  --hallow-bg: {{ colors.surface.dark.hex }};
+  --hallow-panel: {{ colors.surface_container.dark.hex }};
+  --hallow-hover: {{ colors.hover.dark.hex }};
+  --hallow-border: {{ colors.outline_variant.dark.hex }};
+  --hallow-fg: {{ colors.on_surface.dark.hex }};
+  --hallow-muted: {{ colors.on_surface_variant.dark.hex }};
+  --hallow-lilac: {{ colors.terminal_normal_blue.dark.hex }};
+  --hallow-cyan: {{ colors.terminal_normal_cyan.dark.hex }};
+  --hallow-yellow: {{ colors.terminal_normal_yellow.dark.hex }};
+
+  --zen-primary-color: var(--hallow-primary) !important;
+  --zen-colors-primary: var(--hallow-panel) !important;
+  --zen-colors-secondary: var(--hallow-panel) !important;
+  --zen-colors-tertiary: var(--hallow-bg) !important;
+  --zen-colors-border: var(--hallow-border) !important;
+  --zen-themed-toolbar-bg: var(--hallow-bg) !important;
+  --zen-main-browser-background: var(--hallow-bg) !important;
+  --toolbox-bgcolor-inactive: var(--hallow-bg) !important;
+  --toolbar-bgcolor: var(--hallow-panel) !important;
+  --toolbarbutton-icon-fill: var(--hallow-primary) !important;
+  --toolbar-color: var(--hallow-fg) !important;
+  --toolbar-field-color: var(--hallow-fg) !important;
+  --toolbar-field-focus-color: var(--hallow-fg) !important;
+  --lwt-text-color: var(--hallow-fg) !important;
+  --tab-selected-textcolor: var(--hallow-fg) !important;
+  --arrowpanel-color: var(--hallow-fg) !important;
+  --arrowpanel-background: var(--hallow-panel) !important;
+  --sidebar-text-color: var(--hallow-fg) !important;
+  --lwt-sidebar-text-color: var(--hallow-fg) !important;
+  --lwt-sidebar-background-color: var(--hallow-bg) !important;
+  --newtab-text-primary-color: var(--hallow-fg) !important;
+  --newtab-background-color: var(--hallow-bg) !important;
+}
+
+#TabsToolbar,
+hbox#titlebar,
+#navigator-toolbox,
+#zen-appcontent-navbar-container {
+  background-color: var(--hallow-bg) !important;
+}
+
+#zen-workspaces-button,
+.sidebar-placesTree,
+.urlbar-background {
+  background-color: var(--hallow-panel) !important;
+}
+
+#urlbar-input::selection {
+  background-color: var(--hallow-border) !important;
+  color: var(--hallow-fg) !important;
+}
+
+.urlbarView-url {
+  color: var(--hallow-primary) !important;
+}
+
+/* Firefox's container colours, from Estate's nearest hues: Estate has no
+   orange of Noctalia's, so orange containers share yellow. */
+.identity-color-blue { --identity-tab-color: var(--hallow-lilac) !important; --identity-icon-color: var(--hallow-lilac) !important; }
+.identity-color-turquoise { --identity-tab-color: var(--hallow-cyan) !important; --identity-icon-color: var(--hallow-cyan) !important; }
+.identity-color-green { --identity-tab-color: var(--hallow-primary) !important; --identity-icon-color: var(--hallow-primary) !important; }
+.identity-color-yellow,
+.identity-color-orange { --identity-tab-color: var(--hallow-yellow) !important; --identity-icon-color: var(--hallow-yellow) !important; }
+.identity-color-red { --identity-tab-color: var(--hallow-error) !important; --identity-icon-color: var(--hallow-error) !important; }
+.identity-color-pink { --identity-tab-color: var(--hallow-secondary) !important; --identity-icon-color: var(--hallow-secondary) !important; }
+.identity-color-purple { --identity-tab-color: var(--hallow-tertiary) !important; --identity-icon-color: var(--hallow-tertiary) !important; }

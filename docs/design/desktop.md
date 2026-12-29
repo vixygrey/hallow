@@ -46,6 +46,7 @@ Read from `cachyos-hypr-noctalia` 1.2.6's source, Noctalia 5.8's, Umbriel 1.1's 
   | Noctalia, kitty's colours, GTK 3 and 4, Qt, Alacritty         | Noctalia's templates, on in CachyOS's config                                           |
   | Hyprland's borders, Umbriel, Luciole                          | Noctalia's `hyprland`, `umbriel` and `luciole` templates, which `hallow.toml` turns on |
   | The greeter                                                   | `scheme = "Synced"`, which follows Noctalia's palette                                  |
+  | Zen's window and its own pages                                | Hallow's two Noctalia templates, imported in each Zen profile ([below](#zen))          |
   | Helix, btop, bat, yazi, Starship, Fastfetch, `LS_COLORS`, OMP | Hallow's sigils; Noctalia's `btop` template is off                                     |
 
 - **kitty.** `hallow.conf` sets JetBrains Mono, `background_opacity 0.55` (CachyOS's is `0.6`), the padding and Hallow's settings; Noctalia's template paints its colours.
@@ -68,11 +69,21 @@ Read from `cachyos-hypr-noctalia` 1.2.6's source, Noctalia 5.8's, Umbriel 1.1's 
   Both sessions start from the user manager's environment: uwsm runs Hyprland as a systemd user unit, and `start-umbriel` starts `umbriel.service`.
   uwsm then reads `~/.config/uwsm/env`, where CachyOS sets `BROWSER` to Firefox, and `~/.config/uwsm/env.d/hallow` after it sets Zen again.
 
+### Zen
+
+- Noctalia renders Hallow's templates, `~/.config/noctalia/templates/zen-userChrome.css` and `zen-userContent.css`, into `~/.local/state/hallow/zen/`, through the two user templates in `hallow.toml`.
+  They name only colour tokens `theme/noctalia.json` defines, which `./scripts/check-palette` holds them to, and Estate has no light palette, so they apply in both modes.
+- `./install` reads Zen's `profiles.ini` in `~/.config/zen`, where Zen keeps profiles since Firefox 147, and `~/.zen`, and for each listed profile whose folder exists puts a managed line first in `chrome/userChrome.css` and `chrome/userContent.css`, an `@import` of the rendered file, and one last in `user.js`, which turns on `toolkit.legacyUserProfileCustomizations.stylesheets`.
+  The rest of each file stays yours.
+- With no profile yet, `./install` creates none: it says to start Zen once, then run it again.
+
 ### What it costs
 
 - CachyOS's later defaults reach your home only when you merge them; `./install` names each changed `/etc/skel` file and `.pacnew`, and leaves the merge to you.
 - Hallow depends on the edition's file layout: `hyprland.lua`'s `require` lines, `kitty.conf`, `~/.zshrc` sourcing `cachyos-zsh-config`, `greeter.toml`'s keys, and Noctalia's and Umbriel's merge order.
 - Umbriel is young and runs every day on the dev hosts, with its packaged keybindings, which differ from Hyprland's.
 - A Noctalia Settings change outlasts `./install` until you undo it in `~/.local/state/noctalia/settings.toml`.
-- Zen's look is Zen's own until #386.
+- Zen reads its stylesheets only when it starts, so a palette change shows after a restart.
+- Zen's stylesheets use Zen's own CSS variables and element ids, which aren't a stable interface: a Zen update can leave parts unstyled, and a Zen mod can override them.
+- A Zen profile made after `./install` gets Estate on the next `./install`.
 - The Fastfetch readout shows CachyOS's own small logo.
