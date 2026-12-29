@@ -1,11 +1,11 @@
 gui:
   theme:
-    activeBorderColor: ["#e85d8f", bold]
-    inactiveBorderColor: ["#361420"]
-    selectedLineBgColor: ["#4a1a2c"]
-    inactiveViewSelectedLineBgColor: ["#241018"]
-    optionsTextColor: ["#7fc4c0"]
-    defaultFgColor: ["#d9c3c8"]
+    activeBorderColor: ["#ff9fe3", bold]
+    inactiveBorderColor: ["#41504a"]
+    selectedLineBgColor: ["#56705f"]
+    inactiveViewSelectedLineBgColor: ["#2f3633"]
+    optionsTextColor: ["#9be7ff"]
+    defaultFgColor: ["#d5ecdc"]
   returnImmediately: false
   wrapMainPanel: true
 commandTemplates:
