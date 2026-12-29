@@ -14,7 +14,7 @@ The cost is merging CachyOS's updated defaults by hand, and a young compositor o
 
 [design/desktop.md](../design/desktop.md#desktop) holds how each file reaches the machine.
 
-- Hallow adds a managed line to a file the edition places in your home (`hyprland.lua`, `kitty.conf`, `~/.zshrc`) and owns the file it loads; `./install` names a changed `/etc/skel` file and leaves the merge to you.
+- Hallow adds a managed line to a file the edition or Zen places in your home (`hyprland.lua`, `kitty.conf`, `~/.zshrc`, Zen's `userChrome.css`) and owns the file it loads; `./install` names a changed `/etc/skel` file and leaves the merge to you.
 - Hallow owns `~/.config/umbriel/config.toml`, which includes Umbriel's packaged config and starts Noctalia, and `~/.config/noctalia/hallow.toml`.
 - Noctalia's templates paint the desktop's apps from the Estate palette; Hallow's sigils paint the terminal tools.
 - Each host's default session is in `hosts/<host>.conf`, written to the greeter's `greeter.toml`; `gaming` keeps Hyprland, away from Umbriel's open gaming bugs.
@@ -38,3 +38,4 @@ The cost is merging CachyOS's updated defaults by hand, and a young compositor o
 - 2026-12-21: trimmed to Muniment's limits with the same decision: Noctalia and Ryoku on NixOS become one option, and the check before adding a file is `ryoku owner` in the first rule (#359); [the last text](https://github.com/vixygrey/hallow/blob/bd78fe134bd8e7ab79654b96c29aa088e9825ffd/docs/decisions/desktop.md).
 - 2026-12-27: the NixOS hosts' Noctalia goes from the decision, because no machine runs NixOS and the flake is gone (#374); [the old text](https://github.com/vixygrey/hallow/blob/c17fb34d037d3f3b4bfbd61a25fba2083bf6c482/docs/decisions/desktop.md).
 - 2026-12-28: rewritten for CachyOS's Hyprland and Noctalia edition, in place of Ryoku (#375); [the old text](https://github.com/vixygrey/hallow/blob/fb36dcebc9b616d78ad5f67b8bcb8919c16261c2/docs/decisions/desktop.md).
+- 2026-12-29: the first rule names Zen's `userChrome.css`, which imports Hallow's Estate stylesheets (#386); [the old text](https://github.com/vixygrey/hallow/blob/f3dd65201b6cea461909cabeef4993dc0a30f893/docs/decisions/desktop.md).

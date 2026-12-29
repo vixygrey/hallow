@@ -27,6 +27,8 @@ HALLOW_USER_FILES=(
   "|.config/kitty/hallow.conf|dotfiles/.config/kitty/hallow.conf"
   "|.config/noctalia/hallow.toml|dotfiles/.config/noctalia/hallow.toml"
   "|.config/noctalia/palettes/Estate.json|theme/noctalia.json"
+  "|.config/noctalia/templates/zen-userChrome.css|dotfiles/.config/noctalia/templates/zen-userChrome.css"
+  "|.config/noctalia/templates/zen-userContent.css|dotfiles/.config/noctalia/templates/zen-userContent.css"
   "|.config/starship.toml|dotfiles/.config/starship.toml"
   "|.config/umbriel/config.toml|dotfiles/.config/umbriel/config.toml"
   "|.config/uwsm/env.d/hallow|dotfiles/.config/uwsm/env.d/hallow"

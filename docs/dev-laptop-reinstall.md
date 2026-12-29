@@ -127,6 +127,9 @@ Sign in once with `Umbriel` and once with `Hyprland (uwsm-managed)`, and in each
 - `echo $NPM_CONFIG_MIN_RELEASE_AGE $NPM_CONFIG_IGNORE_SCRIPTS` prints `7 true`, and `echo $PATH` holds `~/.local/bin`.
   If either is empty in kitty, compare `systemctl --user show-environment`: that tells whether `environment.d` reached your user manager but not the programs the session starts.
 - `xdg-open https://example.com` opens Zen, and `xdg-open ~` opens Luciole.
+- Zen wears Estate: its sidebar, toolbar and URL bar, and its new tab and settings pages, in the Estate colours.
+  The first `./install` runs before Zen has a profile and says so: start Zen once, then run `./install` again, and restart Zen.
+  `ls ~/.config/zen ~/.zen` shows which folder holds Zen's profile, for #393, and `head -2 <profile>/chrome/userChrome.css` shows Hallow's import, of a file that exists in `~/.local/state/hallow/zen/`.
 
 In Hyprland only:
 

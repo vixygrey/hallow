@@ -2,7 +2,7 @@
 # Hold every sigil to the Estate palette: each colour in dotfiles/ must be one
 # of theme/palette.json's colours. That file is
 # generated from Gildframe's estate.kdl, which holds every colour the estate
-# uses, so there are no exceptions (the palette decision).
+# uses, so there are no exceptions (the palette decision). Needs jq.
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -29,6 +29,22 @@ while IFS= read -r -d '' file; do
     fi
   done < <(grep -noE '#[0-9a-fA-F]{6}\b|"[0-9a-fA-F]{6}"' "$file" || true)
 done < <(find dotfiles -type f -print0)
+
+# Noctalia's templates name colours by token, so each token they use must be
+# one theme/noctalia.json, generated from the same estate.kdl, defines: Noctalia
+# fills any other from colours of its own.
+defined="$(jq -r '.dark | (to_entries[] | select(.key != "terminal") | .key),
+  (.terminal | to_entries[] | if (.value | type) == "object"
+    then .key as $group | .value | keys[] | "terminal_\($group)_\(.)"
+    else "terminal_\(.key)" end)' theme/noctalia.json)"
+while IFS=: read -r file line token; do
+  token="${token#*colors.}"
+  token="${token%%.*}"
+  if ! grep -qxF -- "$token" <<<"$defined"; then
+    printf 'ERROR: %s:%s: %s is not a colour theme/noctalia.json defines\n' "$file" "$line" "$token" >&2
+    status=1
+  fi
+done < <(grep -rnoE '\{\{ *colors\.[a-z_]+\.' dotfiles/.config/noctalia/templates || true)
 
 if [[ "$status" -eq 0 ]]; then
   printf 'Every sigil draws from the Estate palette.\n'

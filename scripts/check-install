@@ -702,12 +702,15 @@ expect_output "  ~/.config/hypr/hyprland.lua"
 expect_output "  ~/.config/kitty/kitty.conf"
 expect_output "  ~/.zshrc"
 expect_output "Record the files in /etc/skel in ~/.local/state/hallow/skel."
+expect_output "Zen has no profile yet, so it gets no Estate stylesheets: start Zen once, then run ./install again."
+[[ ! -e "$HOMEDIR/.config/zen" && ! -e "$HOMEDIR/.zen" ]] || fail "./install made a Zen folder"
 expect_installed "bat cache --build
 systemctl --user try-restart llama-server.service"
 expect_home_same .config/hypr/hallow.lua dotfiles/.config/hypr/hallow.lua
 expect_home_same .config/kitty/hallow.conf dotfiles/.config/kitty/hallow.conf
 expect_home_same .config/noctalia/hallow.toml dotfiles/.config/noctalia/hallow.toml
 expect_home_same .config/noctalia/palettes/Estate.json theme/noctalia.json
+expect_home_same .config/noctalia/templates/zen-userChrome.css dotfiles/.config/noctalia/templates/zen-userChrome.css
 expect_home_same .config/umbriel/config.toml dotfiles/.config/umbriel/config.toml
 expect_home_same .config/uwsm/env.d/hallow dotfiles/.config/uwsm/env.d/hallow
 expect_home_same .config/zsh/hallow.zsh dotfiles/.config/zsh/hallow.zsh
@@ -729,6 +732,58 @@ grep -qx 'LS_COLORS=di=38;2;169;155;216:\*.md=38;2;244;182;194' "$HOMEDIR/.confi
   fail "kitty.conf isn't CachyOS's lines followed by Hallow's include line"
 [[ "$(cat "$HOMEDIR/.zshrc")" == "$EDITION_ZSHRC"$'\n'"$MARK"$'\nsource ~/.config/zsh/hallow.zsh' ]] ||
   fail "your .zshrc isn't CachyOS's line followed by Hallow's source line"
+
+# zen_profiles_home: give the scratch home a Zen profile in each of Zen's
+# folders, one listed by a relative path and one by an absolute path, with your
+# own CSS and preference in the first, and a listed profile whose folder is gone.
+ZEN_REL=".config/zen/abc.Default (release)"
+zen_profiles_home() {
+  mkdir -p "$HOMEDIR/$ZEN_REL/chrome" "$HOMEDIR/old-zen-profile"
+  printf '[General]\nStartWithLastProfile=1\n\n[Profile0]\nName=Default (release)\nIsRelative=1\nPath=abc.Default (release)\nDefault=1\n' \
+    >"$HOMEDIR/.config/zen/profiles.ini"
+  mkdir -p "$HOMEDIR/.zen"
+  printf '[Profile1]\nName=old\nIsRelative=0\nPath=%s\n\n[Profile0]\nName=gone\nIsRelative=1\nPath=gone.default\n' \
+    "$HOMEDIR/old-zen-profile" >"$HOMEDIR/.zen/profiles.ini"
+  printf '#nav-bar { opacity: 0.9; }\n' >"$HOMEDIR/$ZEN_REL/chrome/userChrome.css"
+  printf 'user_pref("browser.startup.page", 3);\n' >"$HOMEDIR/$ZEN_REL/user.js"
+}
+CSS_MARK="/* hallow: ./install manages the next line */"
+JS_MARK="// hallow: ./install manages the next line"
+ZEN_PREF='user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);'
+
+begin "each Zen profile imports Hallow's stylesheets first, keeping your own lines"
+zen_profiles_home
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "Zen profile files to import Hallow's Estate stylesheets in (6):"
+expect_output "  ~/$ZEN_REL/chrome/userChrome.css"
+expect_output "  ~/old-zen-profile/user.js"
+[[ "$(cat "$HOMEDIR/$ZEN_REL/chrome/userChrome.css")" == "$CSS_MARK"$'\n'"@import \"$HOMEDIR/.local/state/hallow/zen/userChrome.css\";"$'\n#nav-bar { opacity: 0.9; }' ]] ||
+  fail "userChrome.css isn't Hallow's import first, then your own rule"
+[[ "$(cat "$HOMEDIR/$ZEN_REL/user.js")" == 'user_pref("browser.startup.page", 3);'$'\n'"$JS_MARK"$'\n'"$ZEN_PREF" ]] ||
+  fail "user.js isn't your preference, then Hallow's"
+[[ "$(cat "$HOMEDIR/old-zen-profile/chrome/userContent.css")" == "$CSS_MARK"$'\n'"@import \"$HOMEDIR/.local/state/hallow/zen/userContent.css\";" ]] ||
+  fail "the absolute profile's userContent.css isn't Hallow's import"
+[[ ! -e "$HOMEDIR/.zen/gone.default" ]] || fail "./install made the folder of a profile that's gone"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "Nothing to change"
+
+begin "a Zen import that moved is put back first, once"
+zen_profiles_home
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+printf '%s\n%s\n' "$CSS_MARK" '@import "/old/userChrome.css";' >>"$HOMEDIR/$ZEN_REL/chrome/userChrome.css"
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+expect_output "  ~/$ZEN_REL/chrome/userChrome.css"
+[[ "$(grep -c '^@import' "$HOMEDIR/$ZEN_REL/chrome/userChrome.css")" == 1 ]] ||
+  fail "userChrome.css doesn't hold one import"
+[[ "$(sed -n 2p "$HOMEDIR/$ZEN_REL/chrome/userChrome.css")" == "@import \"$HOMEDIR/.local/state/hallow/zen/userChrome.css\";" ]] ||
+  fail "Hallow's import isn't first in userChrome.css"
+
+begin "a dry run names Zen's profile files and changes none"
+zen_profiles_home
+run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --dry-run
+expect_output "  ~/$ZEN_REL/chrome/userContent.css"
+[[ ! -e "$HOMEDIR/$ZEN_REL/chrome/userContent.css" ]] || fail "a dry run wrote userContent.css"
+[[ "$(cat "$HOMEDIR/$ZEN_REL/user.js")" == 'user_pref("browser.startup.page", 3);' ]] || fail "a dry run changed user.js"
 
 begin "OMP's config.yml is written once, and then left alone"
 rm "$HOMEDIR/.omp/agent/config.yml"

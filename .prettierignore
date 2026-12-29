@@ -10,6 +10,9 @@ pnpm-lock.yaml
 *.tmTheme
 *.png
 *.svg
+# Noctalia templates: CSS only once Noctalia replaces their {{ colors.… }}
+# tokens, and Prettier 3.10's CSS parser crashes on a token in a custom property.
+dotfiles/.config/noctalia/templates/
 # hedgewitch tend --index writes the decisions and design indexes and checks them.
 docs/decisions/README.md
 docs/design/README.md

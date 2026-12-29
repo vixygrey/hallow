@@ -1,0 +1,72 @@
+/* Hallow's Estate stylesheet for Zen's own pages: about: pages, the new tab
+   page and its settings, never websites. Noctalia renders it from the Estate
+   palette into ~/.local/state/hallow/zen/userContent.css, which ./install
+   imports in each Zen profile. */
+
+:root {
+  --hallow-primary: {{ colors.primary.dark.hex }};
+  --hallow-secondary: {{ colors.secondary.dark.hex }};
+  --hallow-tertiary: {{ colors.tertiary.dark.hex }};
+  --hallow-error: {{ colors.error.dark.hex }};
+  --hallow-bg: {{ colors.surface.dark.hex }};
+  --hallow-panel: {{ colors.surface_container.dark.hex }};
+  --hallow-hover: {{ colors.hover.dark.hex }};
+  --hallow-border: {{ colors.outline_variant.dark.hex }};
+  --hallow-fg: {{ colors.on_surface.dark.hex }};
+  --hallow-muted: {{ colors.on_surface_variant.dark.hex }};
+  --hallow-lilac: {{ colors.terminal_normal_blue.dark.hex }};
+  --hallow-cyan: {{ colors.terminal_normal_cyan.dark.hex }};
+  --hallow-yellow: {{ colors.terminal_normal_yellow.dark.hex }};
+}
+
+@-moz-document url-prefix("about:") {
+  :root {
+    --in-content-page-color: var(--hallow-fg) !important;
+    --in-content-page-background: var(--hallow-bg) !important;
+    --color-accent-primary: var(--hallow-primary) !important;
+    --color-accent-primary-hover: var(--hallow-secondary) !important;
+    --color-accent-primary-active: var(--hallow-tertiary) !important;
+    background-color: var(--hallow-bg) !important;
+  }
+}
+
+@-moz-document url("about:newtab"), url("about:home") {
+  :root {
+    --newtab-background-color: var(--hallow-bg) !important;
+    --newtab-background-color-secondary: var(--hallow-panel) !important;
+    --newtab-element-hover-color: var(--hallow-hover) !important;
+    --newtab-text-primary-color: var(--hallow-fg) !important;
+    --newtab-wordmark-color: var(--hallow-fg) !important;
+    --newtab-primary-action-background: var(--hallow-primary) !important;
+  }
+}
+
+@-moz-document url-prefix("about:preferences") {
+  :root {
+    --zen-primary-color: var(--hallow-primary) !important;
+    --zen-colors-primary: var(--hallow-panel) !important;
+    --zen-colors-tertiary: var(--hallow-bg) !important;
+    --in-content-text-color: var(--hallow-fg) !important;
+    --in-content-box-background: var(--hallow-panel) !important;
+    --link-color: var(--hallow-primary) !important;
+    --link-color-hover: var(--hallow-secondary) !important;
+  }
+
+  .main-content {
+    background-color: var(--hallow-bg) !important;
+  }
+
+  groupbox,
+  moz-card {
+    background: var(--hallow-panel) !important;
+  }
+
+  .identity-color-blue { --identity-tab-color: var(--hallow-lilac) !important; --identity-icon-color: var(--hallow-lilac) !important; }
+  .identity-color-turquoise { --identity-tab-color: var(--hallow-cyan) !important; --identity-icon-color: var(--hallow-cyan) !important; }
+  .identity-color-green { --identity-tab-color: var(--hallow-primary) !important; --identity-icon-color: var(--hallow-primary) !important; }
+  .identity-color-yellow,
+  .identity-color-orange { --identity-tab-color: var(--hallow-yellow) !important; --identity-icon-color: var(--hallow-yellow) !important; }
+  .identity-color-red { --identity-tab-color: var(--hallow-error) !important; --identity-icon-color: var(--hallow-error) !important; }
+  .identity-color-pink { --identity-tab-color: var(--hallow-secondary) !important; --identity-icon-color: var(--hallow-secondary) !important; }
+  .identity-color-purple { --identity-tab-color: var(--hallow-tertiary) !important; --identity-icon-color: var(--hallow-tertiary) !important; }
+}

@@ -18,3 +18,14 @@ custom_palette = "Estate"
 # left out, because Hallow's own Estate theme paints it, and hyprland, umbriel
 # and luciole are added.
 builtin_ids = ["alacritty", "gtk3", "gtk4", "hyprland", "kcolorscheme", "kitty", "luciole", "qt", "umbriel"]
+
+# Zen's Estate stylesheets, from Hallow's templates beside this file. ./install
+# imports each in every Zen profile's own (lib/zen.sh), and Zen reads them when
+# it starts.
+[theme.templates.user.hallow_zen_chrome]
+input_path = "templates/zen-userChrome.css"
+output_path = "~/.local/state/hallow/zen/userChrome.css"
+
+[theme.templates.user.hallow_zen_content]
+input_path = "templates/zen-userContent.css"
+output_path = "~/.local/state/hallow/zen/userContent.css"
