@@ -3,10 +3,12 @@
 # Hallow's Umbriel config and zsh file (the desktop decision), and the coding
 # agents' managed settings (the sandbox decision), with the tools that read them:
 # nft parses the firewall, systemd-analyze verifies the unit, every sysctl key
-# must exist in this kernel, and Umbriel validates its config with the packaged
-# config it includes. CI's system job runs it in an Arch Linux container on the
-# host's network, with the CAP_NET_ADMIN nft needs even to check a ruleset; it
-# needs nftables, systemd, umbriel, zsh, jq and python.
+# must exist in this kernel, Umbriel validates its config with the packaged
+# config it includes, and Hallow's hidden Hyprland session entry must match the
+# hyprland package's. CI's system job runs it as root in an Arch Linux container
+# on the host's network, with the CAP_NET_ADMIN nft needs even to check a
+# ruleset; it needs nftables, systemd, umbriel, zsh, jq, python and pacman's
+# synced databases.
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -33,6 +35,22 @@ for conf in etc/sysctl.d/*.conf; do
     [[ -e "/proc/sys/${key//.//}" ]] || problem "$conf: this kernel has no sysctl $key."
   done <"$conf"
 done
+
+# Hallow's Hyprland session entry is the hyprland package's plain entry, which
+# the uwsm-managed session runs, with NoDisplay=true added, so uwsm starts what
+# the package would. pacman downloads the package alone, without its
+# dependencies, into its own cache, where its unprivileged download user can
+# write, and the entry is read from it there.
+session=usr/local/share/wayland-sessions/hyprland.desktop
+if pacman -Swdd --noconfirm hyprland >/dev/null &&
+  hyprland_pkg="$(pacman-conf CacheDir | head -n 1)/$(pacman -Sddp --print-format '%f' hyprland)"; then
+  packaged="$(bsdtar -xOf "$hyprland_pkg" usr/share/wayland-sessions/hyprland.desktop)"
+  ours="$(grep -v -e '^#' -e '^NoDisplay=true$' "$session")"
+  [[ "$ours" == "$packaged" ]] ||
+    problem "system/base/$session isn't the hyprland package's entry with NoDisplay=true: $(diff <(printf '%s\n' "$packaged") <(printf '%s\n' "$ours"))"
+else
+  problem "pacman couldn't download or find the hyprland package to compare system/base/$session with."
+fi
 
 # The coding agents' managed settings parse: Claude Code's and Copilot CLI's as
 # JSON, Codex's as TOML. Each agent reads its own at start; these catch a file

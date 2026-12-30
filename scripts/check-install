@@ -622,6 +622,9 @@ expect_boot_words
 [[ "$(cat "$SYSROOT/var/lib/noctalia-greeter/greeter.toml")" == "$HALLOW_GREETER" ]] ||
   fail "greeter.toml doesn't start Umbriel without allowing an empty password"
 [[ ! -e "$SYSROOT/usr/share/wayland-sessions/hyprland.desktop" ]] || fail "the plain Hyprland session is still installed"
+expect_same /usr/local/share/wayland-sessions/hyprland.desktop base
+grep -qx 'NoDisplay=true' "$SYSROOT/usr/local/share/wayland-sessions/hyprland.desktop" ||
+  fail "Hallow's Hyprland session entry, which uwsm runs, isn't hidden from the login screen"
 
 begin "a changed system file is rewritten, and only its reload runs"
 printf 'kernel.dmesg_restrict = 0\n' >"$SYSROOT/etc/sysctl.d/99-hallow.conf"
@@ -876,6 +879,7 @@ printf '[Desktop Entry]\nName=Hyprland\n' >"$SYSROOT/usr/share/wayland-sessions/
 run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
 expect_output "Remove the plain Hyprland session"
 [[ ! -e "$SYSROOT/usr/share/wayland-sessions/hyprland.desktop" ]] || fail "the plain Hyprland session is still installed"
+expect_same /usr/local/share/wayland-sessions/hyprland.desktop base
 
 begin "Noctalia's own line after Hallow's in hyprland.lua changes nothing"
 printf 'require("noctalia").apply_theme()\n' >>"$HOMEDIR/.config/hypr/hyprland.lua"
