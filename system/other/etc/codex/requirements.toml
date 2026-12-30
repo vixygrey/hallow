@@ -28,7 +28,7 @@ enabled = true
 # The secrets Hallow's sandbox hides. Codex's sandbox otherwise sees the whole
 # filesystem, read-only.
 [permissions.filesystem]
-deny_read = ["~/.ssh", "~/.aws", "~/.config/gh", "~/.npmrc", "~/.zen", "~/.mozilla", "~/.gnupg", "~/.local/share/keyrings"]
+deny_read = ["~/.ssh", "~/.aws", "~/.config/gh", "~/.npmrc", "~/.zen", "~/.config/zen", "~/.mozilla", "~/.config/mozilla", "~/.gnupg", "~/.local/share/keyrings"]
 
 # Commands reach only the package registries. Codex reaches its model, the local
 # llama-server among them, from its own process, outside the sandbox.

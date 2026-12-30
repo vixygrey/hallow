@@ -25,7 +25,7 @@ Git is the only version control tool on the hosts, so the sandbox shows and prot
 - **The network is shared**: OMP needs its models (llama-server on `127.0.0.1:8080`, and the cloud fallbacks) and installs need registries. Sandboxed code holds no credentials of yours to send; Hallow doesn't filter outbound traffic ([host-hardening](../decisions/host-hardening.md)).
 - **The environment passes through**, so API keys you export (such as OMP's, from the keyring) reach the command; `SSH_AUTH_SOCK`, `DBUS_SESSION_BUS_ADDRESS`, `XDG_RUNTIME_DIR` and `HERDR_SOCKET_PATH` are removed, since what they point at isn't there.
 - **`dev.tty.legacy_tiocsti = 0`** on every host, so no process can push keystrokes into a terminal, and the sandbox can keep OMP's terminal.
-- **`sandbox --check`** runs the sandbox and reports, for `~/.ssh`, `~/.aws`, the browser profiles (`~/.zen`, `~/.mozilla`, `~/.config/chromium`), `~/.config/gh`, `~/.npmrc`, `~/.cargo/credentials.toml`, the D-Bus and SSH agent sockets, the herdr socket and `$XDG_RUNTIME_DIR/briarcrypt`, whether each exists outside and is hidden inside. It exits 1 if any is visible.
+- **`sandbox --check`** runs the sandbox and reports, for `~/.ssh`, `~/.aws`, the browser profiles (`~/.zen` and `~/.config/zen`, `~/.mozilla` and `~/.config/mozilla`, and `~/.config/chromium`), `~/.config/gh`, `~/.npmrc`, `~/.cargo/credentials.toml`, the D-Bus and SSH agent sockets, the herdr socket and `$XDG_RUNTIME_DIR/briarcrypt`, whether each exists outside and is hidden inside. It exits 1 if any is visible.
 
 ## What it guards against
 
@@ -97,7 +97,8 @@ Your settings, a project's settings and command-line flags can tighten what thes
 | Codex       | `/etc/codex/requirements.toml`              | the `hallow` profile, on Codex's `:workspace` | no fallback of its own | `allowed_approval_policies = ["never"]` |
 | Copilot CLI | `/etc/github-copilot/managed-settings.json` | `sandbox.enabled`                             | `failIfUnavailable`    | `allowBypass: false`                    |
 
-- **The secrets `sandbox` hides** are hidden from each agent's commands too: `~/.ssh`, `~/.aws`, `~/.config/gh`, `~/.npmrc`, `~/.zen` and `~/.mozilla`, plus `~/.gnupg` and `~/.local/share/keyrings`.
+- **The secrets `sandbox` hides** are hidden from each agent's commands too: `~/.ssh`, `~/.aws`, `~/.config/gh`, `~/.npmrc`, and the browser profiles in both their old and their XDG folders (`~/.zen`, `~/.config/zen`, `~/.mozilla`, `~/.config/mozilla`), plus `~/.gnupg` and `~/.local/share/keyrings`.
+  Firefox 147 moved new Linux profiles to the XDG folders, and Zen is built on Firefox.
   Claude Code's file tools run outside its sandbox, so its `Read` deny rules cover them there.
   Copilot CLI makes a missing path it hides into a folder, so `./install` places an empty `~/.npmrc` where there's none; after that it's yours, for `npm login`.
 - **No credentials:** Copilot CLI gets no git or GitHub credential inside (`sandbox.auth.git` and `gh` off), and Codex keeps `.git`, `.codex`, `.agents` and `.aws` read-only.

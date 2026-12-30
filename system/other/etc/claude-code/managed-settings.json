@@ -36,7 +36,15 @@
           "mode": "deny"
         },
         {
+          "path": "~/.config/zen",
+          "mode": "deny"
+        },
+        {
           "path": "~/.mozilla",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.config/mozilla",
           "mode": "deny"
         },
         {
@@ -57,7 +65,9 @@
       "Read(~/.config/gh/**)",
       "Read(~/.npmrc)",
       "Read(~/.zen/**)",
+      "Read(~/.config/zen/**)",
       "Read(~/.mozilla/**)",
+      "Read(~/.config/mozilla/**)",
       "Read(~/.gnupg/**)",
       "Read(~/.local/share/keyrings/**)"
     ]
