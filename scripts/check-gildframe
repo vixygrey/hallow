@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Check that theme/palette.json and theme/noctalia.json are still Gildframe's
-# output for its estate.kdl, at the Gildframe commit theme/gildframe.rev pins
-# (the palette decision): fetch Gildframe at that commit, build it, and run
+# output for its estate.kdl, with the Gildframe release theme/gildframe.release
+# pins (the palette decision): download that release's binary for this machine,
+# refuse it unless its SHA-256 matches the pin, and run
 # `gildframe paint json --check` and `gildframe paint noctalia --check`.
-# Needs git and rustup, which installs the Rust release Gildframe's
-# rust-toolchain.toml names. Builds are kept in ~/.cache/hallow/gildframe, one
-# for each commit. CI's palette job runs it.
+# Needs curl, sha256sum and tar, on Linux on x86-64 or arm64, the platforms
+# Gildframe releases for. CI's palette job runs it.
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,23 +16,51 @@ die() {
   exit 1
 }
 
-rev="$(<theme/gildframe.rev)"
-[[ "$rev" =~ ^[0-9a-f]{40}$ ]] || die "theme/gildframe.rev doesn't hold a full Gildframe commit hash."
+for tool in curl sha256sum tar; do
+  command -v "$tool" >/dev/null 2>&1 ||
+    die "$tool is missing; this check needs curl, sha256sum and tar."
+done
 
-src="${XDG_CACHE_HOME:-$HOME/.cache}/hallow/gildframe/$rev"
-# .fetched marks a complete checkout, so one that was interrupted starts again.
-if [[ ! -e "$src/.fetched" ]]; then
-  rm -rf -- "$src"
-  mkdir -p -- "$src"
-  git -C "$src" init --quiet
-  git -C "$src" fetch --quiet --depth 1 https://github.com/vixygrey/gildframe.git "$rev"
-  git -C "$src" checkout --quiet FETCH_HEAD
-  : >"$src/.fetched"
-fi
+[[ "$(uname -s)" == Linux ]] ||
+  die "Gildframe releases binaries for Linux alone, so this check runs only on Linux, on x86-64 or arm64; CI runs it on every pull request."
+case "$(uname -m)" in
+x86_64) arch=x86_64 ;;
+aarch64 | arm64) arch=aarch64 ;;
+*) die "Gildframe releases binaries for x86-64 and arm64 alone, not $(uname -m); CI runs this check on every pull request." ;;
+esac
 
-printf 'Building Gildframe at %s\n' "$rev"
-(cd "$src" && cargo build --locked --release --quiet)
+# The pin's SHA-256 for this machine's binary is the one on the line named
+# after its platform.
+version="" want=""
+while IFS='=' read -r key value; do
+  case "$key" in
+  '' | '#'*) ;;
+  version) version="$value" ;;
+  "$arch") want="$value" ;;
+  x86_64 | aarch64) ;;
+  *) die "theme/gildframe.release has a line this check doesn't know: $key" ;;
+  esac
+done <theme/gildframe.release
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+  die "theme/gildframe.release doesn't name a Gildframe version, such as version=0.2.0."
+[[ "$want" =~ ^[0-9a-f]{64}$ ]] ||
+  die "theme/gildframe.release doesn't hold the SHA-256 of the $arch binary, as $arch=<64 hex digits>."
+
+name="gildframe-v$version-$arch-unknown-linux-musl"
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
+
+printf 'Downloading Gildframe v%s for %s\n' "$version" "$arch"
+curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+  --output "$tmp/$name.tar.gz" \
+  "https://github.com/vixygrey/gildframe/releases/download/v$version/$name.tar.gz"
+tar -xzf "$tmp/$name.tar.gz" -C "$tmp" "$name/gildframe"
+gildframe="$tmp/$name/gildframe"
+
+got="$(sha256sum "$gildframe" | cut -d ' ' -f 1)"
+[[ "$got" == "$want" ]] ||
+  die "Gildframe v$version's $arch binary has SHA-256 $got, but theme/gildframe.release pins $want, so it wasn't run."
 
 printf "Checking theme/palette.json and theme/noctalia.json against Gildframe's estate.kdl\n"
-"$src/target/release/gildframe" paint json --check "$ROOT/theme/palette.json"
-"$src/target/release/gildframe" paint noctalia --check "$ROOT/theme/noctalia.json"
+"$gildframe" paint json --check "$ROOT/theme/palette.json"
+"$gildframe" paint noctalia --check "$ROOT/theme/noctalia.json"

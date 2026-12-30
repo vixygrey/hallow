@@ -41,6 +41,6 @@ Out of scope: vulnerabilities in CachyOS, Arch Linux, Hyprland, Noctalia, Umbrie
 Packages come from the first source that has them: the Arch repositories, CachyOS's, a reviewed list of AUR packages, or one of Hallow's own PKGBUILDs, pinned to an upstream release by sha256 ([package-sources](docs/decisions/package-sources.md)).
 The installer never upgrades the system, so a security fix in a package reaches a machine when you update it with `sudo pacman -Syu`, not through Hallow.
 A listed AUR package changes when its maintainer changes it, without Hallow's review; Hallow's own PKGBUILDs change only through a reviewed pull request.
-The Gildframe pin, which checks the palette, moves through a pull request a workflow opens twice a week ([gildframe-pin](docs/decisions/gildframe-pin.md)).
+The Gildframe pin, which checks the palette, names a Gildframe release and its binaries' SHA-256, and moves through a pull request a workflow opens for each new release ([gildframe-pin](docs/decisions/gildframe-pin.md)).
 Its commit is unsigned, so `main` doesn't require signed commits; the maintainer, who alone merges, checks for unsigned ones in review.
 Dependabot keeps the GitHub Actions, npm, and pre-commit dependencies current after a 7-day cooldown, and pnpm refuses package versions younger than that.

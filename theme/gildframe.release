@@ -1,0 +1,6 @@
+# The Gildframe release that checks theme/palette.json and theme/noctalia.json,
+# and the SHA-256 of its binary for each platform (the gildframe-pin decision).
+# scripts/update-gildframe writes it; scripts/check-gildframe reads it.
+version=0.2.0
+x86_64=bccb0946a579b622bf4496c61971c4e448f0d3d8825e1114e22b31c1a411321c
+aarch64=260c0cc03de2dd9cdb6a6a5847e0cbcda62ce0dc33a98d4770cf73ee966a63db
