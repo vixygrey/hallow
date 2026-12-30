@@ -1,8 +1,9 @@
 name: Update the Gildframe pin
 
 # The Gildframe pin moves only through a pull request that changes
-# theme/gildframe.rev (the gildframe-pin decision), so this opens one twice a
-# week, or updates the one already open.
+# theme/gildframe.release (the gildframe-pin decision), so this looks for a new
+# Gildframe release twice a week and opens one for it, or updates the one
+# already open.
 # GitHub doesn't start workflows on a pull request this workflow's token opens,
 # so close and reopen it to run CI. Its commit is unsigned (the gildframe-pin decision).
 # Opening the pull request needs the repository setting "Allow GitHub Actions
@@ -34,7 +35,7 @@ jobs:
           branch: build/gildframe-pin
           delete-branch: true
           add-paths: |
-            theme/gildframe.rev
+            theme/gildframe.release
           commit-message: "build(theme): move the Gildframe pin"
           title: "build(theme): move the Gildframe pin"
           body-path: ${{ runner.temp }}/pull-request-body.md

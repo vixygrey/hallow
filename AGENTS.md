@@ -10,7 +10,7 @@ It defines three hosts (`gaming`, `dev-desktop`, and `dev-laptop`) in `hosts/<ho
 
 **Current status: working.**
 `./install` set up `dev-laptop` once over Ryoku, and has not yet run over CachyOS's Hyprland and Noctalia edition, the desktop it builds on since #375.
-CI runs `./install` against stand-in commands, checks the system files in an Arch Linux container, and builds Gildframe to check `theme/palette.json`, but nothing installs a host in CI, so a change is only proven on a machine by `./install`.
+CI runs `./install` against stand-in commands, checks the system files in an Arch Linux container, and runs the pinned Gildframe release to check `theme/palette.json`, but nothing installs a host in CI, so a change is only proven on a machine by `./install`.
 
 ## Read before you change anything
 
@@ -27,7 +27,7 @@ CI runs `./install` against stand-in commands, checks the system files in an Arc
 | The firewall, kernel hardening, journal and coredump limits, or the files in `system/base/`                 | [host-hardening](docs/decisions/host-hardening.md)                                                                                                  |
 | `theme/palette.json`, or the Estate colours                                                                 | [palette](docs/decisions/palette.md)                                                                                                                |
 | The `sandbox` command, the `omp` wrapper, a coding agent's managed settings, or what sandboxed code can see | [sandbox](docs/decisions/sandbox.md) and [design/sandbox.md](docs/design/sandbox.md#sandbox)                                                        |
-| `theme/gildframe.rev`, or the workflow that moves it                                                        | [gildframe-pin](docs/decisions/gildframe-pin.md)                                                                                                    |
+| `theme/gildframe.release`, or the workflow that moves it                                                    | [gildframe-pin](docs/decisions/gildframe-pin.md)                                                                                                    |
 
 Add a row whenever a decision record governs a specific area of the code.
 
@@ -205,13 +205,13 @@ Say what the command will do and wait for a yes; approval for one command never 
 mise trust && mise install   # once: Node, pnpm, and shfmt at the versions mise.toml pins
 pnpm install --frozen-lockfile
 ./scripts/verify
-./scripts/check-gildframe   # requires git and rustup; builds Gildframe, checks palette.json and noctalia.json
+./scripts/check-gildframe   # requires curl, sha256sum and tar on Linux; runs the pinned Gildframe release, checks palette.json and noctalia.json
 hedgewitch tend   # decision records and requirement areas, with the Hedgewitch release CI pins
 ```
 
 `./scripts/verify` runs shfmt, ShellCheck, Prettier, `./scripts/check-install` (which runs `./install` against stand-in commands), and `./scripts/check-palette`, which holds every sigil to `theme/palette.json`.
 `hedgewitch tend` checks the decision records and requirement areas against Muniment's formats (Muniment's [ci](https://github.com/vixygrey/muniment/blob/main/docs/decisions/ci.md)); CI's `Checks` job runs it after `./scripts/verify`.
-CI's `palette` job runs `./scripts/check-gildframe`, which builds Gildframe at the commit `theme/gildframe.rev` pins and checks that `theme/palette.json` and `theme/noctalia.json` are still its output for `estate.kdl`.
+CI's `palette` job runs `./scripts/check-gildframe`, which downloads the Gildframe release `theme/gildframe.release` pins, refuses a binary whose SHA-256 doesn't match, and checks that `theme/palette.json` and `theme/noctalia.json` are still its output for `estate.kdl`.
 CI's system job runs `./scripts/check-system`, which needs nft, systemd, umbriel and zsh, on the files the installer places in `/etc`, Hallow's Umbriel config, and Hallow's zsh file.
 A change to the sandbox must also pass `./scripts/check-sandbox` on a dev machine before it lands ([sandbox](docs/decisions/sandbox.md)); CI can't run it.
 Run `./scripts/verify` before every pull request; CI runs the same script on every pull request and every push to `main`.

@@ -62,7 +62,7 @@ dotfiles/                 the sigils, as the files each tool reads
 pkgs/sandbox.sh           the sandbox command
 theme/palette.json        Estate's colours, generated from Gildframe's estate.kdl
 theme/noctalia.json       the same colours as Noctalia's Estate palette, also from Gildframe
-theme/gildframe.rev       the Gildframe commit that checks both
+theme/gildframe.release   the Gildframe release that checks both, with its binaries' SHA-256
 docs/helix-guide.md       a Helix reference, also placed on your Desktop
 scripts/                  ./scripts/verify and the checks it runs
 ```
@@ -142,7 +142,7 @@ assume my-profile          # Granted: signs in when needed, then sets the sessio
 
 Install the tools pinned in [mise.toml](mise.toml) with `mise trust && mise install`, run `pnpm install`, then run `./scripts/verify`.
 It checks shell formatting and lint, Markdown and YAML formatting, and that every sigil draws from the Estate palette, and runs `./scripts/check-install`, which tests `./install` against stand-in commands.
-`./scripts/check-gildframe` checks that `theme/palette.json` and `theme/noctalia.json` are still what Gildframe's `paint json` and `paint noctalia` print for the Estate palette; it needs git and rustup, and CI runs it for you.
+`./scripts/check-gildframe` checks that `theme/palette.json` and `theme/noctalia.json` are still what Gildframe's `paint json` and `paint noctalia` print for the Estate palette; it downloads the Gildframe release `theme/gildframe.release` pins and checks its SHA-256, needs curl, sha256sum and tar on Linux, and CI runs it for you.
 
 After a change to the sandbox, run `./scripts/check-sandbox` on a dev machine.
 It tries each way around the sandbox that [design/sandbox.md](docs/design/sandbox.md#what-it-guards-against) lists, in throwaway repositories, and checks that ordinary git and OMP work still runs.
@@ -150,7 +150,7 @@ CI can't run it, because its runners restrict the user namespaces bubblewrap nee
 
 ## What was checked, and what wasn't
 
-On every pull request, CI runs `./scripts/verify`, checks the system files with `nft` and systemd, Hallow's Umbriel config with `umbriel config validate`, and Hallow's zsh file with zsh, in an Arch Linux container, and builds Gildframe to check the palette.
+On every pull request, CI runs `./scripts/verify`, checks the system files with `nft` and systemd, Hallow's Umbriel config with `umbriel config validate`, and Hallow's zsh file with zsh, in an Arch Linux container, and runs the pinned Gildframe release to check the palette.
 Its Packages workflow checks that every listed package exists in its repository or the AUR, and builds each of Hallow's PKGBUILDs from its pinned sha256, when a list changes and weekly.
 
 Not checked:
