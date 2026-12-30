@@ -15,7 +15,9 @@
           "~/.config/gh",
           "~/.npmrc",
           "~/.zen",
+          "~/.config/zen",
           "~/.mozilla",
+          "~/.config/mozilla",
           "~/.gnupg",
           "~/.local/share/keyrings"
         ]
