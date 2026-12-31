@@ -9,8 +9,7 @@ Hallow sets up CachyOS machines with `./install`: Hallow's packages, system file
 It defines three hosts (`gaming`, `dev-desktop`, and `dev-laptop`) in `hosts/<host>.conf`, with applications grouped into circles that each host turns on or off.
 
 **Current status: working.**
-`./install` set up `dev-laptop` once over Ryoku, and has not yet run over CachyOS's Hyprland and Noctalia edition, the desktop it builds on since #375.
-CI runs `./install` against stand-in commands, checks the system files in an Arch Linux container, and runs the pinned Gildframe release to check `theme/palette.json`, but nothing installs a host in CI, so a change is only proven on a machine by `./install`.
+The [README](README.md) says where it has run and what CI proves.
 
 ## Read before you change anything
 
@@ -174,7 +173,8 @@ Earlier commits put the issue number in the summary, such as `(#148)`; new commi
 ### Pull requests
 
 - **Title:** a Conventional Commit summary.
-- **Body:** `Closes #N`; what changed and why; the decision records affected; how it was verified (checks, `./install` on a host, manual checks); any follow-up issues opened. The pull request template has a heading for each.
+- **Body:** follows the pull request template, which has a heading for each of `Closes #N`; what changed and why; `## Decision records affected`; `## Requirements affected`; how it was verified (checks, `./install` on a host, manual checks); and any follow-up issues opened.
+  A heading that doesn't apply gets "None." rather than being deleted.
 - **Size:** small enough to review in one sitting.
 - **Land** with GitHub's **Create a merge commit** button, the only merge method the repository allows:
   1. Rebase the branch on the current `main`, so the merge commit holds the same files CI tested.
