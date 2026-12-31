@@ -29,3 +29,10 @@ tap_and_drag = false
 click_method = "clickfinger"
 disable_while_typing = true
 scroll_factor = 1.0
+
+# dev-laptop's panel, by the identity `umbriel outputs` prints as its Config
+# name, so no other monitor matches; it reports no serial, so the same panel
+# model on another machine would. 1.875 divides its 2880x1920 evenly, into
+# 1536x1024, and Hallow's hallow.lua gives Hyprland the same scale.
+[output."China Star Optoelectronics Technology Co., Ltd MND508ZB1-1 Unknown"]
+scale = 1.875

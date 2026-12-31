@@ -119,6 +119,7 @@ cat /usr/local/share/wayland-sessions/hyprland.desktop   # Hallow's copy, with N
 Sign in once with `Umbriel` and once with `Hyprland (uwsm-managed)`, and in each:
 
 - Noctalia's bar shows, in the Estate colours and Linux Libertine, and the windows have Estate borders with small gaps and rounding.
+- The panel runs at scale 1.875: `hyprctl monitors` or `umbriel outputs` shows it for `eDP-1`, text is a comfortable size, and it's sharp, with no blurred edges or stray pixel lines.
 - The touchpad clicks only when pressed, with two fingers for a right click, and doesn't scroll in reverse.
 - In a new kitty window, a little transparent, in JetBrains Mono: Fastfetch's readout, then Hallow's Starship prompt, never Powerlevel10k's setup wizard.
 - `echo $SHELL $EDITOR $VISUAL $BROWSER` prints `/usr/bin/zsh hx hx zen-browser`.

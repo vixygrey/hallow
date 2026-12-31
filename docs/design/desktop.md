@@ -32,6 +32,9 @@ Read from `cachyos-hypr-noctalia` 1.2.6's source, Noctalia 5.8's, Umbriel 1.1's 
 - **`.pacnew`.** `/etc/pacman.conf`, `/etc/pam.d/greetd` and `greeter.toml` are files pacman keeps through updates, so a changed default arrives beside one as `.pacnew`, and `./install` names it.
 - **Hyprland.** `hallow.lua` sets borders, gaps, rounding and the touchpad (no tap to click, clickfinger, no natural scrolling), and rebinds three of CachyOS's keys: `SUPER + W` opens Zen, `SUPER + E` Luciole and `SUPER + T` Helix in kitty.
   `hyprctl reload` prints `ok` even when `require("hallow")` fails, so `hyprctl configerrors` is the check.
+- **The laptop's panel.** Umbriel uses scale 1.0 unless an output section sets one, and Hyprland picked 2 by itself, so both sessions set `dev-laptop`'s panel to 1.875, which divides its 2880x1920 evenly, into 1536x1024 (#401).
+  Umbriel matches the panel by the identity `umbriel outputs` prints as its `Config name`, and Hyprland by the start of its description, with a `desc:` rule that wins over CachyOS's rule for every monitor, so one file serves every host and no other monitor matches.
+  The panel reports no serial, so the same panel model on another machine gets 1.875 too, and each monitor that needs a scale is one more hardware-specific section in Hallow's files.
 - **Umbriel.** CachyOS ships no Umbriel config, and Umbriel reads only the first `config.toml` it finds, so Hallow owns `~/.config/umbriel/config.toml`.
   It includes `/usr/share/umbriel/config.toml`, keybindings and all, then sets Hallow's changes, which win because the including file is applied last: `autostart = ["noctalia"]`, since the packaged config starts nothing, and the same borders, gap, rounding and touchpad as Hyprland.
   It lists `noctalia.toml` last in `[include.optional]`, where Noctalia's `umbriel` template keeps it, so the template leaves the file alone.
