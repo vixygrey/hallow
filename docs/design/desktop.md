@@ -37,6 +37,9 @@ Read from `cachyos-hypr-noctalia` 1.2.6's source, Noctalia 5.8's, Umbriel 1.1's 
   The panel reports no serial, so the same panel model on another machine gets 1.875 too, and each monitor that needs a scale is one more hardware-specific section in Hallow's files.
 - **Umbriel.** CachyOS ships no Umbriel config, and Umbriel reads only the first `config.toml` it finds, so Hallow owns `~/.config/umbriel/config.toml`.
   It includes `/usr/share/umbriel/config.toml`, keybindings and all, then sets Hallow's changes, which win because the including file is applied last: `autostart = ["noctalia"]`, since the packaged config starts nothing, and the same borders, gap, rounding and touchpad as Hyprland.
+  Its `[keybinds]` merge into the packaged ones by key, and put Noctalia's panels on the keys CachyOS's Hyprland config gives them: `Mod + Space` the launcher, `Mod + Z` Noctalia's settings, `Mod + X` its control center and `Mod + A` its notifications (#401).
+  `Mod + Space` was the packaged key for the scratchpad, Umbriel's place for windows set aside, so the scratchpad moves to Hyprland's keys for its special workspace: `Mod + S` shows or hides it and `Mod + Shift + S` moves a window there; its other packaged keys stay.
+  The packaged bind on `Mod` pressed alone opens the launcher too, when held a little longer than a quick tap; why a quick tap doesn't fire it isn't known.
   It lists `noctalia.toml` last in `[include.optional]`, where Noctalia's `umbriel` template keeps it, so the template leaves the file alone.
   CI's System files job validates it against Arch's `umbriel` package with `umbriel config validate`.
 - **Noctalia.** Noctalia reads every `*.toml` in `~/.config/noctalia/` in name order, so `hallow.toml` comes after CachyOS's `config.toml` without editing it.
@@ -88,7 +91,7 @@ Read from `cachyos-hypr-noctalia` 1.2.6's source, Noctalia 5.8's, Umbriel 1.1's 
 
 - CachyOS's later defaults reach your home only when you merge them; `./install` names each changed `/etc/skel` file and `.pacnew`, and leaves the merge to you.
 - Hallow depends on the edition's file layout: `hyprland.lua`'s `require` lines, `kitty.conf`, `~/.zshrc` sourcing `cachyos-zsh-config`, `greeter.toml`'s keys, and Noctalia's and Umbriel's merge order.
-- Umbriel is young and runs every day on the dev hosts, with its packaged keybindings, which differ from Hyprland's.
+- Umbriel is young and runs every day on the dev hosts, with its packaged keybindings, which differ from Hyprland's except for the launcher, Noctalia's panels and the scratchpad.
 - A Noctalia Settings change outlasts `./install` until you undo it in `~/.local/state/noctalia/settings.toml`.
 - Zen reads its stylesheets only when it starts, so a palette change shows after a restart.
 - Zen's stylesheets use Zen's own CSS variables and element ids, which aren't a stable interface: a Zen update can leave parts unstyled, and a Zen mod can override them.

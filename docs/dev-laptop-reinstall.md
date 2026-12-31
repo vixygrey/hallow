@@ -141,6 +141,9 @@ In Hyprland only:
 In Umbriel only:
 
 - `umbriel config validate` reports no problems.
+- `SUPER + Space` opens Noctalia's launcher, `SUPER + Z` its settings, `SUPER + X` its control center and `SUPER + A` its notifications, as in Hyprland.
+- `SUPER + Shift + S` moves a window to the scratchpad, and `SUPER + S` shows and hides it.
+- `SUPER` pressed alone opens the launcher when held a little longer than a quick tap; note whether a quick tap does.
 
 ### The sandbox and OMP
 

@@ -30,6 +30,18 @@ click_method = "clickfinger"
 disable_while_typing = true
 scroll_factor = 1.0
 
+# Umbriel's own keys, with Noctalia's panels on the keys CachyOS's Hyprland
+# config gives them. Tables merge by key, so these add to the packaged binds
+# and replace only Mod+Space, whose scratchpad moves to Hyprland's keys for its
+# special workspace. The packaged Mod alone still opens the launcher too.
+[keybinds]
+"Mod+Space" = "spawn noctalia msg panel-toggle launcher"
+"Mod+Z" = "spawn noctalia msg settings-toggle"
+"Mod+X" = "spawn noctalia msg panel-toggle control-center"
+"Mod+A" = "spawn noctalia msg panel-toggle control-center notifications"
+"Mod+S" = "scratchpad-toggle"
+"Mod+Shift+S" = { action = "window-move-to-scratchpad", repeat = false }
+
 # dev-laptop's panel, by the identity `umbriel outputs` prints as its Config
 # name, so no other monitor matches; it reports no serial, so the same panel
 # model on another machine would. 1.875 divides its 2880x1920 evenly, into
