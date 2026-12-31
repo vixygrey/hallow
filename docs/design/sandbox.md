@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [host-hardening, sandbox]
-areas: []
+specs: []
 ---
 
 # Sandbox

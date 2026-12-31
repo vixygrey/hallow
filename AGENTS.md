@@ -206,11 +206,11 @@ mise trust && mise install   # once: Node, pnpm, and shfmt at the versions mise.
 pnpm install --frozen-lockfile
 ./scripts/verify
 ./scripts/check-gildframe   # requires curl, sha256sum and tar on Linux; runs the pinned Gildframe release, checks palette.json and noctalia.json
-hedgewitch tend   # decision records and requirement areas, with the Hedgewitch release CI pins
+hedgewitch tend   # decision records and specs, with the Hedgewitch release CI pins
 ```
 
 `./scripts/verify` runs shfmt, ShellCheck, Prettier, `./scripts/check-install` (which runs `./install` against stand-in commands), and `./scripts/check-palette`, which holds every sigil to `theme/palette.json`.
-`hedgewitch tend` checks the decision records and requirement areas against Muniment's formats (Muniment's [ci](https://github.com/vixygrey/muniment/blob/main/docs/decisions/ci.md)); CI's `Checks` job runs it after `./scripts/verify`.
+`hedgewitch tend` checks the decision records and specs against Muniment's formats (Muniment's [ci](https://github.com/vixygrey/muniment/blob/main/docs/decisions/ci.md)); CI's `Checks` job runs it after `./scripts/verify`.
 CI's `palette` job runs `./scripts/check-gildframe`, which downloads the Gildframe release `theme/gildframe.release` pins, refuses a binary whose SHA-256 doesn't match, and checks that `theme/palette.json` and `theme/noctalia.json` are still its output for `estate.kdl`.
 CI's system job runs `./scripts/check-system`, which needs nft, systemd, umbriel, zsh, Powerlevel10k, Starship and pacman, on the files the installer places in `/etc`, Hallow's hidden Hyprland session entry, Hallow's Umbriel config, and Hallow's zsh file.
 A change to the sandbox must also pass `./scripts/check-sandbox` on a dev machine before it lands ([sandbox](docs/decisions/sandbox.md)); CI can't run it.

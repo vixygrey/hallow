@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [desktop, palette]
-areas: []
+specs: []
 ---
 
 # Desktop

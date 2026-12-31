@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [package-sources]
-areas: []
+specs: []
 ---
 
 # Package sources
