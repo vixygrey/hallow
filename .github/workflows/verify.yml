@@ -44,11 +44,22 @@ jobs:
       # nft needs CAP_NET_ADMIN even to check a ruleset, and only the host's network
       # namespace shows the global net.core sysctls (net.core.bpf_jit_harden), which
       # a job container, always on a network of its own, can't join.
+      # Powerlevel10k comes from CachyOS's repository, not Arch's, so it's cloned
+      # where CachyOS's package puts it, at the release that package builds
+      # (zsh-theme-powerlevel10k 1:1.21.0-1), and refused unless it's that
+      # release's commit. A CachyOS update to a later release moves both by hand.
       - name: Check the system files in Arch Linux
+        env:
+          P10K_TAG: v1.21.0
+          P10K_COMMIT: 50a35cc8d9f1488d18fb8aea6cddcfc31189cc9f
         run: |
           docker run --rm --network host --cap-add=NET_ADMIN \
+            --env P10K_TAG --env P10K_COMMIT \
             --volume "$PWD:/hallow:ro" --workdir /hallow archlinux:base \
-            sh -c 'pacman -Syu --noconfirm --needed nftables systemd umbriel zsh jq python && ./scripts/check-system'
+            sh -c 'pacman -Syu --noconfirm --needed nftables systemd umbriel zsh starship git jq python &&
+              git clone --quiet --depth 1 --branch "$P10K_TAG" https://github.com/romkatv/powerlevel10k /usr/share/zsh-theme-powerlevel10k &&
+              test "$(git -C /usr/share/zsh-theme-powerlevel10k rev-parse HEAD)" = "$P10K_COMMIT" &&
+              ./scripts/check-system'
 
   palette:
     name: Palette
