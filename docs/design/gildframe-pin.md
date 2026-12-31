@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [gildframe-pin]
-areas: []
+specs: []
 ---
 
 # Gildframe pin

@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [palette]
-areas: []
+specs: []
 ---
 
 # Palette
