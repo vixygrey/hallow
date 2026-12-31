@@ -7,8 +7,9 @@
 # config it includes, and Hallow's hidden Hyprland session entry must match the
 # hyprland package's. CI's system job runs it as root in an Arch Linux container
 # on the host's network, with the CAP_NET_ADMIN nft needs even to check a
-# ruleset; it needs nftables, systemd, umbriel, zsh, jq, python and pacman's
-# synced databases.
+# ruleset; it needs nftables, systemd, umbriel, zsh, starship, jq, python,
+# pacman's synced databases, and Powerlevel10k where CachyOS's
+# zsh-theme-powerlevel10k puts it.
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -81,6 +82,19 @@ for want in "cat='bat --paging=never'" "ll='eza -la --icons --git'" "y=yazi" hal
   grep -qxF -- "$want" <<<"$you" || problem "hallow.zsh doesn't give you $want."
   ! grep -qxF -- "$want" <<<"$agent" || problem "hallow.zsh gives a coding agent $want."
 done
+
+# Loaded after Powerlevel10k, as cachyos-zsh-config loads it, Hallow's zsh file
+# leaves none of Powerlevel10k's hooks, whose first prompt would start its
+# configuration wizard, and Starship draws the prompt.
+p10k_theme=/usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme
+prompt="$(HOME="$zsh_stubs" PATH="$zsh_stubs:/usr/bin" AI_AGENT=1 zsh -f -i -c \
+  'source "$1"; source "$2"; print -r -- "hooks: ${precmd_functions[*]} ${preexec_functions[*]}"; print -r -- "prompt: $PROMPT"' \
+  zsh "$p10k_theme" "$zsh_file" 2>&1)" ||
+  problem "sourcing dotfiles/.config/zsh/hallow.zsh after Powerlevel10k failed: $prompt"
+! grep -q '^hooks: .*\(_p9k_\|powerlevel9k_\)' <<<"$prompt" ||
+  problem "hallow.zsh leaves Powerlevel10k's hooks, which start its wizard: $prompt"
+grep -q '^prompt: .*starship prompt' <<<"$prompt" ||
+  problem "hallow.zsh doesn't give Starship the prompt after Powerlevel10k: $prompt"
 rm -rf -- "$zsh_stubs"
 
 # umbriel config validate reads the file without a running compositor, follows

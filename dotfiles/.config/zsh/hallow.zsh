@@ -10,9 +10,11 @@
 unsetopt correct_all
 
 # The Estate prompt is Hallow's Starship layout, in place of CachyOS's
-# Powerlevel10k.
-if (( $+functions[prompt_powerlevel10k_teardown] )); then
-  prompt_powerlevel10k_teardown
+# Powerlevel10k. Its teardown keeps the zsh prompt protocol's powerlevel9k name;
+# it removes Powerlevel10k's hooks, and with them its configuration wizard,
+# which would start at the first prompt. CI's System files job checks it ran.
+if (( $+functions[prompt_powerlevel9k_teardown] )); then
+  prompt_powerlevel9k_teardown
 fi
 if (( $+commands[starship] )); then
   eval "$(starship init zsh)"

@@ -53,6 +53,7 @@ Read from `cachyos-hypr-noctalia` 1.2.6's source, Noctalia 5.8's, Umbriel 1.1's 
 - **zsh.** `./install` makes zsh your login shell in place of the fish CachyOS's installer chooses, keeping `cachyos-zsh-config`.
   `cachyos-zsh-config` brings oh-my-zsh with fzf's key bindings, autosuggestions, syntax highlighting and history substring search.
   Hallow's zsh file turns off `correct_all`, which oh-my-zsh's `ENABLE_CORRECTION` sets, and replaces Powerlevel10k's prompt with Hallow's Starship layout.
+  It runs Powerlevel10k's teardown, `prompt_powerlevel9k_teardown`, which removes the hooks that would start its configuration wizard at the first prompt, before Starship's; CI's System files job loads the file after Powerlevel10k and checks none of its hooks are left.
   It adds zoxide as `cd`, mise, fzf's pickers through fd, and Atuin on Ctrl-R, with suggestions from completion, then this shell's history, skipping commands of 50 characters or more; each starts only when its command is installed.
   Its aliases (`cat` for bat, `ls`, `ll`, `la` and `lt` for eza, `top`, `dl`, `y`, `dig` and `df`) and Fastfetch are only for you: a coding agent sets `AI_AGENT` and gets plain commands and no readout, which CI's System files job checks.
   It sources `~/.zshrc.local` last, your own file, which Hallow never writes.
