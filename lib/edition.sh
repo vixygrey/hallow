@@ -24,7 +24,9 @@ managed_target() {
   REL=""
   case "$1" in
   # pacman never installs the plain Hyprland session, which starts Hyprland
-  # without your user manager's environment; NoExtract is read only in [options].
+  # without your user manager's environment and which the login screen would
+  # offer; NoExtract is read only in [options]. The uwsm-managed session still
+  # finds the entry it runs in Hallow's hidden copy, from system/base.
   pacman)
     SHOWN="/etc/pacman.conf"
     ROOT=1
@@ -229,8 +231,9 @@ show_pacnew() {
   done
 }
 
-# The plain Hyprland session's file, which pacman installed before Hallow's
-# NoExtract line kept it out.
+# The plain Hyprland session's packaged file, which pacman installed before
+# Hallow's NoExtract line kept it out. Hallow's hidden copy in
+# /usr/local/share/wayland-sessions takes its place.
 HALLOW_PLAIN_SESSION="/usr/share/wayland-sessions/hyprland.desktop"
 
 # The login screen's settings, a file cachyos-hypr-noctalia installs and pacman

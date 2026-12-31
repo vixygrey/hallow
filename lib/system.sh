@@ -199,6 +199,8 @@ reload_for() {
     # pacman reads its hooks at each transaction; Podman reads its networks
     # when a container starts.
     /etc/pacman.d/hooks/* | /etc/containers/networks/*) ;;
+    # The login screen and uwsm read the session entries at each login.
+    /usr/local/share/wayland-sessions/*) ;;
     # Each coding agent reads its managed settings when it starts.
     /etc/claude-code/* | /etc/codex/* | /etc/github-copilot/*) ;;
     *) die "Hallow doesn't know what reloads after $path changes." ;;

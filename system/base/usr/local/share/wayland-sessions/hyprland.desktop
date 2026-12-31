@@ -1,0 +1,14 @@
+# Hallow's copy of the hyprland package's plain session entry, hidden from the
+# login screen. The uwsm-managed session runs `uwsm start ... hyprland.desktop`,
+# which looks this entry up by name, so it must exist; pacman.conf's NoExtract
+# line keeps the packaged copy, which the greeter would show, out. uwsm refuses
+# only a Hidden entry, and the greeter skips a NoDisplay one. The rest matches
+# the packaged entry, which CI's System files job checks.
+[Desktop Entry]
+Name=Hyprland
+Comment=An intelligent dynamic tiling Wayland compositor
+Exec=/usr/bin/start-hyprland
+Type=Application
+DesktopNames=Hyprland
+Keywords=tiling;wayland;compositor;
+NoDisplay=true

@@ -104,6 +104,7 @@ grep -A1 hallow /etc/default/limine /etc/pacman.conf /etc/pam.d/greetd   # each 
 sudo pacman -Syu                          # reboot if the kernel changed
 grep -A1 hallow /etc/default/limine /etc/pacman.conf /etc/pam.d/greetd   # still there, once
 ls /usr/share/wayland-sessions            # no hyprland.desktop
+cat /usr/local/share/wayland-sessions/hyprland.desktop   # Hallow's copy, with NoDisplay=true
 ./install --dry-run                       # nothing to change, or only the files the update changed in /etc/skel, named
 ```
 
