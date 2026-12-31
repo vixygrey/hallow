@@ -8,7 +8,7 @@ Nothing changes until you run it, and `./install --dry-run` shows you what will 
 
 > **Status: working.** `./install` set up `dev-laptop` once over Ryoku, and has not yet run over CachyOS's Hyprland and Noctalia edition, the desktop it builds on since #375.
 > [docs/dev-laptop-reinstall.md](docs/dev-laptop-reinstall.md) is the only guide to running it.
-> CI runs `./install` against stand-in commands, but nothing installs a host in CI, so a change is only proven on a machine.
+> CI runs `./install` against stand-in commands, checks the system files in an Arch Linux container, and runs the pinned Gildframe release to check `theme/palette.json`, but nothing installs a host in CI, so a change is only proven on a machine by `./install`.
 
 Three hosts, each a file in `hosts/`:
 
