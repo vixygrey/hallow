@@ -278,6 +278,54 @@ toml_set() {
   '
 }
 
+# pam_auth_uses_fprintd SERVICE: true when the auth stack of SERVICE in
+# /etc/pam.d runs pam_fprintd.so. It reads auth and -auth lines, skipping
+# comments, and follows include and substack controls and @include lines to
+# the files they name, reading each file once, so a loop ends. A control in
+# brackets, such as [success=1 default=ignore], is read whole. A file the
+# stack names that doesn't exist stops the install, since PAM would fail on it
+# too.
+pam_auth_uses_fprintd() {
+  local -A seen=()
+  local queue=("$1") name file line type rest control module
+  while ((${#queue[@]})); do
+    name="${queue[0]}"
+    queue=("${queue[@]:1}")
+    [[ -z "${seen[$name]:-}" ]] || continue
+    seen[$name]=1
+    if [[ "$name" == /* ]]; then
+      file="$HALLOW_SYSROOT$name"
+    else
+      file="$HALLOW_SYSROOT/etc/pam.d/$name"
+    fi
+    [[ -r "$file" ]] ||
+      die "cannot read ${file#"$HALLOW_SYSROOT"}, in the PAM stack of $1."
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      line="${line%%#*}"
+      read -r type rest <<<"$line"
+      if [[ "$type" == "@include" ]]; then
+        read -r module _ <<<"$rest"
+        [[ -z "$module" ]] || queue+=("$module")
+        continue
+      fi
+      [[ "$type" == auth || "$type" == -auth ]] || continue
+      if [[ "$rest" == \[* ]]; then
+        control="${rest%%]*}]"
+        rest="${rest#*]}"
+      else
+        read -r control rest <<<"$rest"
+      fi
+      read -r module _ <<<"$rest"
+      [[ -n "$module" ]] || continue
+      case "$control" in
+      include | substack) queue+=("$module") ;;
+      *) [[ "${module##*/}" != pam_fprintd.so ]] || return 0 ;;
+      esac
+    done <"$file"
+  done
+  return 1
+}
+
 # plan_edition: set PLAN_GREETER when the login screen's default session or its
 # empty-password setting isn't Hallow's, PLAN_HIDE_SESSION when the plain
 # Hyprland session's file is installed, PLAN_UFW to the ufw packages installed,
@@ -290,10 +338,12 @@ plan_edition() {
   current="$(sudo cat -- "$greeter")" ||
     die "cannot read $HALLOW_GREETER, the login screen's settings, which cachyos-hypr-noctalia installs."
   GREETER_SESSION="\"${HALLOW_SESSION_NAMES[$HALLOW_SESSION]}\""
-  # An empty password lets fingerprint login through PAM; with no fingerprint
-  # login set up it could only skip the password the keyring needs.
+  # The greeter submits an empty password only to start fingerprint login in
+  # greetd's own PAM stack; without one there it could only skip the password
+  # the keyring needs. Fingerprint login for another service, such as sudo,
+  # says nothing about the login screen.
   GREETER_EMPTY=false
-  if grep -qs -- pam_fprintd.so "$HALLOW_SYSROOT"/etc/pam.d/*; then
+  if pam_auth_uses_fprintd greetd; then
     GREETER_EMPTY=true
   fi
   PLAN_GREETER=0

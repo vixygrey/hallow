@@ -111,7 +111,7 @@ cat /usr/local/share/wayland-sessions/hyprland.desktop   # Hallow's copy, with N
 ### The login screen
 
 - The login screen offers `Umbriel`, selected first, and `Hyprland (uwsm-managed)`, and no plain `Hyprland`.
-- It asks for your password; `sudo grep allow_empty_password /var/lib/noctalia-greeter/greeter.toml` prints `false`, unless fingerprint login is set up.
+- It asks for your password; `sudo grep allow_empty_password /var/lib/noctalia-greeter/greeter.toml` prints `false`, unless greetd's PAM stack uses fingerprint login; fingerprint login for sudo alone doesn't count.
 - After you sign in, nothing asks for the keyring's password, and `secret-tool store --label=check service hallow-check` then `secret-tool lookup service hallow-check` round-trips; remove it with `secret-tool clear service hallow-check`.
 
 ### Each session

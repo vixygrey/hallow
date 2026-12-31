@@ -208,6 +208,43 @@ auth       requisite    pam_nologin.so
 auth       include      system-local-login
 account    include      system-local-login
 session    include      system-local-login'
+# The rest of greetd's PAM stack, as Arch's pam package writes it, and the sudo
+# file CachyOS's chwd gives fingerprint login, as on dev-laptop (#403).
+ARCH_LOCAL_LOGIN='#%PAM-1.0
+
+auth      include   system-login
+account   include   system-login
+password  include   system-login
+session   include   system-login'
+ARCH_LOGIN='#%PAM-1.0
+
+auth       required   pam_shells.so
+auth       requisite  pam_nologin.so
+auth       include    system-auth
+account    required   pam_access.so
+account    required   pam_nologin.so
+account    include    system-auth
+password   include    system-auth
+session    optional   pam_loginuid.so
+session    include    system-auth'
+ARCH_AUTH='#%PAM-1.0
+
+auth       required                    pam_faillock.so      preauth
+# Optionally use systemd-homed for unlocking
+-auth      [success=2 default=ignore]  pam_systemd_home.so
+auth       [success=1 default=bad]     pam_unix.so          try_first_pass nullok
+auth       [default=die]               pam_faillock.so      authfail
+auth       optional                    pam_permit.so
+auth       required                    pam_env.so
+auth       required                    pam_faillock.so      authsucc
+account    required                    pam_unix.so
+password   required                    pam_unix.so          try_first_pass nullok shadow
+session    required                    pam_unix.so'
+CHWD_SUDO='#%PAM-1.0
+auth sufficient pam_fprintd.so # chwd-fprintd
+auth		include		system-auth
+account		include		system-auth
+session		include		system-auth'
 EDITION_GREETER='# noctalia-greeter greeter.toml
 
 [appearance]
@@ -268,6 +305,10 @@ edition_sysroot() {
   printf '%s\n' "$CACHYOS_CMDLINE" >"$SYSROOT/etc/default/limine"
   printf '%s\n' "$EDITION_PACMAN" >"$SYSROOT/etc/pacman.conf"
   printf '%s\n' "$EDITION_PAM" >"$SYSROOT/etc/pam.d/greetd"
+  printf '%s\n' "$ARCH_LOCAL_LOGIN" >"$SYSROOT/etc/pam.d/system-local-login"
+  printf '%s\n' "$ARCH_LOGIN" >"$SYSROOT/etc/pam.d/system-login"
+  printf '%s\n' "$ARCH_AUTH" >"$SYSROOT/etc/pam.d/system-auth"
+  printf '%s\n' "$CHWD_SUDO" >"$SYSROOT/etc/pam.d/sudo"
   printf '%s\n' "$EDITION_GREETER" >"$SYSROOT/var/lib/noctalia-greeter/greeter.toml"
   printf '%s\n' "$EDITION_GREETD" >"$SYSROOT/etc/greetd/config.toml"
   printf '[Desktop Entry]\nName=Hyprland\nExec=/usr/bin/start-hyprland\n' \
@@ -861,6 +902,46 @@ grep -qx 'allow_empty_password = true' "$SYSROOT/var/lib/noctalia-greeter/greete
   fail "greeter.toml doesn't allow an empty password with fingerprint login set up"
 grep -qx 'default = "Umbriel"' "$SYSROOT/var/lib/noctalia-greeter/greeter.toml" ||
   fail "greeter.toml lost its default session"
+
+# greetd_fingerprint EXPECTED: run ./install on the scratch root as it stands
+# and check greeter.toml allows an empty password exactly when EXPECTED is true.
+greetd_fingerprint() {
+  run_install 0 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --yes
+  grep -qx "allow_empty_password = $1" "$SYSROOT/var/lib/noctalia-greeter/greeter.toml" ||
+    fail "greeter.toml doesn't set allow_empty_password to $1"
+}
+
+begin "fingerprint login for sudo alone keeps the greeter's password required"
+grep -q pam_fprintd.so "$SYSROOT/etc/pam.d/sudo" || fail "the scratch root's sudo has no fingerprint line"
+greetd_fingerprint false
+
+begin "fingerprint login deep in greetd's stack, in a bracketed control, counts"
+printf '%s\n' "$ARCH_AUTH" 'auth       [success=1 default=ignore]  /usr/lib/security/pam_fprintd.so max-tries=2' \
+  >"$SYSROOT/etc/pam.d/system-auth"
+greetd_fingerprint true
+
+begin "a commented-out fingerprint line in greetd's stack doesn't count"
+printf '%s\n' "$ARCH_AUTH" '#auth sufficient pam_fprintd.so' >"$SYSROOT/etc/pam.d/system-auth"
+greetd_fingerprint false
+
+begin "fingerprint login through substack and @include counts"
+printf '%s\n' "$HALLOW_PAM" 'auth substack fingerprint-auth' >"$SYSROOT/etc/pam.d/greetd"
+printf '@include fingerprint-common\n' >"$SYSROOT/etc/pam.d/fingerprint-auth"
+printf -- '-auth sufficient pam_fprintd.so\n' >"$SYSROOT/etc/pam.d/fingerprint-common"
+greetd_fingerprint true
+
+begin "a fingerprint line for another stage than auth doesn't count"
+printf '%s\n' "$HALLOW_PAM" 'session optional pam_fprintd.so' >"$SYSROOT/etc/pam.d/greetd"
+greetd_fingerprint false
+
+begin "files that include each other end the stack's reading"
+printf '%s\n' "$ARCH_AUTH" 'auth include system-login' >"$SYSROOT/etc/pam.d/system-auth"
+greetd_fingerprint false
+
+begin "a file greetd's stack includes that doesn't exist stops the install"
+rm "$SYSROOT/etc/pam.d/system-login"
+run_install 1 STUB_INSTALLED="$(all_packages)" STUB_VERSIONS="$(own_versions)" -- --dry-run
+expect_output "ERROR: cannot read /etc/pam.d/system-login, in the PAM stack of greetd."
 
 begin "a greeter.toml without a [session] section gets one"
 printf '[appearance]\nscheme = "Synced"\n' >"$SYSROOT/var/lib/noctalia-greeter/greeter.toml"
