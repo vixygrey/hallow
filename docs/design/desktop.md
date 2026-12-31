@@ -60,6 +60,9 @@ Read from `cachyos-hypr-noctalia` 1.2.6's source, Noctalia 5.8's, Umbriel 1.1's 
   `cachyos-zsh-config` brings oh-my-zsh with fzf's key bindings, autosuggestions, syntax highlighting and history substring search.
   Hallow's zsh file turns off `correct_all`, which oh-my-zsh's `ENABLE_CORRECTION` sets, and replaces Powerlevel10k's prompt with Hallow's Starship layout.
   It runs Powerlevel10k's teardown, `prompt_powerlevel9k_teardown`, which removes the hooks that would start its configuration wizard at the first prompt, before Starship's; CI's System files job loads the file after Powerlevel10k and checks none of its hooks are left.
+  `cachyos-zsh-config` first starts Powerlevel10k's instant prompt from its cache in `~/.cache`, which holds the shell's output in a file until one of those hooks hands the terminal back, so before the teardown Hallow's file runs `p10k clear-instant-prompt` and removes the cache and the dump it reads, which nothing refreshes once Powerlevel10k is gone (#409).
+  CI's System files job runs zsh in a terminal, with a cache Powerlevel10k wrote, and checks a command's output arrives and the cache is gone.
+  The cost: a new shell no longer draws a prompt before zsh has finished loading.
   It adds zoxide as `cd`, mise, fzf's pickers through fd, and Atuin on Ctrl-R, with suggestions from completion, then this shell's history, skipping commands of 50 characters or more; each starts only when its command is installed.
   Its aliases (`cat` for bat, `ls`, `ll`, `la` and `lt` for eza, `top`, `dl`, `y`, `dig` and `df`) and Fastfetch are only for you: a coding agent sets `AI_AGENT` and gets plain commands and no readout, which CI's System files job checks.
   It sources `~/.zshrc.local` last, your own file, which Hallow never writes.

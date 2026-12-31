@@ -12,8 +12,18 @@ unsetopt correct_all
 # The Estate prompt is Hallow's Starship layout, in place of CachyOS's
 # Powerlevel10k. Its teardown keeps the zsh prompt protocol's powerlevel9k name;
 # it removes Powerlevel10k's hooks, and with them its configuration wizard,
-# which would start at the first prompt. CI's System files job checks it ran.
+# which would start at the first prompt.
+# cachyos-zsh-config first starts Powerlevel10k's instant prompt from its
+# cache, which sends this shell's output to a file until one of those hooks
+# hands the terminal back, so Powerlevel10k's own command ends it first. The
+# cache, and the dump it reads, are removed: nothing refreshes them once
+# Powerlevel10k is torn down, and each new shell would start them again.
+# CI's System files job checks both, in a terminal.
 if (( $+functions[prompt_powerlevel9k_teardown] )); then
+  if (( $+functions[p10k] )); then
+    p10k clear-instant-prompt
+  fi
+  rm -f -- "${XDG_CACHE_HOME:-$HOME/.cache}"/p10k-{instant-prompt,dump}-"${(%):-%n}".zsh{,.zwc}
   prompt_powerlevel9k_teardown
 fi
 if (( $+commands[starship] )); then
